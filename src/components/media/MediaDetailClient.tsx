@@ -23,6 +23,7 @@ import { LibraryTrackerCard } from "@/components/media/LibraryTrackerCard";
 import { TranslatedSynopsis } from "@/components/media/TranslatedSynopsis";
 import { SeasonChronologySection } from "@/components/media/SeasonChronologySection";
 import { MangaContinuationSection } from "@/components/media/MangaContinuationSection";
+import { EpisodesImdbSection } from "@/components/media/EpisodesImdbSection";
 import {
   StreamingPillsInline,
   WhereToWatchSection,
@@ -415,6 +416,9 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
 
             {/* Where to continue in the Manga / Manhwa / Light Novel (hidden for anime-original works) */}
             {media.type === "ANIME" && <MangaContinuationSection media={media} />}
+
+            {/* IMDb Episodes Guide, Ratings Heatmap & Shiori Community Episode Reviews */}
+            {media.type === "ANIME" && <EpisodesImdbSection media={media} />}
 
             {/* Where to Watch / Official Streaming Platforms */}
             <WhereToWatchSection

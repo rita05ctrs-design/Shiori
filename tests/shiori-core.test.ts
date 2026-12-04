@@ -1946,3 +1946,93 @@ test("suggestions-utils: validates inputs, blocks unsafe paths, merges sources &
   );
   assert.equal(merged.find((x) => x.id === "sug-1")?.status, "planned");
 });
+
+test("episode-ratings: normalizes IMDb IDs, builds safe IMDb URLs, sanitizes inputs & aggregates community scores", async () => {
+  const {
+    buildImdbUrls,
+    computeEpisodeCommunityMap,
+    getEpisodeScoreTier,
+    normalizeImdbId,
+    sanitizeEpisodeRatingInput,
+  } = await import("../src/lib/episode-ratings.ts");
+
+  assert.equal(normalizeImdbId(" tt22248376 "), "tt22248376");
+  assert.equal(normalizeImdbId("TT0388629"), "tt0388629");
+  assert.equal(normalizeImdbId("javascript:alert(1)"), null);
+  assert.equal(normalizeImdbId("tt123"), null);
+
+  const urls = buildImdbUrls("tt22248376", 1, "tt29368186");
+  assert.equal(urls.imdbUrl, "https://www.imdb.com/title/tt22248376/");
+  assert.equal(urls.imdbSeasonUrl, "https://www.imdb.com/title/tt22248376/episodes/?season=1");
+  assert.equal(urls.imdbEpisodeUrl, "https://www.imdb.com/title/tt29368186/");
+
+  const fallbackUrls = buildImdbUrls("tt22248376", 2, null);
+  assert.equal(fallbackUrls.imdbEpisodeUrl, "https://www.imdb.com/title/tt22248376/episodes/?season=2");
+  assert.equal(buildImdbUrls(null).imdbUrl, null);
+
+  assert.equal(getEpisodeScoreTier(9.4).tier, "masterpiece");
+  assert.equal(getEpisodeScoreTier(8.2).tier, "great");
+  assert.equal(getEpisodeScoreTier(7.1).tier, "good");
+  assert.equal(getEpisodeScoreTier(5.8).tier, "mixed");
+  assert.equal(getEpisodeScoreTier(null).tier, "unrated");
+
+  const invalid = sanitizeEpisodeRatingInput({ mediaId: 154587, episodeNumber: 10, score: 11 });
+  assert.equal(invalid.ok, false);
+
+  const valid = sanitizeEpisodeRatingInput({
+    mediaId: 154587,
+    episodeNumber: 10,
+    score: 9.4,
+    review: "  Aura, tue-toi. Chef-d'œuvre absolu !  ",
+  });
+  assert.equal(valid.ok, true);
+  if (valid.ok) {
+    assert.equal(valid.score, 9.5);
+    assert.equal(valid.review, "Aura, tue-toi. Chef-d'œuvre absolu !");
+  }
+
+  const community = computeEpisodeCommunityMap(
+    [
+      {
+        mediaId: 154587,
+        episodeNumber: 10,
+        userId: "u1",
+        username: "ren",
+        displayName: "Ren",
+        avatarUrl: null,
+        score: 10,
+        review: "Incroyable épisode",
+        updatedAt: "2026-03-01T10:00:00.000Z",
+      },
+      {
+        mediaId: 154587,
+        episodeNumber: 10,
+        userId: "u2",
+        username: "hana",
+        displayName: "Hana",
+        avatarUrl: null,
+        score: 9,
+        review: "",
+        updatedAt: "2026-03-02T10:00:00.000Z",
+      },
+      {
+        // Newer rating from u1 should replace older one
+        mediaId: 154587,
+        episodeNumber: 10,
+        userId: "u1",
+        username: "ren",
+        displayName: "Ren",
+        avatarUrl: null,
+        score: 9.5,
+        review: "Encore meilleur au rewatch !",
+        updatedAt: "2026-03-03T10:00:00.000Z",
+      },
+    ],
+    154587
+  );
+
+  assert.equal(community[10].count, 2);
+  assert.equal(community[10].average, 9.3);
+  assert.equal(community[10].recentReviews.length, 1);
+  assert.equal(community[10].recentReviews[0].review, "Encore meilleur au rewatch !");
+});
