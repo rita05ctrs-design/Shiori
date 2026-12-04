@@ -106,6 +106,7 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
 
   const [selectedChunk, setSelectedChunk] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
+  const [sectionExpanded, setSectionExpanded] = useState(false);
   const [expandedList, setExpandedList] = useState(false);
 
   // Episode Detail Modal state
@@ -429,7 +430,10 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
     <section
       id="episodes-imdb"
       aria-label={tr("Épisodes & notes IMDb")}
-      className="relative overflow-hidden rounded-2xl card-surface border border-white/[0.11] p-4 sm:p-6 space-y-5 min-w-0"
+      className={cn(
+        "relative overflow-hidden rounded-2xl card-surface border border-white/[0.11] min-w-0 transition-[padding] duration-200",
+        sectionExpanded ? "p-4 sm:p-6 space-y-5" : "p-3.5 sm:p-4"
+      )}
     >
       {/* Subtle golden IMDb accent hairline */}
       <div
@@ -437,72 +441,118 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#F5C518]/70 to-transparent"
       />
 
-      {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1.5">
+      {/* Compact Header Row (always visible, toggleable) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#F5C518]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.16em] text-[#F5C518]">
               <Film className="w-3.5 h-3.5" />
-              <span>{tr("Guide des épisodes & notes")}</span>
+              <span>{tr("Épisodes & notes IMDb")}</span>
             </span>
 
             {guide?.imdbRating && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F5C518]/18 border border-[#F5C518]/50 text-[11px] font-mono font-bold text-[#F5C518]">
-                <span className="px-1 py-0.2 rounded bg-[#F5C518] text-[#090A0F] text-[9.5px] font-black tracking-tight">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#F5C518]/18 border border-[#F5C518]/50 text-[11px] font-mono font-bold text-[#F5C518]">
+                <span className="px-1 rounded bg-[#F5C518] text-[#090A0F] text-[9px] font-black tracking-tight">
                   IMDb
                 </span>
                 <span>{guide.imdbRating.toFixed(1)}/10</span>
-                {guide.imdbVotes && (
-                  <span className="text-[10px] font-normal text-[#FDE68A]/80">
-                    ({guide.imdbVotes.toLocaleString(locale)})
-                  </span>
-                )}
+              </span>
+            )}
+
+            {!loading && episodes.length > 0 && (
+              <span className="text-[11px] font-mono text-[#8D92A4]">
+                {episodes.length} {tr("épisodes")}
+              </span>
+            )}
+
+            {loading && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-[#8E93A6]">
+                <Loader2 className="w-3 h-3 animate-spin text-[#F5C518]" />
               </span>
             )}
           </div>
 
-          <h2 className="text-base sm:text-lg font-semibold text-white">
-            {tr("Notes des épisodes & avis")}
-            {episodes.length > 0 && (
-              <span className="ml-2 text-xs font-mono font-normal text-[#8D92A4]">
-                ({episodes.length} {tr("épisodes")})
-              </span>
-            )}
-          </h2>
-          <p className="text-xs text-[#8E93A6]">
-            {tr("Cliquez sur un épisode pour voir son résumé détaillé, sa note externe et ajouter votre propre note.")}
-          </p>
+          {!sectionExpanded ? (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#9A9EAE]">
+              {bestEpisode && bestEpisode.externalRating !== null && (
+                <button
+                  type="button"
+                  onClick={() => openEpisodeModal(bestEpisode)}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer"
+                >
+                  <Trophy className="w-3 h-3 shrink-0" />
+                  <span>
+                    {tr("Meilleur épisode")} : #{bestEpisode.number} ·{" "}
+                    <strong className="font-mono">{bestEpisode.externalRating.toFixed(1)}</strong>
+                  </span>
+                </button>
+              )}
+              {userRatedCount > 0 && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#FDE68A]">
+                  <Star className="w-3 h-3 fill-[#F5C518] text-[#F5C518]" />
+                  <span>{tr("{n} notés par vous", { n: userRatedCount })}</span>
+                </span>
+              )}
+              {!loading && !bestEpisode && episodes.length === 0 && guide?.imdbUrl && (
+                <span className="text-[11px] text-[#8E93A6]">
+                  {tr("Guide des épisodes & notes")}
+                </span>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs text-[#8E93A6]">
+              {tr("Cliquez sur un épisode pour voir son résumé détaillé, sa note externe et ajouter votre propre note.")}
+            </p>
+          )}
         </div>
 
-        {/* Direct External IMDb Links */}
-        {guide?.imdbUrl && (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+        {/* Actions: Compact Direct IMDb Link + Expand / Collapse Button */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {guide?.imdbUrl && (
             <a
               href={guide.imdbUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F5C518] hover:bg-[#FFD33D] text-[#090A0F] text-xs font-extrabold transition-colors shadow-[0_8px_22px_-8px_rgba(245,197,24,0.55)]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F5C518] hover:bg-[#FFD33D] text-[#090A0F] text-xs font-extrabold transition-colors shadow-[0_6px_18px_-8px_rgba(245,197,24,0.55)]"
             >
               <span>{tr("Voir sur IMDb")}</span>
-              <ExternalLink className="w-3.5 h-3.5 stroke-[2.5]" />
+              <ExternalLink className="w-3 h-3 stroke-[2.5]" />
             </a>
-            {guide.imdbSeasonUrl && episodes.length > 0 && (
-              <a
-                href={guide.imdbSeasonUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-semibold text-[#E2E4EE] hover:text-white transition-colors"
-              >
-                <span>{tr("Épisodes sur IMDb")}</span>
-                <ExternalLink className="w-3 h-3 text-[#F5C518]" />
-              </a>
+          )}
+          {sectionExpanded && guide?.imdbSeasonUrl && episodes.length > 0 && (
+            <a
+              href={guide.imdbSeasonUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-semibold text-[#E2E4EE] hover:text-white transition-colors"
+            >
+              <span>{tr("Épisodes sur IMDb")}</span>
+              <ExternalLink className="w-3 h-3 text-[#F5C518]" />
+            </a>
+          )}
+          <button
+            type="button"
+            aria-expanded={sectionExpanded}
+            onClick={() => setSectionExpanded((v) => !v)}
+            className={cn(
+              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer",
+              sectionExpanded
+                ? "bg-white/[0.08] hover:bg-white/[0.14] border-white/[0.16] text-white"
+                : "bg-white/[0.06] hover:bg-white/[0.12] border-white/[0.14] text-[#ECEEF6] hover:text-white"
             )}
-          </div>
-        )}
+          >
+            <span>{sectionExpanded ? tr("Réduire") : tr("Voir les épisodes")}</span>
+            {sectionExpanded ? (
+              <ChevronUp className="w-3.5 h-3.5 text-[#F5C518]" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5 text-[#F5C518]" />
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Loading State */}
-      {loading ? (
+      {/* Expandable Episode Heatmap & List */}
+      {sectionExpanded && (loading ? (
         <div className="flex items-center gap-2.5 py-6 justify-center text-xs text-[#9A9EAE]">
           <Loader2 className="w-4 h-4 animate-spin text-[#F5C518]" />
           <span>{tr("Chargement des épisodes et des notes IMDb...")}</span>
@@ -769,7 +819,7 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
             )}
           </div>
         </>
-      )}
+      ))}
 
       {/* EPISODE DETAIL & PERSONAL RATING MODAL (portaled to body to escape card-surface stacking context) */}
       {activeEpisode &&

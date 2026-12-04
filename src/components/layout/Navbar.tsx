@@ -25,7 +25,6 @@ import {
   Heart,
   Languages,
   Crown,
-  Lightbulb,
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -33,14 +32,11 @@ import { CONTENT_LANGUAGES } from "@/lib/i18n";
 import type { UiMessageKey } from "@/lib/ui-translations";
 import { NotificationsPopover } from "@/components/notifications/NotificationsPopover";
 import { ThemeQuickPopover } from "@/components/layout/ThemeQuickPopover";
-import { LanguageQuickPopover } from "@/components/layout/LanguageQuickPopover";
 import { QuickEpisodesPopover } from "@/components/episodes/QuickEpisodesPopover";
 import { GlobalAnnouncementBanner } from "@/components/layout/GlobalAnnouncementBanner";
-import { CreatorSuggestionsWatcher } from "@/components/admin/CreatorSuggestionsWatcher";
 import { MobileLiquidDock } from "@/components/layout/MobileLiquidDock";
 import { RoleBadge } from "@/components/ui/RoleBadge";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { useCreatorSuggestionsState } from "@/lib/suggestions-live-bus";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS: {
@@ -216,11 +212,9 @@ export function Navbar() {
   }, []);
 
   const watchingCount = library.filter((e) => e.status === "WATCHING").length;
-  const { newCount: newSuggestionsCount } = useCreatorSuggestionsState();
 
   return (
     <>
-      {isCreator && <CreatorSuggestionsWatcher />}
       <header
         className={cn(
           "fixed top-0 inset-x-0 z-50 transition-all duration-300 pt-[env(safe-area-inset-top)]",
@@ -348,10 +342,10 @@ export function Navbar() {
               onClick={() => setCommandOpen(true)}
               aria-label={t("nav.search")}
               title={`${t("nav.search")} (⌘K)`}
-              className="group flex items-center justify-center gap-1.5 w-8.5 h-8.5 sm:w-9 sm:h-9 xl:w-auto xl:px-3 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.09] hover:border-white/[0.18] transition-[transform,background-color,border-color,color] duration-200 hover:-translate-y-0.5 active:scale-95 text-xs text-[#B8BCCB] hover:text-white cursor-pointer"
+              className="group flex items-center justify-center gap-1.5 w-8.5 h-8.5 sm:w-9 sm:h-9 lg:w-auto lg:px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.11] hover:border-white/[0.2] transition-[transform,background-color,border-color,color] duration-200 hover:-translate-y-0.5 active:scale-95 text-xs text-[#D2D5E2] hover:text-white cursor-pointer"
             >
               <Search className="w-3.5 h-3.5 text-accent-soft group-hover:text-white group-hover:rotate-[-10deg] group-hover:scale-110 transition-transform duration-200" />
-              <span className="hidden 2xl:inline">{t("nav.search")}</span>
+              <span className="hidden lg:inline">{t("nav.search")}</span>
               <kbd className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded bg-white/[0.07] text-[10px] font-mono text-[#9EA3B5] border border-white/[0.08]">
                 ⌘K
               </kbd>
@@ -359,9 +353,6 @@ export function Navbar() {
 
             {/* Quick Theme Customizer (Desktop & Mobile — 2 taps anywhere) */}
             <ThemeQuickPopover />
-
-            {/* Synopsis Content Language Selector (FR / EN / ES / IT) */}
-            <LanguageQuickPopover />
 
             {/* Private Messages Shortcut (shown in top bar when authenticated) */}
             {isAuthenticated && (
@@ -418,14 +409,6 @@ export function Navbar() {
                   size="xs"
                   className="hidden xl:inline-flex"
                 />
-                {isCreator && newSuggestionsCount > 0 && (
-                  <span
-                    title={tr("Nouvelles suggestions")}
-                    className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F0B95B] text-[#07080C] text-[10px] font-bold leading-none flex items-center justify-center shadow-[0_0_12px_rgba(240,185,91,0.7)] ring-2 ring-[#07080C]"
-                  >
-                    {newSuggestionsCount > 99 ? "99+" : newSuggestionsCount}
-                  </span>
-                )}
               </button>
 
               <AnimatePresence>
@@ -478,18 +461,12 @@ export function Navbar() {
                     <div className="p-2 space-y-0.5">
                       {isCreator && (
                         <Link
-                          href={newSuggestionsCount > 0 ? "/admin?tab=suggestions" : "/admin"}
+                          href="/admin"
                           onClick={() => setProfileMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-semibold text-[#FDE68A] bg-[#F0B95B]/14 hover:bg-[#F0B95B]/22 border border-[#F0B95B]/40 transition-colors mb-1"
                         >
                           <Crown className="w-4 h-4 text-[#F0B95B]" />
                           <span>{tr("Espace Créateur")}</span>
-                          {newSuggestionsCount > 0 && (
-                            <span className="ml-auto inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#F0B95B] text-[#07080C] text-[10px] font-bold leading-none">
-                              <Lightbulb className="w-2.5 h-2.5" />
-                              <span>{newSuggestionsCount > 99 ? "99+" : newSuggestionsCount}</span>
-                            </span>
-                          )}
                         </Link>
                       )}
                       <Link
@@ -573,14 +550,6 @@ export function Navbar() {
                       >
                         <Settings className="w-4 h-4 text-[#9A9EAE]" />
                         <span>{t("nav.settings")}</span>
-                      </Link>
-                      <Link
-                        href="/support#suggestions"
-                        onClick={() => setProfileMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-[#D8DBE5] hover:bg-white/[0.07] hover:text-white transition-colors"
-                      >
-                        <Lightbulb className="w-4 h-4 text-kinpaku" />
-                        <span>{tr("Proposer une idée")}</span>
                       </Link>
                       <Link
                         href="/support"

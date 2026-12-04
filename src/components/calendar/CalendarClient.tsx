@@ -23,7 +23,6 @@ import {
   Layers,
   ChevronRight,
   ChevronLeft,
-  Globe,
   X,
   ListChecks,
 } from "lucide-react";
@@ -651,13 +650,12 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
-            {/* View Switcher: Day / Week / Month */}
+            {/* Simple View Switcher: Day / Week (like Anime-Sama planning) */}
             <div className="inline-flex items-center p-1 rounded-full bg-surface border border-white/[0.09]">
               {(
                 [
                   { id: "day", label: tr("Jour") },
                   { id: "week", label: tr("Semaine") },
-                  { id: "month", label: tr("Mois") },
                 ] as const
               ).map((m) => (
                 <button
@@ -675,16 +673,6 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
                 </button>
               ))}
             </div>
-
-            {/* Timezone Toggle: Local vs Japan JST */}
-            <button
-              type="button"
-              onClick={() => setTzMode((z) => (z === "local" ? "jst" : "local"))}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface hover:bg-white/[0.08] border border-white/[0.09] text-xs font-mono text-[#C8CCE0] hover:text-white transition-colors cursor-pointer"
-            >
-              <Globe className="w-3.5 h-3.5 text-sky-400" />
-              <span>{tzMode === "jst" ? tr("JST (Japon)") : tr("Heure locale")}</span>
-            </button>
 
             <button
               type="button"

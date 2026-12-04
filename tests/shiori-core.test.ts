@@ -48,11 +48,6 @@ import {
   sanitizeCtaHref,
   sanitizeSiteConfigInput,
 } from "../src/lib/site-config-utils.ts";
-import {
-  EMPTY_SUGGESTION_META,
-  mergeAndOverlaySuggestions,
-  sanitizeSuggestionInput,
-} from "../src/lib/suggestions-utils.ts";
 import { resolveDonationLink } from "../src/lib/donation.ts";
 import { CONTENT_LANGUAGES, normalizeContentLanguage } from "../src/lib/i18n.ts";
 import {
@@ -1880,71 +1875,6 @@ test("mangaupdates-parser: resolves real MangaUpdates anime start/end strings ac
     "fr"
   );
   assert.equal(unindexedS4, null, "must return null instead of spoofing S1/S2 ending onto S4");
-});
-
-test("suggestions-utils: validates inputs, blocks unsafe paths, merges sources & overlays Creator statuses", () => {
-  const tooShort = sanitizeSuggestionInput({ message: "court" });
-  assert.equal(tooShort.ok, false);
-
-  const valid = sanitizeSuggestionInput({
-    category: "improvement",
-    title: "   Mode   sombre  AMOLED ",
-    message: "Ajouter un thème noir pur pour les écrans OLED sur téléphone.",
-    device: "mobile",
-    pagePath: "//evil.example.com",
-  });
-  assert.equal(valid.ok, true);
-  if (valid.ok) {
-    assert.equal(valid.category, "improvement");
-    assert.equal(valid.title, "Mode sombre AMOLED");
-    assert.equal(valid.device, "mobile");
-    assert.equal(valid.pagePath, null, "protocol-relative pagePath must be rejected");
-  }
-
-  const s1 = {
-    id: "sug-1",
-    userId: "u1",
-    username: "ren",
-    displayName: "Ren",
-    avatarUrl: null,
-    category: "feature" as const,
-    title: "Export MAL",
-    message: "Pouvoir exporter la liste au format MyAnimeList XML.",
-    device: "desktop" as const,
-    status: "new" as const,
-    createdAt: "2026-02-01T10:00:00.000Z",
-    updatedAt: "2026-02-01T10:00:00.000Z",
-  };
-  const s2 = {
-    ...s1,
-    id: "sug-2",
-    title: "Bug scroll",
-    createdAt: "2026-02-02T10:00:00.000Z",
-    updatedAt: "2026-02-02T10:00:00.000Z",
-  };
-  const s3 = {
-    ...s1,
-    id: "sug-3",
-    title: "Spam",
-    createdAt: "2026-02-03T10:00:00.000Z",
-    updatedAt: "2026-02-03T10:00:00.000Z",
-  };
-
-  const merged = mergeAndOverlaySuggestions([[s1, s3], [s1, s2]], {
-    ...EMPTY_SUGGESTION_META,
-    statusById: {
-      "sug-1": { status: "planned", updatedAt: "2026-02-04T10:00:00.000Z" },
-    },
-    deletedIds: ["sug-3"],
-    updatedAt: "2026-02-04T10:00:00.000Z",
-  });
-
-  assert.deepEqual(
-    merged.map((x) => x.id),
-    ["sug-2", "sug-1"],
-    "deduplicated, deleted removed, sorted newest first"
-  );
-  assert.equal(merged.find((x) => x.id === "sug-1")?.status, "planned");
 });
 
 test("episode-ratings: normalizes IMDb IDs, builds safe IMDb URLs, sanitizes inputs & aggregates community scores", async () => {

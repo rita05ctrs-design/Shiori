@@ -7,12 +7,16 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  CalendarDays,
   CheckCircle2,
+  Compass,
   Eye,
   EyeOff,
   Heart,
+  Library,
   PlayCircle,
   RotateCcw,
+  Search,
   SlidersHorizontal,
   Star,
   X,
@@ -94,6 +98,7 @@ export function HomeDashboardClient({
     toggleHomeSection,
     moveHomeSection,
     resetHomeSections,
+    setCommandOpen,
   } = useShiori();
   const [customizing, setCustomizing] = useState(false);
 
@@ -356,6 +361,50 @@ export function HomeDashboardClient({
 
       {/* Horizontal 2:3 Poster Carousels directly beneath Hero (plus compact collapsible mobile episode bar) */}
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
+        {/* Instant Quick-Access Strip (Anime-Sama style clarity for newcomers & regulars) */}
+        <div className="mb-5 sm:mb-7 flex flex-col md:flex-row md:items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setCommandOpen(true)}
+            className="flex-1 flex items-center gap-2.5 h-11 px-4 rounded-2xl bg-white/[0.045] hover:bg-white/[0.08] border border-white/[0.1] hover:border-white/[0.18] text-left text-xs sm:text-sm text-[#9A9EAE] hover:text-white transition-colors cursor-pointer"
+          >
+            <Search className="w-4 h-4 text-accent-soft shrink-0" />
+            <span className="truncate">{tr("Rechercher un animé ou manga...")}</span>
+            <kbd className="ml-auto hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.09] text-[10px] font-mono text-[#858A9E]">
+              ⌘K
+            </kbd>
+          </button>
+
+          <div className="grid grid-cols-3 md:flex items-center gap-2 shrink-0">
+            <Link
+              href="/discover"
+              className="inline-flex items-center justify-center gap-1.5 h-11 px-3.5 rounded-2xl bg-white/[0.045] hover:bg-white/[0.09] border border-white/[0.09] text-xs font-semibold text-[#E6E7EE] hover:text-white transition-colors"
+            >
+              <Compass className="w-3.5 h-3.5 text-accent-soft shrink-0" />
+              <span className="truncate">{tr("Catalogue")}</span>
+            </Link>
+            <Link
+              href="/calendar"
+              className="inline-flex items-center justify-center gap-1.5 h-11 px-3.5 rounded-2xl bg-white/[0.045] hover:bg-white/[0.09] border border-white/[0.09] text-xs font-semibold text-[#E6E7EE] hover:text-white transition-colors"
+            >
+              <CalendarDays className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <span className="truncate">{tr("Planning")}</span>
+            </Link>
+            <Link
+              href="/library"
+              className="inline-flex items-center justify-center gap-1.5 h-11 px-3.5 rounded-2xl bg-white/[0.045] hover:bg-white/[0.09] border border-white/[0.09] text-xs font-semibold text-[#E6E7EE] hover:text-white transition-colors"
+            >
+              <Library className="w-3.5 h-3.5 text-[#F0B95B] shrink-0" />
+              <span className="truncate">{tr("Ma liste")}</span>
+              {library.length > 0 && (
+                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-white/[0.08] text-[#D4D7E4]">
+                  {library.length}
+                </span>
+              )}
+            </Link>
+          </div>
+        </div>
+
         {/* Mobile-only compact collapsible Today & Week Episode Check-In (PC keeps unobstructed cinema flow + top navbar quick drawer) */}
         <div className="md:hidden mb-6">
           <HomeWeeklyCheckStrip airingSlots={data.airingToday} />

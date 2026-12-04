@@ -34,12 +34,10 @@ import {
   EyeOff,
   Eye,
   Wand2,
-  Gauge,
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { MediaCard } from "@/components/media/MediaCard";
-import { MoodCarousel } from "@/components/discover/MoodCarousel";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
 import { LuxurySelect, type LuxurySelectOption } from "@/components/ui/LuxurySelect";
 import {
@@ -47,7 +45,6 @@ import {
   getTaxonomyLabel,
   MOOD_PRESETS,
   SITUATION_GROUPS,
-  type MoodPreset,
   type SituationGroupId,
   type TagCategory,
 } from "@/lib/discover-taxonomy";
@@ -1049,43 +1046,11 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
     });
   };
 
-  const updateGenreMinRank = (genreId: string, value: number) => {
-    const clamped = Math.max(0, Math.min(100, Math.round(value / 5) * 5));
-    setGenreMinRanks((prev) => ({ ...prev, [genreId]: clamped }));
-  };
-
-  const resetAllGenreMinRanks = () => {
-    const zeroed = Object.fromEntries(selectedGenres.map((g) => [g, 0]));
-    setGenreMinRanks(zeroed);
-    setDebouncedGenreMinRanks(zeroed);
-  };
-
   const toggleTag = (id: string) => {
     setActiveMoodId(null);
     setSelectedTags((prev) =>
       prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]
     );
-  };
-
-  const handleSelectMood = (mood: MoodPreset | null) => {
-    if (!mood) {
-      setActiveMoodId(null);
-      setSelectedGenres([]);
-      setGenreMinRanks({});
-      setDebouncedGenreMinRanks({});
-      setSelectedTags([]);
-      setMinScore("ALL");
-      setSort("TRENDING_DESC");
-      return;
-    }
-    setActiveMoodId(mood.id);
-    setSelectedGenres(mood.genres);
-    const moodZeroRanks = Object.fromEntries(mood.genres.map((g) => [g, 0]));
-    setGenreMinRanks(moodZeroRanks);
-    setDebouncedGenreMinRanks(moodZeroRanks);
-    setSelectedTags(mood.tags);
-    setMinScore(mood.minScore ?? "ALL");
-    if (mood.sort) setSort(mood.sort);
   };
 
   const applyYearSelection = useCallback((nextYear: string) => {
@@ -1190,9 +1155,6 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
   const activeGenreRankCount = selectedGenres.filter(
     (g) => (debouncedGenreMinRanks[g] ?? 0) > 0
   ).length;
-  const hasAnyLiveGenreRank = selectedGenres.some(
-    (g) => (genreMinRanks[g] ?? 0) > 0
-  );
 
   const activeFilterCount =
     selectedGenres.length +
@@ -1459,20 +1421,6 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
               className="flex-1 min-w-0 sm:flex-none sm:w-44"
             />
 
-            <button
-              type="button"
-              onClick={() => setShowMoods((v) => !v)}
-              className={cn(
-                "inline-flex items-center gap-1.5 h-10 px-2.5 sm:px-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer shrink-0",
-                showMoods || activeMoodId
-                  ? "bg-accent/18 border-accent/45 text-accent-soft"
-                  : "bg-[#090B12] border-white/[0.09] text-[#A2A6B8] hover:text-white"
-              )}
-            >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>{tr("Envies")}</span>
-            </button>
-
             <motion.button
               type="button"
               whileHover={{ y: -1 }}
@@ -1569,116 +1517,6 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
             </button>
           )}
         </div>
-
-        {/* Independent Per-Genre Intensity Sliders — one compact row per selected genre */}
-        <AnimatePresence initial={false}>
-          {selectedGenres.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2, ease: CINEMA_EASE }}
-              className="overflow-hidden"
-            >
-              <div className="rounded-xl bg-obsidian/80 border border-white/[0.08] p-3 sm:p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.14em] text-[#9A9EAE]">
-                    <Gauge className="w-3.5 h-3.5 text-kinpaku shrink-0" />
-                    <span>{tr("Intensité minimale par genre")}</span>
-                  </span>
-                  {hasAnyLiveGenreRank && (
-                    <button
-                      type="button"
-                      onClick={resetAllGenreMinRanks}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-accent-soft hover:text-white transition-colors cursor-pointer"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>{tr("Réinitialiser")}</span>
-                    </button>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  {selectedGenres.map((genreId) => {
-                    const label = tGenre(genreId);
-                    const value = genreMinRanks[genreId] ?? 0;
-                    const isActive = value > 0;
-
-                    return (
-                      <div
-                        key={`genre-slider-${genreId}`}
-                        className="rounded-lg bg-surface/65 border border-white/[0.06] px-3 py-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3"
-                      >
-                        <div className="flex items-center justify-between sm:w-44 shrink-0 gap-2">
-                          <span className="text-xs font-semibold text-[#F4F3EE] truncate">
-                            {label}
-                          </span>
-                          <span
-                            className={cn(
-                              "px-2 py-0.5 rounded-full font-mono text-[10.5px] font-bold border whitespace-nowrap shrink-0",
-                              isActive
-                                ? "bg-kinpaku/15 border-kinpaku/40 text-kinpaku"
-                                : "bg-white/[0.04] border-white/[0.08] text-[#8E93A6]"
-                            )}
-                          >
-                            {isActive ? `min ${value}%` : "min 0%"}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                          <span className="font-mono text-[10px] text-[#7A7F94] shrink-0">
-                            0%
-                          </span>
-                          <input
-                            type="range"
-                            min={0}
-                            max={100}
-                            step={5}
-                            value={value}
-                            onChange={(e) =>
-                              updateGenreMinRank(genreId, Number(e.target.value))
-                            }
-                            aria-label={`${label} (${value}%)`}
-                            className="w-full h-1.5 rounded-full appearance-none cursor-pointer bg-white/[0.12] accent-[#E5484D]"
-                          />
-                          <span className="font-mono text-[10px] text-kinpaku shrink-0">
-                            100%
-                          </span>
-                          {isActive && (
-                            <button
-                              type="button"
-                              onClick={() => updateGenreMinRank(genreId, 0)}
-                              title={`${tr("Réinitialiser")} ${label}`}
-                              aria-label={`${tr("Réinitialiser")} ${label}`}
-                              className="p-1 rounded-md bg-white/[0.05] hover:bg-white/[0.12] text-[#9A9EAE] hover:text-white transition-colors cursor-pointer shrink-0"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* On-Demand Moods Carousel (collapsed by default so posters appear immediately!) */}
-        <AnimatePresence initial={false}>
-          {showMoods && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.25, ease: CINEMA_EASE }}
-              className="overflow-hidden pt-3 border-t border-white/[0.07]"
-            >
-              <MoodCarousel activeMoodId={activeMoodId} onSelectMood={handleSelectMood} />
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Collapsible Advanced Filters Studio (collapsed by default!) */}
         <AnimatePresence initial={false}>

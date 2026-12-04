@@ -8,7 +8,6 @@ import {
   Search,
   LayoutGrid,
   List as ListIcon,
-  Table2,
   Plus,
   Minus,
   Star,
@@ -26,7 +25,6 @@ import {
   FolderHeart,
   Filter,
   RotateCcw,
-  FileSpreadsheet,
   StickyNote,
   Calendar,
   MoreHorizontal,
@@ -59,7 +57,6 @@ import {
   DEFAULT_LIBRARY_FILTERS,
   filterAndSortLibrary,
   getProgressPercent,
-  libraryToCsv,
   type LibraryFilterState,
   type LibrarySortKey,
   type ProgressFilter,
@@ -574,22 +571,6 @@ function LibraryPageInner() {
     });
   };
 
-  const handleExportCsv = () => {
-    const csv = libraryToCsv(filtered);
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `shiori-library-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast({
-      title: tr("Export CSV téléchargé"),
-      description: `${filtered.length} ${t("common.titles")}`,
-      variant: "success",
-    });
-  };
-
   const gridColsClass =
     displayPrefs.posterSize === "compact"
       ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
@@ -695,17 +676,6 @@ function LibraryPageInner() {
                     <ListOrdered className="w-3.5 h-3.5 text-rose-400" />
                     <span>{tr("Classer mes favoris")}</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setManagingCollections((v) => !v);
-                      setToolsMenuOpen(false);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#D8DBE5] hover:bg-white/[0.08] hover:text-white cursor-pointer"
-                  >
-                    <FolderHeart className="w-3.5 h-3.5 text-violet-400" />
-                    <span>{tr("Collections")} ({collections.length})</span>
-                  </button>
                   <div className="my-1 border-t border-white/[0.07]" />
                   <Link
                     href="/settings#anilist-import"
@@ -725,17 +695,6 @@ function LibraryPageInner() {
                   >
                     <Download className="w-3.5 h-3.5 text-[#9A9EAE]" />
                     <span>{tr("Exporter en JSON")}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleExportCsv();
-                      setToolsMenuOpen(false);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#D8DBE5] hover:bg-white/[0.08] hover:text-white cursor-pointer"
-                  >
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>{tr("Exporter en CSV")}</span>
                   </button>
                 </motion.div>
               )}
@@ -854,13 +813,12 @@ function LibraryPageInner() {
             className="flex-1 sm:flex-none min-w-[155px] sm:w-44"
           />
 
-          {/* 3-Mode View Switch: Grille / Liste / Tableau */}
+          {/* Clean 2-Mode View Switch: Grille / Liste */}
           <div className="inline-flex items-center p-1 rounded-xl bg-surface border border-white/[0.08]">
             {(
               [
                 { id: "grid", label: tr("Vue grille"), icon: LayoutGrid },
                 { id: "list", label: tr("Vue liste"), icon: ListIcon },
-                { id: "table", label: tr("Vue tableau"), icon: Table2 },
               ] as const
             ).map((mode) => {
               const Icon = mode.icon;

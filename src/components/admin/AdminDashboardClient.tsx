@@ -9,7 +9,6 @@ import {
   ExternalLink,
   Flag,
   Heart,
-  Lightbulb,
   Loader2,
   Megaphone,
   MessageSquare,
@@ -28,12 +27,6 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { RoleBadge } from "@/components/ui/RoleBadge";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { broadcastSiteConfigLive } from "@/components/layout/GlobalAnnouncementBanner";
-import { AdminSuggestionsTab } from "@/components/admin/AdminSuggestionsTab";
-import {
-  applyServerSuggestions,
-  markSuggestionDeletedInBus,
-  useCreatorSuggestionsState,
-} from "@/lib/suggestions-live-bus";
 import { cn, getDisplayTitle } from "@/lib/utils";
 import type {
   ActivityCommentItem,
@@ -42,10 +35,8 @@ import type {
   MediaItem,
   SiteAnnouncement,
   SiteConfig,
-  SuggestionStatus,
   UnlockedBadgeRecord,
   UserRole,
-  UserSuggestionRecord,
 } from "@/types/media";
 
 interface AdminUserRow {
@@ -71,7 +62,6 @@ interface GrantableBadgeMeta {
 interface AdminDashboardClientProps {
   initialConfig: SiteConfig;
   initialTab?: AdminTab;
-  initialSuggestions?: UserSuggestionRecord[];
   creator: {
     id: string;
     username: string;
@@ -79,19 +69,17 @@ interface AdminDashboardClientProps {
   };
 }
 
-type AdminTab = "spotlight" | "moderation" | "users" | "suggestions";
+type AdminTab = "spotlight" | "moderation" | "users";
 
 export function AdminDashboardClient({
   initialConfig,
   initialTab = "spotlight",
-  initialSuggestions = [],
   creator,
 }: AdminDashboardClientProps) {
   const { toast } = useShiori();
   const { t, tr, tRelativeTime } = useTranslation();
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
 
-  // Keep active tab synced when navigating to /admin?tab=suggestions (e.g. from live toast)
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
@@ -153,122 +141,6 @@ export function AdminDashboardClient({
     },
   ]);
   const [mutatingUserKey, setMutatingUserKey] = useState<string | null>(null);
-
-  // --- Tab 4: User Suggestions Inbox State (backed by global real-time bus) ---
-  const {
-    suggestions: liveSuggestions,
-    newCount: liveNewSuggestionsCount,
-    liveConnected: suggestionsLiveConnected,
-    initialized: suggestionsBusInitialized,
-  } = useCreatorSuggestionsState();
-  const suggestionsList = suggestionsBusInitialized
-    ? liveSuggestions
-    : initialSuggestions;
-  const newSuggestionsCount = suggestionsBusInitialized
-    ? liveNewSuggestionsCount
-    : initialSuggestions.filter((s) => s.status === "new").length;
-  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
-  const [mutatingSuggestionId, setMutatingSuggestionId] = useState<string | null>(null);
-
-  // Seed shared live bus with SSR initial suggestions on mount so first paint is instant
-  useEffect(() => {
-    if (initialSuggestions.length > 0 && !suggestionsBusInitialized) {
-      applyServerSuggestions(initialSuggestions);
-    }
-  }, [initialSuggestions, suggestionsBusInitialized]);
-
-  const loadSuggestions = useCallback(
-    async (silent = false) => {
-      if (!silent) setSuggestionsLoading(true);
-      try {
-        const res = await fetch("/api/admin/suggestions", { cache: "no-store" });
-        if (!res.ok) throw new Error(tr("Impossible de charger les suggestions"));
-        const data = await res.json();
-        const items = Array.isArray(data.suggestions)
-          ? (data.suggestions as UserSuggestionRecord[])
-          : [];
-        applyServerSuggestions(items);
-      } catch (err) {
-        if (!silent) {
-          toast({
-            title: tr("Impossible de charger les suggestions"),
-            description: err instanceof Error ? err.message : tr("Échec du chargement."),
-            variant: "warning",
-          });
-        }
-      } finally {
-        if (!silent) setSuggestionsLoading(false);
-      }
-    },
-    [toast, tr]
-  );
-
-  const handleUpdateSuggestionStatus = async (
-    id: string,
-    status: SuggestionStatus
-  ) => {
-    setMutatingSuggestionId(id);
-    try {
-      const res = await fetch("/api/admin/suggestions", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || tr("Impossible de modifier la suggestion."));
-      if (Array.isArray(data.suggestions)) {
-        applyServerSuggestions(data.suggestions as UserSuggestionRecord[]);
-      }
-      toast({
-        title: tr("Statut mis à jour"),
-        variant: "success",
-      });
-    } catch (err) {
-      toast({
-        title: tr("Impossible de modifier la suggestion."),
-        description: err instanceof Error ? err.message : tr("Échec de la mise à jour."),
-        variant: "warning",
-      });
-    } finally {
-      setMutatingSuggestionId(null);
-    }
-  };
-
-  const handleDeleteSuggestion = async (id: string) => {
-    setMutatingSuggestionId(id);
-    try {
-      const res = await fetch("/api/admin/suggestions", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || tr("Suppression impossible."));
-      markSuggestionDeletedInBus(id);
-      if (Array.isArray(data.suggestions)) {
-        applyServerSuggestions(data.suggestions as UserSuggestionRecord[]);
-      }
-      toast({
-        title: tr("Suggestion supprimée"),
-        variant: "success",
-      });
-    } catch (err) {
-      toast({
-        title: tr("Suppression impossible"),
-        description: err instanceof Error ? err.message : tr("Échec de la suppression."),
-        variant: "warning",
-      });
-    } finally {
-      setMutatingSuggestionId(null);
-    }
-  };
-
-  // Refresh suggestions whenever the Creator switches to the Suggestions tab
-  useEffect(() => {
-    if (activeTab === "suggestions") {
-      void loadSuggestions(true);
-    }
-  }, [activeTab, loadSuggestions]);
 
   const loadModeration = useCallback(async () => {
     setModLoading(true);
@@ -613,15 +485,9 @@ export function AdminDashboardClient({
           <div className="relative mt-6 flex flex-wrap gap-2">
             {(
               [
-                { id: "spotlight", label: tr("Hero & Annonce globale"), icon: Sparkles, badge: 0 },
-                { id: "moderation", label: tr("Modération communauté"), icon: Shield, badge: 0 },
-                { id: "users", label: tr("Utilisateurs & Badges"), icon: Users, badge: 0 },
-                {
-                  id: "suggestions",
-                  label: tr("Suggestions"),
-                  icon: Lightbulb,
-                  badge: newSuggestionsCount,
-                },
+                { id: "spotlight", label: tr("Hero & Annonce globale"), icon: Sparkles },
+                { id: "moderation", label: tr("Modération communauté"), icon: Shield },
+                { id: "users", label: tr("Utilisateurs & Badges"), icon: Users },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
@@ -630,12 +496,7 @@ export function AdminDashboardClient({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    if (tab.id === "suggestions") {
-                      void loadSuggestions(true);
-                    }
-                  }}
+                  onClick={() => setActiveTab(tab.id)}
                   className={cn(
                     "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer border",
                     active
@@ -645,11 +506,6 @@ export function AdminDashboardClient({
                 >
                   <Icon className="w-4 h-4" />
                   <span>{tab.label}</span>
-                  {tab.badge > 0 && (
-                    <span className="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-[#F0B95B] text-[#07080C] text-[10px] font-bold leading-none shadow-[0_0_12px_rgba(240,185,91,0.55)]">
-                      {tab.badge > 99 ? "99+" : tab.badge}
-                    </span>
-                  )}
                 </button>
               );
             })}
@@ -1457,19 +1313,6 @@ export function AdminDashboardClient({
               </div>
             )}
           </section>
-        )}
-
-        {/* TAB 4: USER SUGGESTIONS INBOX */}
-        {activeTab === "suggestions" && (
-          <AdminSuggestionsTab
-            suggestions={suggestionsList}
-            loading={suggestionsLoading}
-            mutatingId={mutatingSuggestionId}
-            liveConnected={suggestionsLiveConnected}
-            onRefresh={() => void loadSuggestions()}
-            onUpdateStatus={(id, status) => void handleUpdateSuggestionStatus(id, status)}
-            onDelete={(id) => void handleDeleteSuggestion(id)}
-          />
         )}
       </div>
     </div>

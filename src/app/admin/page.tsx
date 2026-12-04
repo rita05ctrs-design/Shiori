@@ -7,7 +7,6 @@ import {
   resolveServerActor,
 } from "@/lib/server/social-store";
 import { getSiteConfig } from "@/lib/server/site-config";
-import { listAllSuggestions } from "@/lib/server/suggestions-store";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 
 export const dynamic = "force-dynamic";
@@ -17,10 +16,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type AdminTabParam = "spotlight" | "moderation" | "users" | "suggestions";
+type AdminTabParam = "spotlight" | "moderation" | "users";
 
 function resolveAdminTab(raw?: string): AdminTabParam {
-  if (raw === "moderation" || raw === "users" || raw === "suggestions") {
+  if (raw === "moderation" || raw === "users") {
     return raw;
   }
   return "spotlight";
@@ -79,17 +78,15 @@ export default async function AdminPage({
     );
   }
 
-  const [resolvedParams, initialConfig, initialSuggestionsPayload] = await Promise.all([
+  const [resolvedParams, initialConfig] = await Promise.all([
     searchParams ? searchParams.catch(() => ({ tab: undefined })) : Promise.resolve({ tab: undefined }),
     getSiteConfig({ bypassCache: true }),
-    listAllSuggestions(),
   ]);
 
   return (
     <AdminDashboardClient
       initialConfig={initialConfig}
       initialTab={resolveAdminTab(resolvedParams?.tab)}
-      initialSuggestions={initialSuggestionsPayload.suggestions}
       creator={{
         id: actor.id,
         username: actor.username,
