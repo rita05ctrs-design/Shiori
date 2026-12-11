@@ -34,13 +34,13 @@ const AuthModal = dynamic(
  * reducing initial JS parsed on every route (especially on mobile).
  */
 export function GlobalModals() {
-  const { commandOpen, editingMedia, contextMenuMedia, trailerVideo, authModalOpen } = useShiori();
+  const { commandOpen, editingMedia, trailerVideo, authModalOpen } = useShiori();
 
   return (
     <>
       {commandOpen && <CommandPalette />}
       {editingMedia && <QuickEditModal />}
-      {contextMenuMedia && <MediaContextMenu />}
+      <MediaContextMenu />
       {trailerVideo && <TrailerModal />}
       {authModalOpen && <AuthModal />}
     </>

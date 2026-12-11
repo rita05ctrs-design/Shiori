@@ -24,7 +24,7 @@ export function MediaLongPressBox({
 }: MediaLongPressBoxProps) {
   const { openContextMenu } = useShiori();
   const { isPressing, longPressHandlers } = useLongPress({
-    onLongPress: () => openContextMenu(media),
+    onLongPress: (pt) => openContextMenu(media, pt),
   });
 
   return (

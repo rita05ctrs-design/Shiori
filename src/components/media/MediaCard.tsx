@@ -31,7 +31,7 @@ export const MediaCard = React.memo(function MediaCard({
   const { t, tr, tStatus, tFormat, tGenre } = useTranslation();
   const { tiltRef, tiltHandlers } = usePosterTilt<HTMLDivElement>();
   const { isPressing, longPressHandlers } = useLongPress({
-    onLongPress: () => openContextMenu(media),
+    onLongPress: (pt) => openContextMenu(media, pt),
   });
   const entry = getEntry(media.id);
   const title = getDisplayTitle(media);

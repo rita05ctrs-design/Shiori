@@ -2,8 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+export interface LongPressPoint {
+  x: number;
+  y: number;
+}
+
 interface UseLongPressOptions {
-  onLongPress: () => void;
+  onLongPress: (point?: LongPressPoint) => void;
   delayMs?: number;
   moveThresholdPx?: number;
   disabled?: boolean;
@@ -23,7 +28,7 @@ export function useLongPress({
 }: UseLongPressOptions) {
   const [isPressing, setIsPressing] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const startPointRef = useRef<{ x: number; y: number } | null>(null);
+  const startPointRef = useRef<LongPressPoint | null>(null);
   const suppressUntilRef = useRef<number>(0);
 
   const clearTimer = useCallback(() => {
@@ -37,18 +42,22 @@ export function useLongPress({
 
   useEffect(() => clearTimer, [clearTimer]);
 
-  const triggerLongPress = useCallback(() => {
-    clearTimer();
-    suppressUntilRef.current = Date.now() + 500;
-    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-      try {
-        navigator.vibrate(14);
-      } catch {
-        // ignore vibration errors on restricted browsers
+  const triggerLongPress = useCallback(
+    (point?: LongPressPoint) => {
+      const origin = point ?? startPointRef.current ?? undefined;
+      clearTimer();
+      suppressUntilRef.current = Date.now() + 500;
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        try {
+          navigator.vibrate(14);
+        } catch {
+          // ignore vibration errors on restricted browsers
+        }
       }
-    }
-    onLongPress();
-  }, [clearTimer, onLongPress]);
+      onLongPress(origin);
+    },
+    [clearTimer, onLongPress]
+  );
 
   const onTouchStart = useCallback(
     (e: React.TouchEvent<HTMLElement>) => {
@@ -57,12 +66,13 @@ export function useLongPress({
       if (target?.closest("button")) return;
 
       const touch = e.touches[0];
-      startPointRef.current = { x: touch.clientX, y: touch.clientY };
+      const pt = { x: touch.clientX, y: touch.clientY };
+      startPointRef.current = pt;
       setIsPressing(true);
 
       if (timerRef.current !== null) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => {
-        triggerLongPress();
+        triggerLongPress(pt);
       }, delayMs);
     },
     [delayMs, disabled, triggerLongPress]
@@ -104,7 +114,7 @@ export function useLongPress({
       if (disabled) return;
       e.preventDefault();
       e.stopPropagation();
-      triggerLongPress();
+      triggerLongPress({ x: e.clientX, y: e.clientY });
     },
     [disabled, triggerLongPress]
   );
