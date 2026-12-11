@@ -10,42 +10,49 @@ export interface LongPressPoint {
 interface UseLongPressOptions {
   onLongPress: (point?: LongPressPoint) => void;
   delayMs?: number;
+  pressFeedbackDelayMs?: number;
   moveThresholdPx?: number;
   disabled?: boolean;
 }
 
 /**
- * Tactile long-press detector for mobile & touch devices (plus right-click contextmenu).
- * - Cancels immediately if the finger moves > moveThresholdPx (preserves smooth scrolling & rail swiping).
- * - Suppresses the synthetic click after a long-press so lifting the finger doesn't trigger navigation.
- * - Prevents the native iOS Safari / Android Chrome callout menu via onContextMenu.
+ * Tactile long-press detector modeled after iOS UIContextMenuInteraction:
+ * - Waits pressFeedbackDelayMs (105ms) before starting the lift animation so normal taps/scrolls never twitch.
+ * - Cancels immediately if the finger moves > moveThresholdPx (preserves 120fps scrolling & rail swiping).
+ * - Triggers haptic feedback + suppresses synthetic click after opening so lifting the finger won't navigate.
  */
 export function useLongPress({
   onLongPress,
   delayMs = 420,
+  pressFeedbackDelayMs = 105,
   moveThresholdPx = 10,
   disabled = false,
 }: UseLongPressOptions) {
   const [isPressing, setIsPressing] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startPointRef = useRef<LongPressPoint | null>(null);
   const suppressUntilRef = useRef<number>(0);
 
-  const clearTimer = useCallback(() => {
+  const clearTimers = useCallback(() => {
     if (timerRef.current !== null) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
+    }
+    if (feedbackTimerRef.current !== null) {
+      clearTimeout(feedbackTimerRef.current);
+      feedbackTimerRef.current = null;
     }
     startPointRef.current = null;
     setIsPressing(false);
   }, []);
 
-  useEffect(() => clearTimer, [clearTimer]);
+  useEffect(() => clearTimers, [clearTimers]);
 
   const triggerLongPress = useCallback(
     (point?: LongPressPoint) => {
       const origin = point ?? startPointRef.current ?? undefined;
-      clearTimer();
+      clearTimers();
       suppressUntilRef.current = Date.now() + 500;
       if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
         try {
@@ -56,7 +63,7 @@ export function useLongPress({
       }
       onLongPress(origin);
     },
-    [clearTimer, onLongPress]
+    [clearTimers, onLongPress]
   );
 
   const onTouchStart = useCallback(
@@ -68,39 +75,43 @@ export function useLongPress({
       const touch = e.touches[0];
       const pt = { x: touch.clientX, y: touch.clientY };
       startPointRef.current = pt;
-      setIsPressing(true);
+
+      if (feedbackTimerRef.current !== null) clearTimeout(feedbackTimerRef.current);
+      feedbackTimerRef.current = setTimeout(() => {
+        setIsPressing(true);
+      }, pressFeedbackDelayMs);
 
       if (timerRef.current !== null) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => {
         triggerLongPress(pt);
       }, delayMs);
     },
-    [delayMs, disabled, triggerLongPress]
+    [delayMs, disabled, pressFeedbackDelayMs, triggerLongPress]
   );
 
   const onTouchMove = useCallback(
     (e: React.TouchEvent<HTMLElement>) => {
       if (!startPointRef.current || e.touches.length !== 1) {
-        clearTimer();
+        clearTimers();
         return;
       }
       const touch = e.touches[0];
       const dx = Math.abs(touch.clientX - startPointRef.current.x);
       const dy = Math.abs(touch.clientY - startPointRef.current.y);
       if (dx > moveThresholdPx || dy > moveThresholdPx) {
-        clearTimer();
+        clearTimers();
       }
     },
-    [clearTimer, moveThresholdPx]
+    [clearTimers, moveThresholdPx]
   );
 
   const onTouchEnd = useCallback(() => {
-    clearTimer();
-  }, [clearTimer]);
+    clearTimers();
+  }, [clearTimers]);
 
   const onTouchCancel = useCallback(() => {
-    clearTimer();
-  }, [clearTimer]);
+    clearTimers();
+  }, [clearTimers]);
 
   const onClickCapture = useCallback((e: React.MouseEvent<HTMLElement>) => {
     if (Date.now() < suppressUntilRef.current) {

@@ -5,6 +5,7 @@ import { MotionConfig } from "framer-motion";
 import { useShiori } from "@/context/ShioriContext";
 import { NavigationProgress } from "./NavigationProgress";
 import { AmbientCanvas } from "./AmbientCanvas";
+import { IosSwipeBack } from "./IosSwipeBack";
 
 export function MotionRoot({ children }: { children: React.ReactNode }) {
   const { displayPrefs } = useShiori();
@@ -24,6 +25,7 @@ export function MotionRoot({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig reducedMotion={reducedMotion}>
       <AmbientCanvas />
+      <IosSwipeBack />
       <Suspense fallback={null}>
         <NavigationProgress />
       </Suspense>
