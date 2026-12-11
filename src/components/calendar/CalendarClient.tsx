@@ -29,6 +29,7 @@ import {
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { TranslatedSynopsis } from "@/components/media/TranslatedSynopsis";
+import { MediaLongPressBox } from "@/components/media/MediaLongPressBox";
 import { StreamingIconsStrip } from "@/components/media/WhereToWatchSection";
 import {
   buildMonthCalendarGrid,
@@ -400,8 +401,9 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
     const timeStr = formatTimeInTimezone(slot.airingAt, activeTimeZone);
 
     return (
-      <div
+      <MediaLongPressBox
         key={slot.id}
+        media={slot.media}
         className={cn(
           "group rounded-2xl p-3.5 card-surface hover:border-white/[0.18] transition-colors flex items-center gap-3.5",
           entry && "ring-1 ring-accent/35 bg-accent/[0.03]",
@@ -577,7 +579,7 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
             </button>
           )}
         </div>
-      </div>
+      </MediaLongPressBox>
     );
   };
 

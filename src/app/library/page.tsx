@@ -51,6 +51,7 @@ import {
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
 import { LuxurySelect, type LuxurySelectOption } from "@/components/ui/LuxurySelect";
 import { ContinueWatchingSection } from "@/components/media/ContinueWatchingSection";
+import { MediaLongPressBox } from "@/components/media/MediaLongPressBox";
 import { FavoritesOrganizer } from "@/components/favorites/FavoritesOrganizer";
 import { CollectionsManagerPanel } from "@/components/library/CollectionsManagerPanel";
 import {
@@ -1322,7 +1323,7 @@ function LibraryPageInner() {
               const atCap = Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
 
               return (
-                <div key={entry.mediaId} className="group h-full">
+                <MediaLongPressBox key={entry.mediaId} media={entry} className="group h-full">
                   <div className="h-full rounded-2xl overflow-hidden isolate [transform:translateZ(0)] card-surface group-hover:border-white/[0.18] group-hover:-translate-y-1 group-hover:shadow-[0_18px_38px_rgba(0,0,0,0.58)] transition-[transform,border-color,box-shadow] duration-200 ease-out flex flex-col will-change-transform">
                     <div
                       className={cn(
@@ -1542,7 +1543,7 @@ function LibraryPageInner() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </MediaLongPressBox>
               );
             })}
           </div>
@@ -1558,8 +1559,9 @@ function LibraryPageInner() {
             const atCap = Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
 
             return (
-              <div
+              <MediaLongPressBox
                 key={entry.mediaId}
+                media={entry}
                 className={cn(
                   "flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4 hover:bg-white/[0.03] transition-colors",
                   isCompactDensity ? "p-2.5 sm:px-4" : "p-3.5 sm:px-5"
@@ -1697,7 +1699,7 @@ function LibraryPageInner() {
                     </button>
                   </div>
                 </div>
-              </div>
+              </MediaLongPressBox>
             );
           })}
         </div>

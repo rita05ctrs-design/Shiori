@@ -99,6 +99,20 @@ select {
   overscroll-behavior-x: contain;
 }
 
+/* Suppress iOS Safari native link-preview / image-save callout on Shiori long-press cards */
+.shiori-touch-card,
+.shiori-touch-card a,
+.shiori-touch-card img {
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.shiori-touch-card[data-pressing="true"] {
+  transform: scale(0.965);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Hide mobile bottom dock while a full-screen mobile chat thread is open */
 @media (max-width: 767px) {
   body.shiori-mobile-chat-open [data-mobile-bottom-nav] {

@@ -6,6 +6,7 @@ import { Star, Plus, Check, Edit3 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { usePosterTilt } from "@/hooks/usePosterTilt";
+import { useLongPress } from "@/hooks/useLongPress";
 import { StreamingIconsStrip } from "@/components/media/WhereToWatchSection";
 import {
   cn,
@@ -26,16 +27,23 @@ export const MediaCard = React.memo(function MediaCard({
   rank,
   className,
 }: MediaCardProps) {
-  const { getEntry, openQuickEdit } = useShiori();
+  const { getEntry, openQuickEdit, openContextMenu } = useShiori();
   const { t, tr, tStatus, tFormat, tGenre } = useTranslation();
   const { tiltRef, tiltHandlers } = usePosterTilt<HTMLDivElement>();
+  const { isPressing, longPressHandlers } = useLongPress({
+    onLongPress: () => openContextMenu(media),
+  });
   const entry = getEntry(media.id);
   const title = getDisplayTitle(media);
   const statusCfg = entry ? STATUS_CONFIG[entry.status] : null;
 
   return (
     /* Non-moving outer hit-area wrapper eliminates hover edge jitter while preserving native 120fps horizontal touch swiping */
-    <div className={cn("group relative flex flex-col", className)}>
+    <div
+      data-pressing={isPressing ? "true" : undefined}
+      {...longPressHandlers}
+      className={cn("shiori-touch-card group relative flex flex-col", className)}
+    >
       {/* Zero-repaint 120fps 3D Magnetic Tilt + Cursor Spotlight Poster Container */}
       <div
         ref={tiltRef}
