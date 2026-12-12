@@ -27,6 +27,7 @@ import {
   RotateCcw,
   StickyNote,
   Calendar,
+  CalendarDays,
   MoreHorizontal,
   Tag,
   Building2,
@@ -54,6 +55,12 @@ import { ContinueWatchingSection } from "@/components/media/ContinueWatchingSect
 import { MediaLongPressBox } from "@/components/media/MediaLongPressBox";
 import { FavoritesOrganizer } from "@/components/favorites/FavoritesOrganizer";
 import { CollectionsManagerPanel } from "@/components/library/CollectionsManagerPanel";
+import { LibraryWeeklyTab } from "@/components/library/LibraryWeeklyTab";
+import {
+  buildWeeklyLibraryRows,
+  resolveLibrarySectionTab,
+  type LibrarySectionTab,
+} from "@/lib/weekly-library";
 import {
   DEFAULT_LIBRARY_FILTERS,
   filterAndSortLibrary,
@@ -180,7 +187,9 @@ function LibraryPageInner() {
     toast,
   } = useShiori();
   const { t, tr, tStatus, tFormat, tGenre, tSeason, locale } = useTranslation();
-  const { airingMap } = useWatchingAiring(library);
+  const { airingMap, loading: airingLoading } = useWatchingAiring(library, {
+    includePlanToWatch: true,
+  });
   const yearCopy = useMemo(() => getYearFilterCopy(contentLanguage), [contentLanguage]);
   const yearEraOptions = useMemo(() => getYearEraOptions(contentLanguage), [contentLanguage]);
 
@@ -206,7 +215,11 @@ function LibraryPageInner() {
     [tr]
   );
 
-  const [filters, setFilters] = useState<LibraryFilterState>(DEFAULT_LIBRARY_FILTERS);
+  const [sectionTab, setSectionTab] = useState<LibrarySectionTab>("anime");
+  const [filters, setFilters] = useState<LibraryFilterState>({
+    ...DEFAULT_LIBRARY_FILTERS,
+    mediaType: "ANIME",
+  });
   const [sortBy, setSortBy] = useState<LibrarySortKey>("UPDATED");
   const [view, setView] = useState<ViewMode>("grid");
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -248,7 +261,12 @@ function LibraryPageInner() {
           : null;
 
       if (restored) {
-        setFilters(restored.filters);
+        const nextTab = resolveLibrarySectionTab(restored.tab, restored.filters.mediaType);
+        setSectionTab(nextTab);
+        setFilters({
+          ...restored.filters,
+          mediaType: nextTab === "manga" ? "MANGA" : "ANIME",
+        });
         setSortBy(restored.sortBy);
         setView(restored.view);
         setShowAdvancedFilters(restored.showAdvancedFilters);
@@ -277,7 +295,12 @@ function LibraryPageInner() {
         showAdvancedFilters: saved?.showAdvancedFilters,
         view: saved?.view,
       });
-      setFilters(parsed.filters);
+      const nextTab = resolveLibrarySectionTab(parsed.tab, parsed.filters.mediaType);
+      setSectionTab(nextTab);
+      setFilters({
+        ...parsed.filters,
+        mediaType: nextTab === "manga" ? "MANGA" : "ANIME",
+      });
       setSortBy(parsed.sortBy);
       setView(parsed.view);
     }
@@ -287,7 +310,11 @@ function LibraryPageInner() {
   useEffect(() => {
     if (!filtersReady) return;
     const snapshot: PersistedLibraryState = {
-      filters,
+      tab: sectionTab,
+      filters: {
+        ...filters,
+        mediaType: sectionTab === "manga" ? "MANGA" : "ANIME",
+      },
       sortBy,
       view,
       showAdvancedFilters,
@@ -295,12 +322,12 @@ function LibraryPageInner() {
     const qs = syncUrlSearchParams("/library", libraryStateToSearchParams(snapshot));
     lastWrittenQsRef.current = qs;
 
-    if (qs || showAdvancedFilters) {
+    if (qs || showAdvancedFilters || sectionTab !== "anime") {
       writeSessionState(FILTER_STORAGE_KEYS.library, snapshot);
     } else {
       clearSessionState(FILTER_STORAGE_KEYS.library);
     }
-  }, [filtersReady, filters, sortBy, view, showAdvancedFilters]);
+  }, [filtersReady, sectionTab, filters, sortBy, view, showAdvancedFilters]);
 
   // Restore saved library scroll position on Back navigation after visible items mount
   useEffect(() => {
@@ -399,16 +426,65 @@ function LibraryPageInner() {
     };
   }, [toolsMenuOpen]);
 
+  const scopedMediaType: MediaType = sectionTab === "manga" ? "MANGA" : "ANIME";
+
+  const handleSwitchSection = (nextTab: LibrarySectionTab) => {
+    setSectionTab(nextTab);
+    if (nextTab === "anime" || nextTab === "manga") {
+      const nextType: MediaType = nextTab === "manga" ? "MANGA" : "ANIME";
+      setFilters((prev) => ({
+        ...prev,
+        mediaType: nextType,
+        // Reset format & season when crossing between Anime and Manga spaces so lists never appear falsely empty
+        format: prev.mediaType !== nextType ? "ALL" : prev.format,
+        season: nextType === "MANGA" ? "ALL" : prev.season,
+      }));
+    }
+  };
+
   const updateFilters = (patch: Partial<LibraryFilterState>) => {
     setFilters((prev) => ({ ...prev, ...patch }));
   };
 
   const resetAllFilters = () => {
-    setFilters(DEFAULT_LIBRARY_FILTERS);
+    const nextMediaType: MediaType = sectionTab === "manga" ? "MANGA" : "ANIME";
+    setFilters({ ...DEFAULT_LIBRARY_FILTERS, mediaType: nextMediaType });
     setSortBy("UPDATED");
-    clearSessionState(FILTER_STORAGE_KEYS.library);
-    lastWrittenQsRef.current = syncUrlSearchParams("/library", new URLSearchParams());
+    if (sectionTab === "anime") {
+      clearSessionState(FILTER_STORAGE_KEYS.library);
+      lastWrittenQsRef.current = syncUrlSearchParams("/library", new URLSearchParams());
+    }
   };
+
+  const spaceStats = useMemo(() => {
+    let animeCount = 0;
+    let mangaCount = 0;
+    for (const e of library) {
+      if (e.type === "MANGA") mangaCount++;
+      else animeCount++;
+    }
+    const weeklyRows = buildWeeklyLibraryRows(library, airingMap);
+    const weeklyUnwatchedEpisodes = weeklyRows.reduce(
+      (sum, row) => sum + (row.isUnwatched ? row.metrics.behindCount : 0),
+      0
+    );
+    return {
+      animeCount,
+      mangaCount,
+      weeklyCount: weeklyRows.length,
+      weeklyUnwatchedEpisodes,
+    };
+  }, [library, airingMap]);
+
+  const scopedLibrary = useMemo(
+    () => library.filter((e) => e.type === scopedMediaType),
+    [library, scopedMediaType]
+  );
+
+  const scopedFavoritesCount = useMemo(
+    () => orderedFavorites.filter((e) => e.type === scopedMediaType).length,
+    [orderedFavorites, scopedMediaType]
+  );
 
   const favoriteRankMap = useMemo(() => {
     const map = new Map<number, number>();
@@ -416,14 +492,14 @@ function LibraryPageInner() {
     return map;
   }, [orderedFavorites]);
 
-  // Dynamic facet options with real library counts for sleek LuxurySelect dropdowns
+  // Dynamic facet options with real library counts scoped strictly to the active tab (Anime vs Manga/Manhwa)
   const filterOptions = useMemo(() => {
     const genreCounts = new Map<string, number>();
     const studioCounts = new Map<string, number>();
     const years = new Set<number>();
     const formatCounts = new Map<string, number>();
 
-    for (const e of library) {
+    for (const e of scopedLibrary) {
       for (const g of e.genres) {
         if (g) genreCounts.set(g, (genreCounts.get(g) ?? 0) + 1);
       }
@@ -447,7 +523,7 @@ function LibraryPageInner() {
       id: era.id,
       label: era.label,
       hint: era.hint,
-      count: library.filter((e) => matchesYearFilter(e.seasonYear, era.id)).length,
+      count: scopedLibrary.filter((e) => matchesYearFilter(e.seasonYear, era.id)).length,
       colSpan: 2 as const,
     }));
 
@@ -504,7 +580,7 @@ function LibraryPageInner() {
       formatOptions,
       collectionOptions,
     };
-  }, [library, collections, yearCopy, yearEraOptions, tFormat, tGenre, tr]);
+  }, [scopedLibrary, collections, yearCopy, yearEraOptions, tFormat, tGenre, tr]);
 
   const activeAdvancedCount = useMemo(() => {
     let count = 0;
@@ -521,33 +597,35 @@ function LibraryPageInner() {
 
   React.useEffect(() => {
     setVisibleCount(36);
-  }, [filters, sortBy, view]);
+  }, [sectionTab, filters, sortBy, view]);
 
   const counts = useMemo(() => {
-    const base = library.filter((e) =>
-      filters.mediaType === "ALL" ? true : e.type === filters.mediaType
-    );
     const res: Record<FilterTab, number> = {
-      ALL: base.length,
+      ALL: scopedLibrary.length,
       WATCHING: 0,
       COMPLETED: 0,
       ON_HOLD: 0,
       DROPPED: 0,
       PLAN_TO_WATCH: 0,
     };
-    for (const entry of base) {
+    for (const entry of scopedLibrary) {
       res[entry.status] = (res[entry.status] ?? 0) + 1;
     }
     return res;
-  }, [library, filters.mediaType]);
+  }, [scopedLibrary]);
+
+  const effectiveFilters = useMemo<LibraryFilterState>(
+    () => ({ ...filters, mediaType: scopedMediaType }),
+    [filters, scopedMediaType]
+  );
 
   const filtered = useMemo(
     () =>
-      filterAndSortLibrary(library, filters, sortBy, {
+      filterAndSortLibrary(library, effectiveFilters, sortBy, {
         favoriteRankMap,
         collections,
       }),
-    [library, filters, sortBy, favoriteRankMap, collections]
+    [library, effectiveFilters, sortBy, favoriteRankMap, collections]
   );
 
   const visibleEntries = useMemo(
@@ -598,37 +676,6 @@ function LibraryPageInner() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Media type segmented switch */}
-          <div className="inline-flex items-center p-1 rounded-full bg-white/[0.04] border border-white/[0.08]">
-            {[
-              { id: "ALL", label: t("common.all") },
-              { id: "ANIME", label: t("common.anime") },
-              { id: "MANGA", label: t("common.manga") },
-            ].map((typeOpt) => {
-              const active = filters.mediaType === typeOpt.id;
-              return (
-                <button
-                  key={typeOpt.id}
-                  type="button"
-                  onClick={() => updateFilters({ mediaType: typeOpt.id as "ALL" | MediaType })}
-                  className={cn(
-                    "relative px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer",
-                    active ? "text-white" : "text-[#9A9EAE] hover:text-white"
-                  )}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="library-type-pill"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 rounded-full bg-accent shadow-[0_4px_16px_rgb(var(--shiori-accent-rgb)/0.35)]"
-                    />
-                  )}
-                  <span className="relative z-10">{typeOpt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
           {/* Primary CTA: instant Search & Add without leaving Bibliothèque */}
           <button
             type="button"
@@ -704,31 +751,155 @@ function LibraryPageInner() {
         </div>
       </div>
 
-      {/* Reprendre la lecture — placé tout en haut de la Bibliothèque avec boutons rapides + Ép. / + Ch. */}
-      <ContinueWatchingSection embeddedInLibrary />
-
-      {/* Category Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-white/[0.07]">
-        {TABS.map((tab) => {
-          const isActive = filters.status === tab.id;
-          const statusDot =
-            tab.id !== "ALL" ? STATUS_CONFIG[tab.id].dot : "bg-white/70";
+      {/* 3 Dedicated Library Spaces: Animés | Semaine (Vus / À voir) | Mangas & Manhwas */}
+      <div
+        role="tablist"
+        aria-label={t("library.title")}
+        className="grid grid-cols-3 gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-surface/90 border border-white/[0.09] shadow-[0_14px_38px_-18px_rgba(0,0,0,0.75)]"
+      >
+        {(
+          [
+            {
+              id: "anime" as const,
+              label: tr("Animés"),
+              sub: tr("Votre collection d'animés"),
+              icon: Tv,
+              accent: "text-sky-400",
+              badge: spaceStats.animeCount,
+              highlightBadge: false,
+            },
+            {
+              id: "weekly" as const,
+              label: tr("Semaine"),
+              sub: tr("Suivi hebdo · Vus / À voir"),
+              icon: CalendarDays,
+              accent: "text-[#F0B95B]",
+              badge:
+                spaceStats.weeklyUnwatchedEpisodes > 0
+                  ? `+${spaceStats.weeklyUnwatchedEpisodes}`
+                  : spaceStats.weeklyCount,
+              highlightBadge: spaceStats.weeklyUnwatchedEpisodes > 0,
+            },
+            {
+              id: "manga" as const,
+              label: tr("Mangas & Manhwas"),
+              sub: tr("Mangas, manhwas, manhuas & light novels"),
+              icon: BookOpen,
+              accent: "text-violet-400",
+              badge: spaceStats.mangaCount,
+              highlightBadge: false,
+            },
+          ]
+        ).map((space) => {
+          const active = sectionTab === space.id;
+          const Icon = space.icon;
           return (
             <button
-              key={tab.id}
+              key={space.id}
+              role="tab"
+              aria-selected={active}
               type="button"
-              onClick={() => updateFilters({ status: tab.id })}
+              onClick={() => handleSwitchSection(space.id)}
               className={cn(
-                "relative px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap flex items-center gap-2 transition-colors cursor-pointer",
-                isActive ? "text-white" : "text-[#8A8FA4] hover:text-[#D9DCE8]"
+                "relative flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-3 px-1.5 sm:px-4 py-2 sm:py-3 rounded-xl text-center sm:text-left transition-colors cursor-pointer min-w-0",
+                active ? "text-white" : "text-[#9A9EAE] hover:text-white hover:bg-white/[0.03]"
               )}
             >
-              <span className={cn("w-1.5 h-1.5 rounded-full", statusDot)} />
-              <span>
-                {tab.id === "ALL"
-                  ? t("common.all")
-                  : tStatus(tab.id, filters.mediaType === "MANGA" ? "MANGA" : "ANIME")}
-              </span>
+              {active && (
+                <motion.span
+                  layoutId="library-space-pill"
+                  transition={{ type: "spring", stiffness: 390, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-gradient-to-br from-accent/24 via-accent/14 to-white/[0.06] border border-accent/45 shadow-[0_8px_24px_-10px_rgb(var(--shiori-accent-rgb)/0.55)]"
+                />
+              )}
+              <div className="relative z-10 flex items-center justify-center gap-1.5 shrink-0">
+                <span
+                  className={cn(
+                    "w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors",
+                    active
+                      ? "bg-accent text-accent-fg shadow-accent"
+                      : "bg-white/[0.05] border border-white/[0.08]"
+                  )}
+                >
+                  <Icon className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", !active && space.accent)} />
+                </span>
+                {(space.highlightBadge || Number(space.badge) > 0) && (
+                  <span
+                    className={cn(
+                      "sm:hidden px-1.5 py-0.2 rounded-full font-mono text-[10px] font-bold shrink-0",
+                      space.highlightBadge
+                        ? "bg-[#F0B95B] text-[#090A0F]"
+                        : active
+                          ? "bg-white/[0.16] text-white"
+                          : "bg-white/[0.06] text-[#8E93A6]"
+                    )}
+                  >
+                    {space.badge}
+                  </span>
+                )}
+              </div>
+              <div className="relative z-10 min-w-0 w-full sm:flex-1">
+                <div className="flex items-center justify-center sm:justify-start gap-1.5 min-w-0">
+                  <span className="text-[11px] sm:text-sm font-bold tracking-tight leading-tight sm:truncate">
+                    {space.label}
+                  </span>
+                  {(space.highlightBadge || Number(space.badge) > 0) && (
+                    <span
+                      className={cn(
+                        "hidden sm:inline-flex px-1.5 py-0.2 rounded-full font-mono text-[10px] font-bold shrink-0",
+                        space.highlightBadge
+                          ? "bg-[#F0B95B] text-[#090A0F]"
+                          : active
+                            ? "bg-white/[0.16] text-white"
+                            : "bg-white/[0.06] text-[#8E93A6]"
+                      )}
+                    >
+                      {space.badge}
+                    </span>
+                  )}
+                </div>
+                <p className="hidden lg:block text-[11px] text-[#8A8FA4] truncate mt-0.5">
+                  {space.sub}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {sectionTab === "weekly" ? (
+        <LibraryWeeklyTab
+          airingMap={airingMap}
+          loading={airingLoading}
+          onSwitchToAnimeTab={() => handleSwitchSection("anime")}
+        />
+      ) : (
+        <>
+          {/* Reprendre la lecture — strictement filtré sur l'onglet actif (Animés OU Mangas & Manhwas) */}
+          <ContinueWatchingSection embeddedInLibrary mediaTypeFilter={scopedMediaType} />
+
+          {/* Category Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-white/[0.07]">
+            {TABS.map((tab) => {
+              const isActive = filters.status === tab.id;
+              const statusDot =
+                tab.id !== "ALL" ? STATUS_CONFIG[tab.id].dot : "bg-white/70";
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => updateFilters({ status: tab.id })}
+                  className={cn(
+                    "relative px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap flex items-center gap-2 transition-colors cursor-pointer",
+                    isActive ? "text-white" : "text-[#8A8FA4] hover:text-[#D9DCE8]"
+                  )}
+                >
+                  <span className={cn("w-1.5 h-1.5 rounded-full", statusDot)} />
+                  <span>
+                    {tab.id === "ALL"
+                      ? t("common.all")
+                      : tStatus(tab.id, scopedMediaType)}
+                  </span>
               <span
                 className={cn(
                   "text-[11px] font-mono px-1.5 py-0.5 rounded-md",
@@ -782,7 +953,7 @@ function LibraryPageInner() {
           >
             <Heart className={cn("w-3.5 h-3.5", filters.favoritesOnly && "fill-current")} />
             <span>
-              {t("library.favoritesOnly")} ({orderedFavorites.length})
+              {t("library.favoritesOnly")} ({scopedFavoritesCount})
             </span>
           </button>
 
@@ -1301,7 +1472,7 @@ function LibraryPageInner() {
               </button>
             )}
             <Link
-              href="/discover"
+              href={scopedMediaType === "MANGA" ? "/discover?type=MANGA" : "/discover"}
               className="px-5 py-2 rounded-full bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold transition-colors"
             >
               {t("library.exploreCatalog")}
@@ -1898,6 +2069,8 @@ function LibraryPageInner() {
             {tr("Afficher plus (+{n})", { n: Math.min(40, remainingCount) })}
           </button>
         </div>
+      )}
+        </>
       )}
     </div>
   );

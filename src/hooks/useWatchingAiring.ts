@@ -122,17 +122,30 @@ export function formatShortAiringCountdown(seconds: number | null | undefined): 
 }
 
 /**
- * Fetches live AniList airing status for all active `WATCHING` anime in the user's library,
- * deduplicated and cached for 3 minutes across Resume Watching & Library views.
+ * Fetches live AniList airing status for active `WATCHING` (and optionally `PLAN_TO_WATCH`)
+ * anime in the user's library, deduplicated and cached for 3 minutes across Resume Watching & Library views.
  */
-export function useWatchingAiring(library: LibraryEntry[]) {
+export function useWatchingAiring(
+  library: LibraryEntry[],
+  options?: { includePlanToWatch?: boolean }
+) {
+  const includePlanToWatch = Boolean(options?.includePlanToWatch);
+
   const watchingAnimeIds = useMemo(() => {
-    const ids = library
+    const watchingIds = library
       .filter((e) => e.type === "ANIME" && e.status === "WATCHING")
       .map((e) => e.mediaId)
       .filter((id) => Number.isInteger(id) && id > 0);
-    return Array.from(new Set(ids)).sort((a, b) => a - b).slice(0, 50);
-  }, [library]);
+    const planIds = includePlanToWatch
+      ? library
+          .filter((e) => e.type === "ANIME" && e.status === "PLAN_TO_WATCH")
+          .map((e) => e.mediaId)
+          .filter((id) => Number.isInteger(id) && id > 0)
+      : [];
+    // Prioritize active WATCHING anime first so they always fit within the 50-item batch
+    const orderedUnique = Array.from(new Set([...watchingIds, ...planIds])).slice(0, 50);
+    return orderedUnique.sort((a, b) => a - b);
+  }, [library, includePlanToWatch]);
 
   const idsKey = useMemo(() => watchingAnimeIds.join(","), [watchingAnimeIds]);
 

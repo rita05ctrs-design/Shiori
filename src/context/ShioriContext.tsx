@@ -39,7 +39,13 @@ import {
   type ActivityBackfillItem,
 } from "@/lib/supabase/sync";
 import { resolvePublicProfileRole } from "@/lib/server/role-resolver";
-import { clampProgress, computeProgressStep } from "@/lib/library-utils";
+import {
+  clampProgress,
+  computeProgressStep,
+  mergeLibraryWithPendingMutations,
+  sanitizeLibraryEntries,
+  type PendingLibraryMutation,
+} from "@/lib/library-utils";
 import {
   evaluateAllBadges,
   extractBadgeMetrics,
@@ -405,6 +411,89 @@ function isLibraryEntry(item: MediaItem | LibraryEntry): item is LibraryEntry {
 export function ShioriProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [library, setLibrary] = useState<LibraryEntry[]>([]);
+  const libraryRef = useRef<LibraryEntry[]>([]);
+  const pendingLibraryMutationsRef = useRef<Map<number, PendingLibraryMutation>>(new Map());
+  const cloudSyncQueueRef = useRef<Map<number, Promise<void>>>(new Map());
+  const hydratedSupabaseUserIdRef = useRef<string | null>(null);
+  const hydrateInFlightUserIdRef = useRef<string | null>(null);
+  const hydratedRef = useRef(false);
+
+  const commitLibrary = useCallback((next: LibraryEntry[]) => {
+    const clean = sanitizeLibraryEntries(next);
+    libraryRef.current = clean;
+    setLibrary(clean);
+    if (hydratedRef.current && typeof window !== "undefined") {
+      try {
+        localStorage.setItem(STORAGE_KEYS.library, JSON.stringify(clean));
+      } catch {
+        // ignore quota error
+      }
+    }
+  }, []);
+
+  const syncAndTrackEntryToCloud = useCallback((userId: string, entry: LibraryEntry) => {
+    const mediaId = Number(entry.mediaId);
+    const mutatedAt = Date.now();
+    pendingLibraryMutationsRef.current.set(mediaId, {
+      type: "upsert",
+      entry,
+      mutatedAt,
+    });
+
+    // Serialize writes per mediaId & skip superseded requests so rapid +1 taps
+    // never let an older HTTP request overwrite a newer episode count in Supabase.
+    const prev = cloudSyncQueueRef.current.get(mediaId) ?? Promise.resolve();
+    const nextTask = prev
+      .catch(() => undefined)
+      .then(async () => {
+        const latest = pendingLibraryMutationsRef.current.get(mediaId);
+        if (latest && latest.mutatedAt > mutatedAt) return;
+        const res = await syncEntryToCloud(userId, entry);
+        if (!res.synced) return;
+        const after = pendingLibraryMutationsRef.current.get(mediaId);
+        if (after && after.mutatedAt === mutatedAt) {
+          pendingLibraryMutationsRef.current.delete(mediaId);
+        }
+      })
+      .finally(() => {
+        if (cloudSyncQueueRef.current.get(mediaId) === nextTask) {
+          cloudSyncQueueRef.current.delete(mediaId);
+        }
+      });
+
+    cloudSyncQueueRef.current.set(mediaId, nextTask);
+  }, []);
+
+  const removeAndTrackEntryFromCloud = useCallback((userId: string, mediaId: number) => {
+    const targetId = Number(mediaId);
+    const mutatedAt = Date.now();
+    pendingLibraryMutationsRef.current.set(targetId, {
+      type: "delete",
+      mediaId: targetId,
+      mutatedAt,
+    });
+
+    const prev = cloudSyncQueueRef.current.get(targetId) ?? Promise.resolve();
+    const nextTask = prev
+      .catch(() => undefined)
+      .then(async () => {
+        const latest = pendingLibraryMutationsRef.current.get(targetId);
+        if (latest && latest.mutatedAt > mutatedAt) return;
+        const res = await removeEntryFromCloud(userId, targetId);
+        if (!res.synced) return;
+        const after = pendingLibraryMutationsRef.current.get(targetId);
+        if (after && after.mutatedAt === mutatedAt) {
+          pendingLibraryMutationsRef.current.delete(targetId);
+        }
+      })
+      .finally(() => {
+        if (cloudSyncQueueRef.current.get(targetId) === nextTask) {
+          cloudSyncQueueRef.current.delete(targetId);
+        }
+      });
+
+    cloudSyncQueueRef.current.set(targetId, nextTask);
+  }, []);
   const [profile, setProfile] = useState<UserProfile>(() => createDefaultProfile());
   const [notifications, setNotifications] = useState<ShioriNotification[]>([]);
   const [socialNotifications, setSocialNotifications] = useState<ShioriNotification[]>([]);
@@ -510,14 +599,14 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         if (Array.isArray(parsed)) {
           if (isLocalGuestProfile && isUntouchedDemoLibrary(parsed as LibraryEntry[])) {
             purgedLegacyDemo = true;
-            setLibrary([]);
+            commitLibrary([]);
             localStorage.removeItem(STORAGE_KEYS.library);
             localStorage.removeItem(STORAGE_KEYS.activity);
             localStorage.removeItem(STORAGE_KEYS.notifications);
             localStorage.removeItem(STORAGE_KEYS.badges);
             localStorage.removeItem(STORAGE_KEYS.pinnedBadges);
           } else {
-            setLibrary(parsed);
+            commitLibrary(parsed as LibraryEntry[]);
           }
         }
       }
@@ -623,9 +712,10 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore corrupted storage
     } finally {
+      hydratedRef.current = true;
       setHydrated(true);
     }
-  }, []);
+  }, [commitLibrary]);
 
   // Listen to active Shiori Server Account session OR Supabase session
   useEffect(() => {
@@ -636,6 +726,17 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         email?: string;
         user_metadata?: Record<string, unknown>;
       }) => {
+        // Prevent duplicate hydration races (e.g. Supabase v2 re-emitting SIGNED_IN on tab focus
+        // right after the user clicked "+1 episode" in Library!)
+        if (
+          hydratedSupabaseUserIdRef.current === user.id ||
+          hydrateInFlightUserIdRef.current === user.id
+        ) {
+          return;
+        }
+        hydrateInFlightUserIdRef.current = user.id;
+        const fetchStartedAt = Date.now();
+        try {
         const fallbackName =
           (user.user_metadata?.display_name as string) ||
           (user.user_metadata?.full_name as string) ||
@@ -723,10 +824,36 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           }
         }
         if (cloudLib !== null) {
-          setLibrary(cloudLib);
-          if (cloudLib.length === 0) {
+          const mergedLib = mergeLibraryWithPendingMutations(
+            cloudLib,
+            pendingLibraryMutationsRef.current,
+            fetchStartedAt
+          );
+          commitLibrary(mergedLib);
+          if (mergedLib.length === 0) {
             setActivity([]);
             setFavoriteOrder([]);
+          }
+          // Flush any local mutations made before Supabase hydration completed so cloud matches UI
+          if (pendingLibraryMutationsRef.current.size > 0) {
+            const cloudById = new Map<number, LibraryEntry>(
+              cloudLib.map((e) => [Number(e.mediaId), e])
+            );
+            for (const mut of Array.from(pendingLibraryMutationsRef.current.values())) {
+              if (mut.type === "upsert") {
+                const cloudEntry = cloudById.get(mut.entry.mediaId);
+                if (
+                  !cloudEntry ||
+                  cloudEntry.progress !== mut.entry.progress ||
+                  cloudEntry.status !== mut.entry.status ||
+                  cloudEntry.updatedAt !== mut.entry.updatedAt
+                ) {
+                  syncAndTrackEntryToCloud(user.id, mut.entry);
+                }
+              } else if (cloudById.has(mut.mediaId)) {
+                removeAndTrackEntryFromCloud(user.id, mut.mediaId);
+              }
+            }
           }
         }
         if (cloudStats) {
@@ -758,6 +885,12 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         if (cloudPinned.length > 0) {
           setPinnedBadges(cloudPinned.slice(0, 3));
         }
+        hydratedSupabaseUserIdRef.current = user.id;
+        } finally {
+          if (hydrateInFlightUserIdRef.current === user.id) {
+            hydrateInFlightUserIdRef.current = null;
+          }
+        }
       };
 
       supabase.auth.getUser().then(({ data }) => {
@@ -765,6 +898,11 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       });
 
       const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === "SIGNED_OUT") {
+          hydratedSupabaseUserIdRef.current = null;
+          hydrateInFlightUserIdRef.current = null;
+          return;
+        }
         if (
           session?.user &&
           (event === "SIGNED_IN" || event === "INITIAL_SESSION")
@@ -779,6 +917,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Check built-in Shiori server session cookie
+    const authMeStartedAt = Date.now();
     fetch("/api/auth/me")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -793,7 +932,15 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
               // ignore
             }
           }
-          if (Array.isArray(data.library)) setLibrary(data.library);
+          if (Array.isArray(data.library)) {
+            commitLibrary(
+              mergeLibraryWithPendingMutations(
+                data.library,
+                pendingLibraryMutationsRef.current,
+                authMeStartedAt
+              )
+            );
+          }
           if (Array.isArray(data.notifications)) setNotifications(data.notifications);
           if (Array.isArray(data.activity)) setActivity(data.activity);
           if (Array.isArray(data.favoriteStaff)) setFavoriteStaff(data.favoriteStaff);
@@ -834,7 +981,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {
         // stay in guest mode on network error
       });
-  }, []);
+  }, [commitLibrary, syncAndTrackEntryToCloud, removeAndTrackEntryFromCloud]);
 
   // Authoritatively sync role & Creator-granted special badges from server
   useEffect(() => {
@@ -2712,7 +2859,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
   );
 
   const getEntry = useCallback(
-    (mediaId: number) => library.find((e) => e.mediaId === mediaId),
+    (mediaId: number) => library.find((e) => e.mediaId === Number(mediaId)),
     [library]
   );
 
@@ -2733,8 +2880,9 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         >
       >
     ) => {
-      const mediaId = isLibraryEntry(media) ? media.mediaId : media.id;
-      const existing = library.find((e) => e.mediaId === mediaId);
+      const mediaId = Number(isLibraryEntry(media) ? media.mediaId : media.id);
+      const currentLib = libraryRef.current;
+      const existing = currentLib.find((e) => e.mediaId === mediaId);
 
       const base: LibraryEntry = existing
         ? {
@@ -2802,13 +2950,12 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
             : base.completedAt,
       };
 
-      setLibrary((prev) => {
-        const idx = prev.findIndex((e) => e.mediaId === mediaId);
-        if (idx === -1) return [merged, ...prev];
-        const copy = [...prev];
-        copy[idx] = merged;
-        return copy;
-      });
+      const idx = currentLib.findIndex((e) => e.mediaId === mediaId);
+      const nextLib =
+        idx === -1
+          ? [merged, ...currentLib]
+          : currentLib.map((e, i) => (i === idx ? merged : e));
+      commitLibrary(nextLib);
 
       const unitLabel = merged.type === "MANGA" ? "Ch." : "Ép.";
       addActivity(
@@ -2831,7 +2978,13 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (profile.mode === "supabase") {
-        void syncEntryToCloud(profile.id, merged);
+        syncAndTrackEntryToCloud(profile.id, merged);
+      } else {
+        pendingLibraryMutationsRef.current.set(merged.mediaId, {
+          type: "upsert",
+          entry: merged,
+          mutatedAt: Date.now(),
+        });
       }
 
       // Bidirectional AniList OAuth Sync (SaveMediaListEntry + optional favorite sync)
@@ -2904,7 +3057,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       });
     },
     [
-      library,
+      commitLibrary,
+      syncAndTrackEntryToCloud,
       addActivity,
       pushNotification,
       profile,
@@ -2923,7 +3077,9 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
 
   const incrementProgress = useCallback(
     (mediaId: number, delta = 1) => {
-      const existing = library.find((e) => e.mediaId === mediaId);
+      const targetId = Number(mediaId);
+      const currentLib = libraryRef.current;
+      const existing = currentLib.find((e) => e.mediaId === targetId);
       if (!existing) return;
 
       const step = computeProgressStep(existing, delta);
@@ -2940,7 +3096,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         completedAt: step.completedAt ?? existing.completedAt,
       };
 
-      setLibrary((prev) => prev.map((e) => (e.mediaId === mediaId ? updated : e)));
+      const nextLib = currentLib.map((e) => (e.mediaId === targetId ? updated : e));
+      commitLibrary(nextLib);
 
       const unit = existing.type === "MANGA" ? "Chapitre" : "Épisode";
       addActivity(
@@ -2961,7 +3118,13 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (profile.mode === "supabase") {
-        void syncEntryToCloud(profile.id, updated);
+        syncAndTrackEntryToCloud(profile.id, updated);
+      } else {
+        pendingLibraryMutationsRef.current.set(targetId, {
+          type: "upsert",
+          entry: updated,
+          mutatedAt: Date.now(),
+        });
       }
 
       // Bidirectional AniList OAuth Sync (SaveMediaListEntry)
@@ -3003,11 +3166,18 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
                     ...prevSnapshot,
                     updatedAt: new Date().toISOString(),
                   };
-                  setLibrary((prev) =>
-                    prev.map((e) => (e.mediaId === mediaId ? reverted : e))
+                  commitLibrary(
+                    libraryRef.current.map((e) => (e.mediaId === targetId ? reverted : e))
                   );
-                  if (profile.mode === "supabase") {
-                    void syncEntryToCloud(profile.id, reverted);
+                  const activeProf = profileRef.current;
+                  if (activeProf.mode === "supabase") {
+                    syncAndTrackEntryToCloud(activeProf.id, reverted);
+                  } else {
+                    pendingLibraryMutationsRef.current.set(targetId, {
+                      type: "upsert",
+                      entry: reverted,
+                      mutatedAt: Date.now(),
+                    });
                   }
                   void pushMutationToAniList({ action: "save", entry: reverted });
                   toast({
@@ -3022,7 +3192,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       });
     },
     [
-      library,
+      commitLibrary,
+      syncAndTrackEntryToCloud,
       addActivity,
       pushNotification,
       profile,
@@ -3034,7 +3205,9 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
 
   const incrementVolumeProgress = useCallback(
     (mediaId: number, delta = 1) => {
-      const existing = library.find((e) => e.mediaId === mediaId);
+      const targetId = Number(mediaId);
+      const currentLib = libraryRef.current;
+      const existing = currentLib.find((e) => e.mediaId === targetId);
       if (!existing || existing.type !== "MANGA") return;
 
       const currentVol = existing.progressVolumes ?? 0;
@@ -3055,7 +3228,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
             : existing.startedAt,
       };
 
-      setLibrary((prev) => prev.map((e) => (e.mediaId === mediaId ? updated : e)));
+      commitLibrary(currentLib.map((e) => (e.mediaId === targetId ? updated : e)));
 
       addActivity(
         updated,
@@ -3063,7 +3236,13 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       );
 
       if (profile.mode === "supabase") {
-        void syncEntryToCloud(profile.id, updated);
+        syncAndTrackEntryToCloud(profile.id, updated);
+      } else {
+        pendingLibraryMutationsRef.current.set(targetId, {
+          type: "upsert",
+          entry: updated,
+          mutatedAt: Date.now(),
+        });
       }
 
       toast({
@@ -3075,7 +3254,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         mediaId: existing.mediaId,
       });
     },
-    [library, addActivity, profile, toast]
+    [commitLibrary, syncAndTrackEntryToCloud, addActivity, profile, toast]
   );
 
   const importEntriesBulk = useCallback(
@@ -3096,7 +3275,9 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         nextLibrary = sanitized;
         added = sanitized.length;
       } else {
-        const byId = new Map<number, LibraryEntry>(library.map((e) => [e.mediaId, e]));
+        const byId = new Map<number, LibraryEntry>(
+          libraryRef.current.map((e) => [e.mediaId, e])
+        );
         for (const item of sanitized) {
           const prev = byId.get(item.mediaId);
           if (!prev) {
@@ -3124,7 +3305,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         nextLibrary = Array.from(byId.values());
       }
 
-      setLibrary(nextLibrary);
+      commitLibrary(nextLibrary);
 
       if (profile.mode === "supabase" && sanitized.length > 0) {
         void syncEntriesBatchToCloud(profile.id, nextLibrary);
@@ -3140,28 +3321,36 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
 
       return { added, updated, skipped, total: nextLibrary.length };
     },
-    [library, profile.id, profile.mode, toast]
+    [commitLibrary, profile.id, profile.mode, toast]
   );
 
   const toggleFavorite = useCallback(
     (mediaId: number) => {
-      const existing = library.find((e) => e.mediaId === mediaId);
+      const targetId = Number(mediaId);
+      const currentLib = libraryRef.current;
+      const existing = currentLib.find((e) => e.mediaId === targetId);
       if (!existing) return;
       const updated: LibraryEntry = {
         ...existing,
         isFavorite: !existing.isFavorite,
         updatedAt: new Date().toISOString(),
       };
-      setLibrary((prev) => prev.map((e) => (e.mediaId === mediaId ? updated : e)));
+      commitLibrary(currentLib.map((e) => (e.mediaId === targetId ? updated : e)));
       setFavoriteOrder((prev) =>
         updated.isFavorite
-          ? prev.includes(mediaId)
+          ? prev.includes(targetId)
             ? prev
-            : [...prev, mediaId]
-          : prev.filter((id) => id !== mediaId)
+            : [...prev, targetId]
+          : prev.filter((id) => id !== targetId)
       );
       if (profile.mode === "supabase") {
-        void syncEntryToCloud(profile.id, updated);
+        syncAndTrackEntryToCloud(profile.id, updated);
+      } else {
+        pendingLibraryMutationsRef.current.set(targetId, {
+          type: "upsert",
+          entry: updated,
+          mutatedAt: Date.now(),
+        });
       }
       void pushMutationToAniList({
         action: "favorite",
@@ -3189,20 +3378,28 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         celebrate: updated.isFavorite,
       });
     },
-    [library, profile, pushMutationToAniList, publishCommunityActivity, toast]
+    [commitLibrary, syncAndTrackEntryToCloud, profile, pushMutationToAniList, publishCommunityActivity, toast]
   );
 
   const removeEntry = useCallback(
     (mediaId: number) => {
-      const existing = library.find((e) => e.mediaId === mediaId);
-      setLibrary((prev) => prev.filter((e) => e.mediaId !== mediaId));
+      const targetId = Number(mediaId);
+      const currentLib = libraryRef.current;
+      const existing = currentLib.find((e) => e.mediaId === targetId);
+      commitLibrary(currentLib.filter((e) => e.mediaId !== targetId));
       if (profile.mode === "supabase") {
-        void removeEntryFromCloud(profile.id, mediaId);
+        removeAndTrackEntryFromCloud(profile.id, targetId);
+      } else {
+        pendingLibraryMutationsRef.current.set(targetId, {
+          type: "delete",
+          mediaId: targetId,
+          mutatedAt: Date.now(),
+        });
       }
       void pushMutationToAniList({
         action: "delete",
-        mediaId,
-        title: existing?.title ?? `Média #${mediaId}`,
+        mediaId: targetId,
+        title: existing?.title ?? `Média #${targetId}`,
       });
       if (existing) {
         toast({
@@ -3212,7 +3409,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [library, profile, pushMutationToAniList, toast]
+    [commitLibrary, removeAndTrackEntryFromCloud, profile, pushMutationToAniList, toast]
   );
 
   const exportLibraryJson = useCallback(() => {
@@ -3320,8 +3517,11 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
+        hydratedSupabaseUserIdRef.current = null;
+        hydrateInFlightUserIdRef.current = null;
+        pendingLibraryMutationsRef.current.clear();
         setProfile(createDefaultProfile());
-        setLibrary([]);
+        commitLibrary([]);
         setNotifications(createDefaultNotifications());
         setActivity([]);
         setFavoriteStaff([]);
@@ -3362,7 +3562,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         };
       }
     },
-    [profile.mode, toast]
+    [commitLibrary, profile.mode, toast]
   );
 
   const importLibraryJson = useCallback(
@@ -3450,7 +3650,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         if (!entries.length) {
           return { ok: false, count: 0, error: "Aucune entrée valide trouvée dans le fichier JSON." };
         }
-        setLibrary(entries);
+        commitLibrary(entries);
         if (profile.mode === "supabase" && profile.id) {
           void syncEntriesBatchToCloud(profile.id, entries);
         }
@@ -3464,12 +3664,13 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, count: 0, error: "Format JSON invalide." };
       }
     },
-    [profile.id, profile.mode, toast]
+    [commitLibrary, profile.id, profile.mode, toast]
   );
 
   const resetDemoData = useCallback(() => {
     const defLib = createDefaultLibrary();
-    setLibrary(defLib);
+    pendingLibraryMutationsRef.current.clear();
+    commitLibrary(defLib);
     setNotifications(createDefaultNotifications());
     setActivity(createDefaultActivity(defLib));
     setAnilistStats(null);
@@ -3478,7 +3679,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       description: `${defLib.length} animés et mangas réinitialisés.`,
       variant: "info",
     });
-  }, [toast]);
+  }, [commitLibrary, toast]);
 
   const importFromAniList = useCallback(
     async (
@@ -3530,17 +3731,18 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         };
 
         // Update Shiori library (merge or replace)
-        setLibrary((prev) => {
+        const nextImportedLib = (() => {
           if (mode === "replace") {
             return data.entries;
           }
           const map = new Map<number, LibraryEntry>();
-          for (const e of prev) map.set(e.mediaId, e);
+          for (const e of libraryRef.current) map.set(e.mediaId, e);
           for (const e of data.entries) map.set(e.mediaId, e);
           return Array.from(map.values()).sort(
             (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
           );
-        });
+        })();
+        commitLibrary(nextImportedLib);
 
         setAnilistStats(data.statistics);
 
@@ -3571,7 +3773,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         };
       }
     },
-    [pushNotification, toast]
+    [commitLibrary, pushNotification, toast]
   );
 
   const profileRef = useRef<UserProfile>(profile);
@@ -3782,7 +3984,9 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           mode: "supabase",
         }));
         const cloudLib = await fetchCloudLibrary(data.user.id);
-        if (cloudLib !== null) setLibrary(cloudLib);
+        pendingLibraryMutationsRef.current.clear();
+        hydratedSupabaseUserIdRef.current = data.user.id;
+        if (cloudLib !== null) commitLibrary(cloudLib);
         setCollections([]);
         setAnilistStats(null);
         setUnlockedBadges([]);
@@ -3820,7 +4024,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           // ignore
         }
       }
-      setLibrary(Array.isArray(data.library) ? data.library : []);
+      pendingLibraryMutationsRef.current.clear();
+      commitLibrary(Array.isArray(data.library) ? data.library : []);
       setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
       setActivity(Array.isArray(data.activity) ? data.activity : []);
       setFavoriteStaff(Array.isArray(data.favoriteStaff) ? data.favoriteStaff : []);
@@ -3865,7 +4070,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       });
       return { ok: true, message: "Connexion réussie !" };
     },
-    [toast]
+    [commitLibrary, toast]
   );
 
   const signUpWithSupabase = useCallback(
@@ -3897,7 +4102,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         // If email confirmation is disabled on the Supabase project, session is live right away
         if (data.session && data.user) {
           const keepLib = options?.keepCurrentLibrary ?? true;
-          const cleanLocalLib = isUntouchedDemoLibrary(library) ? [] : library;
+          const currentLib = libraryRef.current;
+          const cleanLocalLib = isUntouchedDemoLibrary(currentLib) ? [] : currentLib;
           const nextLib = keepLib ? cleanLocalLib : [];
           setProfile((prev) => ({
             ...prev,
@@ -3909,7 +4115,9 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
             bannerUrl: null,
             mode: "supabase",
           }));
-          setLibrary(nextLib);
+          hydratedSupabaseUserIdRef.current = data.user.id;
+          pendingLibraryMutationsRef.current.clear();
+          commitLibrary(nextLib);
           if (!keepLib || nextLib.length === 0) {
             setFavoriteStaff([]);
             setFavoriteOrder([]);
@@ -3947,7 +4155,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
 
       // Built-in Shiori Server Registration (active immediately!)
       const keepLib = options?.keepCurrentLibrary ?? true;
-      const cleanLocalLib = isUntouchedDemoLibrary(library) ? [] : library;
+      const currentLib = libraryRef.current;
+      const cleanLocalLib = isUntouchedDemoLibrary(currentLib) ? [] : currentLib;
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -3965,7 +4174,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       }
 
       setProfile({ ...data.user, preferredLanguage: contentLanguage });
-      setLibrary(Array.isArray(data.library) ? data.library : []);
+      pendingLibraryMutationsRef.current.clear();
+      commitLibrary(Array.isArray(data.library) ? data.library : []);
       setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
       setActivity(Array.isArray(data.activity) ? data.activity : []);
       // Reset guest/demo state so a newly registered account never inherits demo badges or staff
@@ -3991,7 +4201,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       });
       return { ok: true, message: `Compte @${data.user.username} créé avec succès !` };
     },
-    [contentLanguage, library, toast]
+    [commitLibrary, contentLanguage, toast]
   );
 
   const signInWithGoogle = useCallback(async () => {
@@ -4053,8 +4263,11 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    hydratedSupabaseUserIdRef.current = null;
+    hydrateInFlightUserIdRef.current = null;
+    pendingLibraryMutationsRef.current.clear();
     setProfile(createDefaultProfile());
-    setLibrary([]);
+    commitLibrary([]);
     setNotifications(createDefaultNotifications());
     setActivity([]);
     setFavoriteStaff([]);
@@ -4074,7 +4287,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     setDismissedNotifIds([]);
     setSocialNotifications([]);
     toast({ title: "Déconnecté", description: "Vous êtes repassé en session invité locale." });
-  }, [toast]);
+  }, [commitLibrary, toast]);
 
   const readNotifSet = useMemo(() => new Set(readNotifIds), [readNotifIds]);
   const dismissedNotifSet = useMemo(() => new Set(dismissedNotifIds), [dismissedNotifIds]);

@@ -1984,3 +1984,177 @@ test("episode-ratings: normalizes IMDb IDs, builds safe IMDb URLs, sanitizes inp
     { imdbEpisodeId: "tt52455529", season: 1, episode: 2 },
   ]);
 });
+
+test("library-utils: preserves fresh local +1 progress against stale cloud hydration & deduplicates entries", async () => {
+  const { mergeLibraryWithPendingMutations, sanitizeLibraryEntries } = await import(
+    "../src/lib/library-utils.ts"
+  );
+
+  const staleCloud: LibraryEntry[] = [
+    makeEntry({
+      mediaId: 154587,
+      title: "Frieren",
+      progress: 8,
+      totalUnits: 28,
+      status: "WATCHING",
+      updatedAt: "2026-12-12T10:00:00.000Z",
+    }),
+    makeEntry({
+      mediaId: 21,
+      title: "One Piece",
+      progress: 100,
+      totalUnits: null,
+      status: "WATCHING",
+      updatedAt: "2026-12-12T10:00:00.000Z",
+    }),
+  ];
+
+  // Duplicate entries with numeric/older timestamps collapse cleanly
+  const deduped = sanitizeLibraryEntries([
+    staleCloud[0],
+    { ...staleCloud[0], progress: 9, updatedAt: "2026-12-12T10:05:00.000Z" },
+  ]);
+  assert.equal(deduped.length, 1);
+  assert.equal(deduped[0].progress, 9);
+
+  const fetchStartedAt = Date.parse("2026-12-12T10:04:00.000Z");
+  const pending = new Map([
+    [
+      154587,
+      {
+        type: "upsert" as const,
+        entry: { ...staleCloud[0], progress: 9, updatedAt: "2026-12-12T10:04:05.000Z" },
+        mutatedAt: Date.parse("2026-12-12T10:04:05.000Z"),
+      },
+    ],
+    [
+      21,
+      {
+        type: "delete" as const,
+        mediaId: 21,
+        mutatedAt: Date.parse("2026-12-12T10:04:06.000Z"),
+      },
+    ],
+  ]);
+
+  const merged = mergeLibraryWithPendingMutations(staleCloud, pending, fetchStartedAt);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].mediaId, 154587);
+  assert.equal(merged[0].progress, 9, "stale cloud fetch must never revert a recent local +1");
+});
+
+test("weekly-library: separates Anime, Weekly watched/unwatched by day, and Manga/Manhwa spaces cleanly", async () => {
+  const {
+    buildWeeklyLibraryRows,
+    groupWeeklyLibraryByDay,
+    resolveLibrarySectionTab,
+  } = await import("../src/lib/weekly-library.ts");
+
+  assert.equal(resolveLibrarySectionTab(null, "ALL"), "anime");
+  assert.equal(resolveLibrarySectionTab("weekly", "ALL"), "weekly");
+  assert.equal(resolveLibrarySectionTab(null, "MANGA"), "manga");
+  assert.equal(resolveLibrarySectionTab("manga", "ANIME"), "manga");
+
+  // URL round-trip preserves dedicated weekly & manga library tabs
+  const weeklyParams = libraryStateToSearchParams({
+    tab: "weekly",
+    filters: { ...DEFAULT_LIBRARY_FILTERS, mediaType: "ANIME" },
+    sortBy: "UPDATED",
+    view: "grid",
+    showAdvancedFilters: false,
+  });
+  assert.equal(weeklyParams.get("tab"), "weekly");
+  const weeklyRestored = searchParamsToLibraryState(weeklyParams);
+  assert.equal(weeklyRestored.tab, "weekly");
+
+  // Reference time: Saturday 2026-12-12T12:00:00Z (Monday-first index = 5)
+  const nowMs = Date.UTC(2026, 11, 12, 12, 0, 0);
+  const satSec = Math.floor(Date.UTC(2026, 11, 12, 10, 0, 0) / 1000);
+  const thuSec = Math.floor(Date.UTC(2026, 11, 10, 15, 0, 0) / 1000);
+
+  const lib: LibraryEntry[] = [
+    makeEntry({
+      mediaId: 101,
+      type: "ANIME",
+      title: "Saturday Unwatched",
+      status: "WATCHING",
+      progress: 7,
+      totalUnits: 12,
+    }),
+    makeEntry({
+      mediaId: 102,
+      type: "ANIME",
+      title: "Thursday Caught Up",
+      status: "WATCHING",
+      progress: 9,
+      totalUnits: 12,
+    }),
+    makeEntry({
+      mediaId: 103,
+      type: "MANGA",
+      title: "Solo Leveling Manhwa",
+      status: "WATCHING",
+      progress: 50,
+      totalUnits: 200,
+    }),
+    makeEntry({
+      mediaId: 104,
+      type: "ANIME",
+      title: "Completed Show",
+      status: "COMPLETED",
+      progress: 24,
+      totalUnits: 24,
+    }),
+  ];
+
+  const airingMap = new Map([
+    [
+      101,
+      {
+        mediaId: 101,
+        title: { romaji: "Saturday Unwatched", english: null, native: null },
+        coverImage: { extraLarge: "", large: "", color: null },
+        bannerImage: null,
+        episodes: 12,
+        averageScore: 84,
+        format: "TV",
+        studio: null,
+        genres: [],
+        latestAiredEpisode: 9,
+        latestAiredAt: satSec,
+        nextAiringEpisode: { episode: 10, airingAt: satSec + 7 * 86400, timeUntilAiring: 7 * 86400 },
+      },
+    ],
+    [
+      102,
+      {
+        mediaId: 102,
+        title: { romaji: "Thursday Caught Up", english: null, native: null },
+        coverImage: { extraLarge: "", large: "", color: null },
+        bannerImage: null,
+        episodes: 12,
+        averageScore: 80,
+        format: "TV",
+        studio: null,
+        genres: [],
+        latestAiredEpisode: 9,
+        latestAiredAt: thuSec,
+        nextAiringEpisode: { episode: 10, airingAt: thuSec + 7 * 86400, timeUntilAiring: 5 * 86400 },
+      },
+    ],
+  ]);
+
+  const rows = buildWeeklyLibraryRows(lib, airingMap, nowMs);
+  assert.equal(rows.length, 2, "Manga and COMPLETED anime must never leak into Weekly Anime tab");
+  assert.equal(rows[0].entry.mediaId, 101, "Unwatched weekly anime must be prioritized first");
+  assert.equal(rows[0].isUnwatched, true);
+  assert.equal(rows[0].metrics.behindCount, 2);
+  assert.equal(rows[1].entry.mediaId, 102);
+  assert.equal(rows[1].isCaughtUp, true);
+
+  const buckets = groupWeeklyLibraryByDay(rows, 5);
+  assert.equal(buckets.length, 2);
+  assert.equal(buckets[0].isToday, true, "Today's airing anime bucket appears first");
+  assert.equal(buckets[0].unwatchedCount, 1);
+  assert.equal(buckets[1].watchedCount, 1);
+});

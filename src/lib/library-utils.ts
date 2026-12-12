@@ -275,3 +275,69 @@ export function libraryToCsv(entries: LibraryEntry[]): string {
   );
   return [headers.join(","), ...rows].join("\n");
 }
+
+export type PendingLibraryMutation =
+  | { type: "upsert"; entry: LibraryEntry; mutatedAt: number }
+  | { type: "delete"; mediaId: number; mutatedAt: number };
+
+/**
+ * Deduplicates library entries by numeric `mediaId` (keeping the newest `updatedAt`)
+ * and normalizes progress/mediaId types so lookups and updates never miss.
+ */
+export function sanitizeLibraryEntries(entries: readonly LibraryEntry[]): LibraryEntry[] {
+  const byId = new Map<number, LibraryEntry>();
+  for (const raw of entries) {
+    if (!raw || typeof raw !== "object") continue;
+    const mediaId = Number(raw.mediaId);
+    if (!Number.isInteger(mediaId) || mediaId <= 0) continue;
+    const normalized: LibraryEntry = {
+      ...raw,
+      mediaId,
+      progress: clampProgress(Number(raw.progress ?? 0), raw.totalUnits ?? null),
+    };
+    const prev = byId.get(mediaId);
+    if (!prev) {
+      byId.set(mediaId, normalized);
+    } else {
+      const prevTs = Date.parse(prev.updatedAt || "") || 0;
+      const nextTs = Date.parse(normalized.updatedAt || "") || 0;
+      if (nextTs >= prevTs) {
+        byId.set(mediaId, normalized);
+      }
+    }
+  }
+  return Array.from(byId.values());
+}
+
+/**
+ * Merges a freshly fetched cloud library snapshot with any pending/in-flight local
+ * mutations so background re-hydration can NEVER revert a recent `+1` episode click.
+ */
+export function mergeLibraryWithPendingMutations(
+  cloudEntries: readonly LibraryEntry[],
+  pendingMutations: ReadonlyMap<number, PendingLibraryMutation>,
+  fetchStartedAt?: number
+): LibraryEntry[] {
+  const cleanCloud = sanitizeLibraryEntries(cloudEntries);
+  if (pendingMutations.size === 0) return cleanCloud;
+
+  const byId = new Map<number, LibraryEntry>(cleanCloud.map((e) => [e.mediaId, e]));
+
+  for (const [mediaId, mut] of pendingMutations.entries()) {
+    const cloudEntry = byId.get(mediaId);
+    const cloudUpdatedMs = cloudEntry ? Date.parse(cloudEntry.updatedAt || "") || 0 : 0;
+    const isFresherThanFetch =
+      fetchStartedAt === undefined || mut.mutatedAt >= fetchStartedAt - 1500;
+    const isFresherThanCloud = mut.mutatedAt >= cloudUpdatedMs;
+
+    if (isFresherThanFetch || isFresherThanCloud) {
+      if (mut.type === "delete") {
+        byId.delete(mediaId);
+      } else {
+        byId.set(mediaId, mut.entry);
+      }
+    }
+  }
+
+  return Array.from(byId.values());
+}

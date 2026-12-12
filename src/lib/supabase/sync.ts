@@ -38,7 +38,17 @@ function isMissingColumnError(error: { code?: string; message?: string } | null)
   );
 }
 
-function entryToRow(userId: string, entry: LibraryEntry, includeVolumes = volumesColumnsSupported) {
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function toSafeIsoDate(raw: string | null | undefined): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const head = trimmed.slice(0, 10);
+  return ISO_DATE_RE.test(head) ? head : null;
+}
+
+function entryToRow(userId: string, entry: LibraryEntry, includeOptional = volumesColumnsSupported) {
   const safeScore =
     entry.score !== null && entry.score !== undefined && !Number.isNaN(entry.score)
       ? Math.max(0, Math.min(10, Math.round(entry.score * 10) / 10))
@@ -46,31 +56,37 @@ function entryToRow(userId: string, entry: LibraryEntry, includeVolumes = volume
 
   const base = {
     user_id: userId,
-    media_id: entry.mediaId,
-    media_type: entry.type,
-    title: entry.title,
-    cover_image: entry.coverImage,
+    media_id: Math.floor(Number(entry.mediaId)),
+    media_type: entry.type === "MANGA" ? "MANGA" : "ANIME",
+    title: (entry.title || "Sans titre").slice(0, 300),
+    cover_image: entry.coverImage || "",
     banner_image: entry.bannerImage ?? null,
     total_units: entry.totalUnits ?? null,
     duration: entry.duration ?? null,
-    genres: entry.genres ?? [],
+    genres: Array.isArray(entry.genres) ? entry.genres : [],
     studio: entry.studio ?? null,
     format: entry.format ?? null,
     average_score: entry.averageScore ?? null,
     status: entry.status,
-    progress: Math.max(0, Math.floor(entry.progress || 0)),
+    progress: Math.max(0, Math.floor(Number(entry.progress) || 0)),
     score: safeScore,
     is_favorite: Boolean(entry.isFavorite),
     notes: entry.notes ?? "",
-    started_at: entry.startedAt ?? null,
-    completed_at: entry.completedAt ?? null,
+    started_at: toSafeIsoDate(entry.startedAt),
+    completed_at: toSafeIsoDate(entry.completedAt),
+    updated_at: new Date().toISOString(),
   };
 
-  if (!includeVolumes) return base;
+  if (!includeOptional) return base;
   return {
     ...base,
+    season: entry.season ?? null,
+    season_year:
+      typeof entry.seasonYear === "number" && Number.isFinite(entry.seasonYear)
+        ? Math.floor(entry.seasonYear)
+        : null,
     total_volumes: entry.totalVolumes ?? null,
-    progress_volumes: Math.max(0, Math.floor(entry.progressVolumes || 0)),
+    progress_volumes: Math.max(0, Math.floor(Number(entry.progressVolumes) || 0)),
   };
 }
 
@@ -519,19 +535,34 @@ export async function syncEntryToCloud(userId: string, entry: LibraryEntry) {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) return { synced: false };
 
-  const { error } = await supabase
-    .from("library_entries")
-    .upsert(entryToRow(userId, entry), { onConflict: "user_id,media_id" });
-
-  if (isMissingColumnError(error)) {
-    volumesColumnsSupported = false;
-    const retry = await supabase
+  const attemptUpsert = async (includeOptional: boolean) =>
+    supabase
       .from("library_entries")
-      .upsert(entryToRow(userId, entry, false), { onConflict: "user_id,media_id" });
-    return { synced: !retry.error, error: retry.error?.message };
-  }
+      .upsert(entryToRow(userId, entry, includeOptional), { onConflict: "user_id,media_id" });
 
-  return { synced: !error, error: error?.message };
+  try {
+    let { error } = await attemptUpsert(volumesColumnsSupported);
+
+    if (isMissingColumnError(error) || isAnyMissingColumnError(error)) {
+      volumesColumnsSupported = false;
+      const retryCol = await attemptUpsert(false);
+      error = retryCol.error;
+    }
+
+    // Retry once on transient network/Supabase error
+    if (error) {
+      await new Promise((r) => setTimeout(r, 400));
+      const retryNet = await attemptUpsert(volumesColumnsSupported);
+      error = retryNet.error;
+    }
+
+    return { synced: !error, error: error?.message };
+  } catch (err) {
+    return {
+      synced: false,
+      error: err instanceof Error ? err.message : "Erreur réseau Supabase",
+    };
+  }
 }
 
 /**
@@ -578,10 +609,23 @@ export async function syncAniListImportWithClient(
   let entriesSaved = 0;
   const BATCH_SIZE = 100;
   for (let i = 0; i < uniqueEntries.length; i += BATCH_SIZE) {
-    const batch = uniqueEntries.slice(i, i + BATCH_SIZE).map((e) => entryToRow(user.id, e));
-    const { error } = await supabase
+    const slice = uniqueEntries.slice(i, i + BATCH_SIZE);
+    let { error } = await supabase
       .from("library_entries")
-      .upsert(batch, { onConflict: "user_id,media_id" });
+      .upsert(
+        slice.map((e) => entryToRow(user.id, e, volumesColumnsSupported)),
+        { onConflict: "user_id,media_id" }
+      );
+    if (isMissingColumnError(error) || isAnyMissingColumnError(error)) {
+      volumesColumnsSupported = false;
+      const retry = await supabase
+        .from("library_entries")
+        .upsert(
+          slice.map((e) => entryToRow(user.id, e, false)),
+          { onConflict: "user_id,media_id" }
+        );
+      error = retry.error;
+    }
     if (error) {
       return {
         entriesSaved,
@@ -589,7 +633,7 @@ export async function syncAniListImportWithClient(
         error: `Erreur sauvegarde library_entries : ${error.message}`,
       };
     }
-    entriesSaved += batch.length;
+    entriesSaved += slice.length;
   }
 
   // Save User.statistics (anime & manga) into public.user_anilist_stats

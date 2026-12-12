@@ -152,8 +152,10 @@ export function syncUrlSearchParams(pathname: string, params: URLSearchParams): 
 /* -------------------------------------------------------------------------- */
 
 export type LibraryViewMode = "grid" | "list" | "table";
+export type LibrarySectionTab = "anime" | "weekly" | "manga";
 
 export interface PersistedLibraryState {
+  tab?: LibrarySectionTab;
   filters: LibraryFilterState;
   sortBy: LibrarySortKey;
   view: LibraryViewMode;
@@ -237,7 +239,13 @@ export function sanitizeLibraryState(
       ? (raw.view as LibraryViewMode)
       : "grid";
 
+  const tab: LibrarySectionTab | undefined =
+    raw?.tab === "anime" || raw?.tab === "weekly" || raw?.tab === "manga"
+      ? raw.tab
+      : undefined;
+
   return {
+    ...(tab ? { tab } : {}),
     filters,
     sortBy,
     view,
@@ -247,10 +255,13 @@ export function sanitizeLibraryState(
 
 export function libraryStateToSearchParams(state: PersistedLibraryState): URLSearchParams {
   const params = new URLSearchParams();
-  const { filters, sortBy, view } = state;
+  const { filters, sortBy, view, tab } = state;
 
+  if (tab === "weekly" || tab === "manga") params.set("tab", tab);
   if (filters.status !== "ALL") params.set("status", filters.status);
-  if (filters.mediaType !== "ALL") params.set("type", filters.mediaType);
+  if (filters.mediaType !== "ALL" && !tab) {
+    params.set("type", filters.mediaType);
+  }
   if (filters.favoritesOnly) params.set("favorites", "1");
   if (filters.genre !== "ALL") params.set("genre", filters.genre);
   if (filters.year !== "ALL") params.set("year", filters.year);
@@ -295,8 +306,12 @@ export function searchParamsToLibraryState(
   const sortParam = params.get("sort");
   const sortBy = (sortParam as LibrarySortKey) || (favoritesOnly ? "FAVORITE_RANK" : "UPDATED");
   const viewParam = params.get("view") as LibraryViewMode | null;
+  const rawTab = params.get("tab");
+  const tab: LibrarySectionTab | undefined =
+    rawTab === "anime" || rawTab === "weekly" || rawTab === "manga" ? rawTab : undefined;
 
   return sanitizeLibraryState({
+    ...(tab ? { tab } : {}),
     filters,
     sortBy,
     view: viewParam ?? fallbackUi?.view ?? "grid",

@@ -30,10 +30,13 @@ import { cn } from "@/lib/utils";
 interface ContinueWatchingSectionProps {
   /** Compact embedded mode when rendered at the top of `/library` */
   embeddedInLibrary?: boolean;
+  /** Restrict cards strictly to ANIME or MANGA when rendered inside a dedicated Library space tab */
+  mediaTypeFilter?: "ALL" | "ANIME" | "MANGA";
 }
 
 export function ContinueWatchingSection({
   embeddedInLibrary = false,
+  mediaTypeFilter = "ALL",
 }: ContinueWatchingSectionProps) {
   const { library, hydrated, incrementProgress, openQuickEdit } = useShiori();
   const { t, tr, tFormat } = useTranslation();
@@ -43,7 +46,11 @@ export function ContinueWatchingSection({
   const [expanded, setExpanded] = useState(false);
 
   const allWatching = useMemo(() => {
-    const active = library.filter((e) => e.status === "WATCHING");
+    const active = library.filter((e) => {
+      if (e.status !== "WATCHING") return false;
+      if (mediaTypeFilter !== "ALL" && e.type !== mediaTypeFilter) return false;
+      return true;
+    });
     return [...active].sort((a, b) => {
       const airA = computeLiveAiringMetrics(a, airingMap.get(a.mediaId));
       const airB = computeLiveAiringMetrics(b, airingMap.get(b.mediaId));
@@ -54,7 +61,7 @@ export function ContinueWatchingSection({
       if (behindB > 0 && behindA === 0) return 1;
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
-  }, [library, airingMap]);
+  }, [library, airingMap, mediaTypeFilter]);
 
   const animeCount = useMemo(
     () => allWatching.filter((e) => e.type === "ANIME").length,
@@ -75,9 +82,9 @@ export function ContinueWatchingSection({
   }, [allWatching, airingMap]);
 
   const filteredWatching = useMemo(() => {
-    if (typeFilter === "ALL") return allWatching;
+    if (mediaTypeFilter !== "ALL" || typeFilter === "ALL") return allWatching;
     return allWatching.filter((e) => e.type === typeFilter);
-  }, [allWatching, typeFilter]);
+  }, [allWatching, mediaTypeFilter, typeFilter]);
 
   const defaultVisibleLimit = embeddedInLibrary ? 6 : 6;
   const displayedItems = expanded
@@ -138,13 +145,17 @@ export function ContinueWatchingSection({
               )}
             </div>
             <p className="text-xs text-[#8A8FA4] mt-0.5">
-              {tr("Vos séries en cours avec leur épisode diffusé en direct")}
+              {mediaTypeFilter === "MANGA"
+                ? tr("Vos mangas, manhwas et manhuas en cours de lecture")
+                : mediaTypeFilter === "ANIME"
+                  ? tr("Vos animés en cours avec leur épisode diffusé en direct")
+                  : tr("Vos séries en cours avec leur épisode diffusé en direct")}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          {animeCount > 0 && mangaCount > 0 && (
+          {mediaTypeFilter === "ALL" && animeCount > 0 && mangaCount > 0 && (
             <div className="inline-flex items-center p-0.5 rounded-full bg-black/40 border border-white/[0.08]">
               {(
                 [
@@ -308,13 +319,19 @@ export function ContinueWatchingSection({
                       <span className="text-[#C5C9D8] truncate">
                         {unitShort}{" "}
                         <strong className="text-white font-bold">{entry.progress}</strong>
-                        {totalKnown ? (
+                        {live && live.latestAiredEpisode > 0 ? (
+                          <>
+                            <span className="text-[#F0B95B]/90">
+                              /{live.latestAiredEpisode}
+                            </span>
+                            {totalKnown && totalKnown > live.latestAiredEpisode && (
+                              <span className="ml-1 text-[10px] text-[#7E8398]">
+                                ({tr("{n} total", { n: totalKnown })})
+                              </span>
+                            )}
+                          </>
+                        ) : totalKnown ? (
                           <span className="text-[#7E8398]"> / {totalKnown}</span>
-                        ) : live && live.latestAiredEpisode > 0 ? (
-                          <span className="text-[#F0B95B]/90">
-                            {" "}
-                            / {live.latestAiredEpisode} {tr("sortis")}
-                          </span>
                         ) : (
                           <span className="text-[#7E8398]"> / ?</span>
                         )}
