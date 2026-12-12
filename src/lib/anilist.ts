@@ -3,8 +3,9 @@ import { normalizeStreamingLinks } from "@/lib/streaming";
 import { resolveSearchAlias } from "@/lib/searchAliases";
 import { buildTypoFallbackQueries, rankMediaByFuzzySearch } from "@/lib/fuzzy-search";
 import {
+  computeFocusedExcludedGenres,
   computeGenreIntensities,
-  mediaMatchesGenreMinRanks,
+  mediaMatchesFocusedDiscoverGenres,
   normalizeGenreMinRanks,
 } from "@/lib/genre-intensity";
 import {
@@ -600,6 +601,7 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
   );
   const needsGenreIntensityFilter =
     genreList.length > 0 && genreList.some((g) => (effectiveGenreRanks[g] ?? 0) > 0);
+  const excludedFocusGenres = computeFocusedExcludedGenres(genreList, effectiveGenreRanks);
 
   // Enrich search via multilingual alias dictionary (snk, jjk, L'Attaque des Titans, etc.)
   const aliasInfo = search?.trim() ? resolveSearchAlias(search) : null;
@@ -618,6 +620,7 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
         $search: String,
         $type: MediaType,
         $genres: [String],
+        $excludedGenres: [String],
         $tags: [String],
         $minScore: Int,
         $maxScore: Int,
@@ -639,6 +642,7 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
             search: $search,
             type: $type,
             genre_in: $genres,
+            genre_not_in: $excludedGenres,
             tag_in: $tags,
             averageScore_greater: $minScore,
             averageScore_lesser: $maxScore,
@@ -677,6 +681,7 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
     };
     if (effectiveSearch) variables.search = effectiveSearch;
     if (genreList.length > 0) variables.genres = genreList;
+    if (excludedFocusGenres.length > 0) variables.excludedGenres = excludedFocusGenres;
     if (tagList.length > 0) variables.tags = tagList;
     // AniList *_greater and *_lesser are strict (> and <), so shift by 1 to make bounds inclusive
     if (minScore && minScore > 0) variables.minScore = Math.max(0, Math.trunc(minScore) - 1);
@@ -757,18 +762,28 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
     }
 
     if (needsGenreIntensityFilter) {
-      items = items.filter((m) =>
-        mediaMatchesGenreMinRanks(m, genreList, effectiveGenreRanks)
+      const preFiltered = items;
+      const strictlyFocused = items.filter((m) =>
+        mediaMatchesFocusedDiscoverGenres(m, genreList, effectiveGenreRanks)
       );
+      // Keep strict tag-verified results; if an ultra-niche query yields 0 after tag check
+      // despite already passing AniList's `genre_not_in` purity filter, preserve those clean results.
+      items =
+        strictlyFocused.length > 0
+          ? strictlyFocused
+          : excludedFocusGenres.length > 0
+            ? preFiltered
+            : [];
     }
 
     const slicedItems = items.slice(0, perPage);
     return {
       items: slicedItems,
       hasNextPage: Boolean(data.Page?.pageInfo?.hasNextPage),
-      total: needsGenreIntensityFilter
-        ? items.length
-        : Number(data.Page?.pageInfo?.total ?? slicedItems.length),
+      total:
+        needsGenreIntensityFilter && excludedFocusGenres.length === 0
+          ? items.length
+          : Number(data.Page?.pageInfo?.total ?? slicedItems.length),
       page: Number(data.Page?.pageInfo?.currentPage ?? page),
       resolvedSearch: aliasInfo?.didExpand ? aliasInfo.resolvedQuery : undefined,
       matchedAlias: aliasInfo?.didExpand ? aliasInfo.matchedAlias ?? undefined : undefined,

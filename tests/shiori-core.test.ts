@@ -1008,7 +1008,7 @@ test("searchAliases & fuzzy-search: resolves FR titles/abbreviations and ranks t
   assert.ok(buildTypoFallbackQueries("frierne").includes("frier"));
 });
 
-test("genre-intensity: matches homonymous AniList tags case-insensitively and filters Discover minGenreRank", () => {
+test("genre-intensity: matches homonymous AniList tags case-insensitively and filters Discover minGenreRank", async () => {
   const tags = [
     { name: "drama", rank: 85, category: "Theme-Drama" },
     { name: "Romance", rank: 78, category: "Theme-Romance" },
@@ -1082,6 +1082,58 @@ test("genre-intensity: matches homonymous AniList tags case-insensitively and fi
   assert.equal(qs.get("genreRanks"), "Romance:80,Comedy:30");
   const parsed = searchParamsToDiscoverState(qs);
   assert.deepEqual(parsed.genreMinRanks, { Romance: 80, Comedy: 30 });
+
+  // Verify "Full [Genre]" focus exclusions (e.g. Full Romance excludes Action/Mecha/Fantasy,
+  // while Full Romance + Fantasy preserves Fantasy!)
+  const {
+    FULL_GENRE_FOCUS_RANK,
+    computeFocusedExcludedGenres,
+    mediaMatchesFocusedDiscoverGenres,
+  } = await import("../src/lib/genre-intensity.ts");
+
+  const fullRomanceExcludes = computeFocusedExcludedGenres(["Romance"], {
+    Romance: FULL_GENRE_FOCUS_RANK,
+  });
+  assert.ok(fullRomanceExcludes.includes("Action"));
+  assert.ok(fullRomanceExcludes.includes("Mecha"));
+  assert.ok(fullRomanceExcludes.includes("Fantasy"));
+  assert.ok(!fullRomanceExcludes.includes("Comedy"));
+  assert.ok(!fullRomanceExcludes.includes("Slice of Life"));
+
+  // Explicitly pairing Full Romance + Fantasy must exempt Fantasy from exclusions
+  const fullRomanceFantasyExcludes = computeFocusedExcludedGenres(["Romance", "Fantasy"], {
+    Romance: FULL_GENRE_FOCUS_RANK,
+    Fantasy: 0,
+  });
+  assert.ok(!fullRomanceFantasyExcludes.includes("Fantasy"));
+  assert.ok(fullRomanceFantasyExcludes.includes("Action"));
+
+  // School-only tag without real Romance tag must NOT fool Full Romance
+  assert.equal(
+    mediaMatchesFocusedDiscoverGenres(
+      {
+        genres: ["Romance", "Comedy"],
+        tags: [
+          { name: "School", rank: 95, category: "Setting-Scene" },
+          { name: "Heterosexual", rank: 40, category: "Theme-Romance" },
+        ],
+      },
+      ["Romance"],
+      { Romance: FULL_GENRE_FOCUS_RANK }
+    ),
+    false
+  );
+  assert.equal(
+    mediaMatchesFocusedDiscoverGenres(
+      {
+        genres: ["Romance", "Comedy", "Slice of Life"],
+        tags: [{ name: "Heterosexual", rank: 84, category: "Theme-Romance" }],
+      },
+      ["Romance"],
+      { Romance: FULL_GENRE_FOCUS_RANK }
+    ),
+    true
+  );
 });
 
 test("season-timeline: reconstructs full chronological PREQUEL/SEQUEL chain and hides standalone titles", () => {

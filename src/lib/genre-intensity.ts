@@ -56,7 +56,18 @@ const GENRE_SYNONYM_TAGS: Record<string, string[]> = {
   music: ["music", "band", "idol", "musical"],
   mystery: ["mystery", "detective", "conspiracy", "crime"],
   psychological: ["psychological", "philosophy", "denpa", "memory manipulation"],
-  romance: ["romance", "love triangle", "heterosexual", "boys love", "yuri", "school"],
+  romance: [
+    "romance",
+    "love triangle",
+    "heterosexual",
+    "boys love",
+    "yuri",
+    "romcom",
+    "cohabitation",
+    "unrequited love",
+    "matchmaking",
+    "marriage",
+  ],
   "sci fi": ["sci fi", "cyberpunk", "space", "time manipulation", "dystopian", "artificial intelligence"],
   "slice of life": ["slice of life", "iyashikei", "cute girls doing cute things", "work", "school"],
   sports: ["sports", "basketball", "football", "volleyball", "boxing", "baseball", "cycling"],
@@ -237,4 +248,158 @@ export function mediaMatchesMinGenreIntensity(
   const map: Record<string, number> = {};
   for (const g of requiredGenres) map[g] = minRank;
   return mediaMatchesGenreMinRanks(media, requiredGenres, map);
+}
+
+/**
+ * Canonical minimum intensity threshold used when the user activates 1-click
+ * "Full [Genre]" focus mode (e.g. "Full Romance", "Full Horror", "Full Sports").
+ */
+export const FULL_GENRE_FOCUS_RANK = 65;
+
+/**
+ * Competing dominant genres excluded via AniList's native `genre_not_in` when
+ * a genre is set to "Full [Genre]" focus mode. Any genre explicitly selected by
+ * the user is automatically exempted so combinations like "Full Romance + Fantasy"
+ * work naturally.
+ */
+export const GENRE_FOCUS_EXCLUDES: Record<string, string[]> = {
+  Romance: [
+    "Action",
+    "Adventure",
+    "Fantasy",
+    "Mecha",
+    "Horror",
+    "Thriller",
+    "Sci-Fi",
+    "Supernatural",
+    "Mystery",
+  ],
+  Action: ["Romance", "Slice of Life", "Music", "Sports"],
+  Comedy: ["Horror", "Thriller", "Drama", "Psychological", "Mecha", "Mystery"],
+  Drama: ["Comedy", "Ecchi", "Mecha", "Action", "Adventure"],
+  Horror: [
+    "Comedy",
+    "Romance",
+    "Slice of Life",
+    "Sports",
+    "Music",
+    "Mahou Shoujo",
+    "Action",
+    "Adventure",
+  ],
+  "Slice of Life": [
+    "Action",
+    "Horror",
+    "Thriller",
+    "Mecha",
+    "Adventure",
+    "Mystery",
+    "Sci-Fi",
+    "Fantasy",
+    "Psychological",
+    "Supernatural",
+  ],
+  Sports: [
+    "Fantasy",
+    "Sci-Fi",
+    "Supernatural",
+    "Horror",
+    "Mecha",
+    "Action",
+    "Thriller",
+    "Mystery",
+  ],
+  Psychological: [
+    "Comedy",
+    "Slice of Life",
+    "Sports",
+    "Romance",
+    "Ecchi",
+    "Music",
+    "Mahou Shoujo",
+  ],
+  Thriller: [
+    "Comedy",
+    "Slice of Life",
+    "Romance",
+    "Sports",
+    "Music",
+    "Ecchi",
+    "Mahou Shoujo",
+  ],
+  Mystery: [
+    "Comedy",
+    "Slice of Life",
+    "Romance",
+    "Sports",
+    "Music",
+    "Ecchi",
+    "Mecha",
+    "Mahou Shoujo",
+  ],
+  Fantasy: ["Sci-Fi", "Mecha", "Sports", "Music", "Slice of Life"],
+  "Sci-Fi": ["Fantasy", "Mahou Shoujo", "Sports", "Music", "Slice of Life"],
+  Adventure: ["Slice of Life", "Sports", "Music", "Romance", "Horror"],
+  Mecha: ["Slice of Life", "Sports", "Music", "Horror", "Mahou Shoujo"],
+  Music: ["Action", "Horror", "Thriller", "Mecha", "Mystery", "Fantasy", "Sci-Fi"],
+  Supernatural: ["Sports", "Mecha", "Sci-Fi", "Music"],
+  Ecchi: ["Horror", "Thriller", "Psychological", "Mecha"],
+  "Mahou Shoujo": ["Sports", "Mecha", "Horror", "Sci-Fi"],
+};
+
+/**
+ * Computes AniList `genre_not_in` exclusions for any selected genres in Full Focus mode,
+ * always preserving genres explicitly selected by the user.
+ */
+export function computeFocusedExcludedGenres(
+  selectedGenres: readonly string[],
+  genreMinRanks: Record<string, number>
+): string[] {
+  if (selectedGenres.length === 0) return [];
+  const selectedSet = new Set(selectedGenres);
+  const excluded = new Set<string>();
+
+  for (const genre of selectedGenres) {
+    const rank = genreMinRanks[genre] ?? 0;
+    if (rank < FULL_GENRE_FOCUS_RANK) continue;
+    for (const competing of GENRE_FOCUS_EXCLUDES[genre] ?? []) {
+      if (!selectedSet.has(competing)) {
+        excluded.add(competing);
+      }
+    }
+  }
+
+  return Array.from(excluded);
+}
+
+/**
+ * Secondary purity & tag-intensity check applied after AniList `genre_not_in` filtering.
+ * Allows untagged brand-new seasonal titles when their genre list is compact (<= 3 genres),
+ * while strictly filtering out titles whose AniList tag intensity falls below the threshold.
+ */
+export function mediaMatchesFocusedDiscoverGenres(
+  media: Pick<MediaItem, "genres" | "tags">,
+  requiredGenres: readonly string[],
+  genreMinRanks: Record<string, number>
+): boolean {
+  if (requiredGenres.length === 0) return true;
+
+  const activeCutoffs = requiredGenres
+    .map((genre) => ({
+      genre,
+      minRank: Math.max(0, Math.min(100, Math.round(genreMinRanks[genre] ?? 0))),
+    }))
+    .filter((entry) => entry.minRank > 0);
+
+  if (activeCutoffs.length === 0) return true;
+
+  return activeCutoffs.every(({ genre, minRank }) => {
+    const resolved = resolveSingleGenreIntensity(genre, media.tags);
+    if (resolved.intensity !== null) {
+      return resolved.intensity >= minRank;
+    }
+    // If AniList has not yet indexed category/synonym tags for a newly released pure title,
+    // accept it only when its genre list is tightly centered (<= 3 genres including target).
+    return media.genres.includes(genre) && media.genres.length <= 3;
+  });
 }

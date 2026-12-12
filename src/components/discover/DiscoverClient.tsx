@@ -66,6 +66,7 @@ import {
 import { discoverQueryCache } from "@/lib/client-cache";
 import { resolveSearchAlias } from "@/lib/searchAliases";
 import {
+  FULL_GENRE_FOCUS_RANK,
   normalizeGenreMinRanks,
   serializeGenreMinRanks,
 } from "@/lib/genre-intensity";
@@ -1046,6 +1047,22 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
     });
   };
 
+  const toggleGenreFocus = (genreId: string) => {
+    setActiveMoodId(null);
+    if (!selectedGenres.includes(genreId)) {
+      setSelectedGenres((prev) => [...prev, genreId]);
+    }
+    setGenreMinRanks((curr) => {
+      const isCurrentlyFull = (curr[genreId] ?? 0) >= FULL_GENRE_FOCUS_RANK;
+      const updated = {
+        ...curr,
+        [genreId]: isCurrentlyFull ? 0 : FULL_GENRE_FOCUS_RANK,
+      };
+      setDebouncedGenreMinRanks(updated);
+      return updated;
+    });
+  };
+
   const toggleTag = (id: string) => {
     setActiveMoodId(null);
     setSelectedTags((prev) =>
@@ -1490,19 +1507,23 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
           </button>
           {QUICK_GENRES.map((g) => {
             const selected = selectedGenres.includes(g.id);
+            const isFull = selected && (genreMinRanks[g.id] ?? 0) >= FULL_GENRE_FOCUS_RANK;
             return (
               <button
                 key={g.id}
                 type="button"
                 onClick={() => toggleGenre(g.id)}
                 className={cn(
-                  "px-3 py-1 rounded-full text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer transition-[transform,background-color,border-color,color] duration-150 hover:-translate-y-0.5 active:scale-[0.94]",
-                  selected
-                    ? "bg-accent border-accent text-accent-fg font-semibold shadow-[0_4px_14px_rgb(var(--shiori-accent-rgb)/0.32)]"
-                    : "bg-white/[0.03] border-white/[0.08] text-[#B8BCCB] hover:text-white hover:border-white/[0.16]"
+                  "px-3 py-1 rounded-full text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1 transition-[transform,background-color,border-color,color] duration-150 hover:-translate-y-0.5 active:scale-[0.94]",
+                  isFull
+                    ? "bg-gradient-to-r from-accent to-[#F0B95B] border-[#F0B95B]/80 text-[#090A0F] font-bold shadow-[0_6px_18px_rgba(240,185,91,0.34)]"
+                    : selected
+                      ? "bg-accent border-accent text-accent-fg font-semibold shadow-[0_4px_14px_rgb(var(--shiori-accent-rgb)/0.32)]"
+                      : "bg-white/[0.03] border-white/[0.08] text-[#B8BCCB] hover:text-white hover:border-white/[0.16]"
                 )}
               >
-                {tGenre(g.id)}
+                {isFull && <Sparkles className="w-3 h-3 shrink-0" />}
+                <span>{isFull ? tr("Full {genre}", { genre: tGenre(g.id) }) : tGenre(g.id)}</span>
               </button>
             );
           })}
@@ -1517,6 +1538,48 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
             </button>
           )}
         </div>
+
+        {/* 1-Click "Full [Genre]" Focus Strip — appears cleanly whenever a genre is selected */}
+        {selectedGenres.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#8E93A6] mr-0.5">
+              <Sparkles className="w-3 h-3 text-[#F0B95B]" />
+              <span>{tr("Centrer sur :")}</span>
+            </span>
+            {selectedGenres.map((genreId) => {
+              const isFull = (genreMinRanks[genreId] ?? 0) >= FULL_GENRE_FOCUS_RANK;
+              const genreLabel = tGenre(genreId);
+              return (
+                <button
+                  key={`focus-${genreId}`}
+                  type="button"
+                  onClick={() => toggleGenreFocus(genreId)}
+                  aria-pressed={isFull}
+                  title={
+                    isFull
+                      ? tr("Désactiver le mode Full")
+                      : tr("Activer le mode Full (centré sur ce genre)")
+                  }
+                  className={cn(
+                    "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold border transition-all cursor-pointer active:scale-95",
+                    isFull
+                      ? "bg-gradient-to-r from-accent/90 to-[#F0B95B]/90 border-[#F0B95B]/75 text-[#090A0F] shadow-[0_6px_18px_-6px_rgba(240,185,91,0.6)]"
+                      : "bg-white/[0.04] hover:bg-[#F0B95B]/14 border-white/[0.12] hover:border-[#F0B95B]/45 text-[#D8DBE6] hover:text-[#FDE68A]"
+                  )}
+                >
+                  <Sparkles className={cn("w-3 h-3 shrink-0", isFull ? "text-[#090A0F]" : "text-[#F0B95B]")} />
+                  <span>{tr("Full {genre}", { genre: genreLabel })}</span>
+                  {isFull && <Check className="w-3 h-3 stroke-[2.8]" />}
+                </button>
+              );
+            })}
+            {selectedGenres.some((g) => (genreMinRanks[g] ?? 0) >= FULL_GENRE_FOCUS_RANK) && (
+              <span className="hidden md:inline text-[11px] text-[#8A8FA4] ml-1">
+                {tr("Uniquement les œuvres vraiment centrées sur ce genre")}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Collapsible Advanced Filters Studio (collapsed by default!) */}
         <AnimatePresence initial={false}>
@@ -2040,6 +2103,7 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
 
               {selectedGenres.map((g) => {
                 const rankVal = genreMinRanks[g] ?? 0;
+                const isFull = rankVal >= FULL_GENRE_FOCUS_RANK;
                 return (
                   <motion.span
                     key={`active-g-${g}`}
@@ -2047,14 +2111,31 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                     initial={{ scale: 0.85, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 0.85, opacity: 0 }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/18 border border-accent/40 text-xs font-medium text-white"
-                  >
-                    <span>{tGenre(g)}</span>
-                    {rankVal > 0 && (
-                      <span className="font-mono text-[10.5px] font-bold text-kinpaku">
-                        ≥ {rankVal}%
-                      </span>
+                    className={cn(
+                      "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium",
+                      isFull
+                        ? "bg-gradient-to-r from-accent/28 to-[#F0B95B]/22 border-[#F0B95B]/55 text-[#FDE68A]"
+                        : "bg-accent/18 border-accent/40 text-white"
                     )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleGenreFocus(g)}
+                      title={
+                        isFull
+                          ? tr("Désactiver le mode Full")
+                          : tr("Activer le mode Full (centré sur ce genre)")
+                      }
+                      className="inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
+                    >
+                      {isFull && <Sparkles className="w-3 h-3 text-[#F0B95B]" />}
+                      <span>{isFull ? tr("Full {genre}", { genre: tGenre(g) }) : tGenre(g)}</span>
+                      {!isFull && rankVal > 0 && (
+                        <span className="font-mono text-[10.5px] font-bold text-kinpaku">
+                          ≥ {rankVal}%
+                        </span>
+                      )}
+                    </button>
                     <button
                       type="button"
                       onClick={() => toggleGenre(g)}

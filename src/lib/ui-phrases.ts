@@ -2573,6 +2573,46 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Buscar na semana...",
     ja: "今週のアニメを検索...",
   },
+  "Centrer sur :": {
+    en: "Focus on:",
+    es: "Centrar en:",
+    de: "Fokus auf:",
+    it: "Concentra su:",
+    pt: "Focar em:",
+    ja: "中心ジャンル:",
+  },
+  "Full {genre}": {
+    en: "Full {genre}",
+    es: "Full {genre}",
+    de: "Full {genre}",
+    it: "Full {genre}",
+    pt: "Full {genre}",
+    ja: "純粋{genre}",
+  },
+  "Uniquement les œuvres vraiment centrées sur ce genre": {
+    en: "Only titles truly centered on this genre",
+    es: "Solo obras realmente centradas en este género",
+    de: "Nur Titel mit echtem Fokus auf dieses Genre",
+    it: "Solo titoli davvero incentrati su questo genere",
+    pt: "Apenas obras realmente focadas neste gênero",
+    ja: "このジャンルが中心の作品のみ表示",
+  },
+  "Activer le mode Full (centré sur ce genre)": {
+    en: "Enable Full mode (centered on this genre)",
+    es: "Activar el modo Full (centrado en este género)",
+    de: "Full-Modus aktivieren (Fokus auf dieses Genre)",
+    it: "Attiva modalità Full (incentrata su questo genere)",
+    pt: "Ativar modo Full (focado neste gênero)",
+    ja: "純粋モードを有効化（このジャンル中心）",
+  },
+  "Désactiver le mode Full": {
+    en: "Disable Full mode",
+    es: "Desactivar el modo Full",
+    de: "Full-Modus deaktivieren",
+    it: "Disattiva modalità Full",
+    pt: "Desativar modo Full",
+    ja: "純粋モードをオフにする",
+  },
 };
 
 export const UI_PHRASES: Record<string, PhraseMap> = {
