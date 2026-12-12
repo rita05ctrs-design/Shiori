@@ -456,6 +456,11 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
                   IMDb
                 </span>
                 <span>{guide.imdbRating.toFixed(1)}/10</span>
+                {guide.imdbVotes && (
+                  <span className="text-[10px] font-normal text-[#FDE68A]/85">
+                    ({new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(guide.imdbVotes)})
+                  </span>
+                )}
               </span>
             )}
 
@@ -760,12 +765,17 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
                         {ep.externalRating !== null && (
                           <span
                             className={cn(
-                              "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border font-mono text-[10.5px] font-bold",
+                              "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border font-mono text-[10.5px] font-bold",
                               tier.pillClass
                             )}
                           >
                             <Star className="w-2.5 h-2.5 fill-current" />
                             <span>{ep.externalRating.toFixed(1)}</span>
+                            {ep.externalVotes && (
+                              <span className="text-[9.5px] font-normal opacity-80">
+                                ({new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(ep.externalVotes)})
+                              </span>
+                            )}
                           </span>
                         )}
                         {myScore !== null && (

@@ -1965,4 +1965,22 @@ test("episode-ratings: normalizes IMDb IDs, builds safe IMDb URLs, sanitizes inp
   assert.equal(community[10].average, 9.3);
   assert.equal(community[10].recentReviews.length, 1);
   assert.equal(community[10].recentReviews[0].review, "Encore meilleur au rewatch !");
+
+  // Verify official IMDb TSV chunk parser extracts real episodes & skips \N specials
+  const { extractImdbEpisodesFromChunk } = await import("../src/lib/server/imdb-official.ts");
+  const sampleTsv = Buffer.from(
+    [
+      "tconst\tparentTconst\tseasonNumber\tepisodeNumber",
+      "tt44633293\ttt43613803\t1\t1",
+      "tt52455529\ttt43613803\t1\t2",
+      "tt99999999\ttt43613803\t\\N\t\\N",
+      "tt11111111\ttt99999999\t1\t1",
+    ].join("\n") + "\n",
+    "utf8"
+  );
+  const parsedEps = extractImdbEpisodesFromChunk(sampleTsv, "tt43613803");
+  assert.deepEqual(parsedEps, [
+    { imdbEpisodeId: "tt44633293", season: 1, episode: 1 },
+    { imdbEpisodeId: "tt52455529", season: 1, episode: 2 },
+  ]);
 });

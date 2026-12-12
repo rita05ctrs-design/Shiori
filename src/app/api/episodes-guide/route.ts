@@ -7,10 +7,15 @@ import {
   type EpisodeGuideItem,
   type ExternalEpisodeRatingSource,
 } from "@/lib/episode-ratings";
+import {
+  getOfficialImdbRatings,
+  type OfficialImdbEpisodeRating,
+} from "@/lib/server/imdb-official";
 import type { ContentLanguage } from "@/types/media";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const MAX_CACHE_ENTRIES = 250;
@@ -120,7 +125,6 @@ interface CinemetaResponse {
 
 interface TvMazeShow {
   id?: number;
-  rating?: { average?: number | null };
 }
 
 interface TvMazeEpisode {
@@ -129,7 +133,6 @@ interface TvMazeEpisode {
   name?: string;
   airdate?: string;
   runtime?: number;
-  rating?: { average?: number | null };
   summary?: string;
   image?: { original?: string; medium?: string };
 }
@@ -259,7 +262,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "mediaId invalide." }, { status: 400 });
   }
 
-  const cacheKey = `epguide:v1:${mediaId}:${lang}`;
+  const cacheKey = `epguide:v2:${mediaId}:${lang}`;
   const cached = guideCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return NextResponse.json(cached.data, {
@@ -300,12 +303,15 @@ export async function GET(request: NextRequest) {
     seasonHint ??
     1;
 
-  // 2) Parallel IMDb rating + episode ratings enrichment (Cinemeta + TVMaze + optional OMDb)
+  // 2) Parallel official IMDb ratings (datasets.imdbws.com) + metadata enrichment (Cinemeta / TVMaze / optional OMDb)
+  // NOTE: Cinemeta & TVMaze are used strictly for titles, thumbnails, air dates, runtime & synopses.
+  // Per-episode ratings come EXCLUSIVELY from official IMDb data (never TVMaze or AniDB substitutions).
   const isMovie = format === "MOVIE";
   const omdbKey = process.env.OMDB_API_KEY?.trim() || "";
 
-  const [cinemeta, tvmazeShow, omdbTitle, omdbSeason] = imdbId
+  const [officialImdb, cinemeta, tvmazeShow, omdbTitle, omdbSeason] = imdbId
     ? await Promise.all([
+        getOfficialImdbRatings(imdbId, { isMovie }),
         fetchJsonSafe<CinemetaResponse>(
           `https://v3-cinemeta.strem.io/meta/${isMovie ? "movie" : "series"}/${imdbId}.json`,
           4500
@@ -329,8 +335,9 @@ export async function GET(request: NextRequest) {
             )
           : Promise.resolve(null),
       ])
-    : [null, null, null, null];
+    : [null, null, null, null, null];
 
+  // Fetch TVMaze episode metadata (runtime/fallback thumbnails/overviews only — never ratings)
   const tvmazeEpisodes =
     tvmazeShow?.id && !isMovie
       ? (await fetchJsonSafe<TvMazeEpisode[]>(
@@ -339,7 +346,30 @@ export async function GET(request: NextRequest) {
         )) ?? []
       : [];
 
-  // Index TVMaze episodes by (season:number), airdate, and sequential order (handles One Piece year-seasons!)
+  // Index official IMDb episodes by (season:episode) & detect single-season continuous numbering (e.g. One Piece)
+  const imdbBySeasonEp = new Map<string, OfficialImdbEpisodeRating>();
+  const imdbSeasons = new Set<number>();
+  for (const ep of officialImdb?.episodes ?? []) {
+    imdbSeasons.add(ep.season);
+    imdbBySeasonEp.set(`${ep.season}:${ep.episode}`, ep);
+  }
+  const imdbOnlySeason1 = imdbSeasons.size === 1 && imdbSeasons.has(1);
+
+  function findOfficialImdbEpisode(
+    sNum: number,
+    sEpNum: number,
+    absNum: number
+  ): OfficialImdbEpisodeRating | undefined {
+    const direct = imdbBySeasonEp.get(`${sNum}:${sEpNum}`);
+    if (direct) return direct;
+    // Long-running anime (e.g. One Piece) store all episodes sequentially under Season 1 on IMDb
+    if (imdbOnlySeason1) {
+      return imdbBySeasonEp.get(`1:${absNum}`);
+    }
+    return undefined;
+  }
+
+  // Index TVMaze metadata by (season:number) and airdate
   const tvBySeasonEp = new Map<string, TvMazeEpisode>();
   const tvByAirdate = new Map<string, TvMazeEpisode>();
   const tvOrdered = tvmazeEpisodes.filter((e) => typeof e.number === "number" && e.number > 0);
@@ -364,7 +394,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Index optional OMDb IMDb season episodes by episode number
+  // Index optional OMDb IMDb season episodes (also official IMDb data)
   const omdbByEp = new Map<
     number,
     { rating: number | null; imdbId: string | null; title: string | null; released: string | null }
@@ -406,6 +436,7 @@ export async function GET(request: NextRequest) {
         (airDate ? tvByAirdate.get(airDate) : undefined) ??
         (rawAniZipEps.length > 60 && tvOrdered[absNum - 1] ? tvOrdered[absNum - 1] : undefined);
       const cmMatch = cmBySeasonEp.get(`${sNum}:${sEpNum}`);
+      const imdbMatch = findOfficialImdbEpisode(sNum, sEpNum, absNum);
       const omdbMatch = sNum === detectedSeason ? omdbByEp.get(sEpNum) : undefined;
 
       const localized = pickLocalizedTitle(raw, lang, epNum);
@@ -431,22 +462,23 @@ export async function GET(request: NextRequest) {
               ? tvMatch.runtime
               : null;
 
-      // Priority: exact IMDb (OMDb) -> TVMaze (/10) -> AniDB (ani.zip)
+      // STRICTLY official IMDb ratings only (official IMDb dataset primary, optional OMDb IMDb secondary)
       let externalRating: number | null = null;
       let externalRatingSource: ExternalEpisodeRatingSource | null = null;
-      if (omdbMatch?.rating !== null && omdbMatch?.rating !== undefined) {
+      let externalVotes: number | null = null;
+
+      if (imdbMatch?.rating !== null && imdbMatch?.rating !== undefined) {
+        externalRating = imdbMatch.rating;
+        externalRatingSource = "imdb";
+        externalVotes = imdbMatch.votes ?? null;
+      } else if (omdbMatch?.rating !== null && omdbMatch?.rating !== undefined) {
         externalRating = omdbMatch.rating;
         externalRatingSource = "imdb";
-      } else if (toRating(tvMatch?.rating?.average) !== null) {
-        externalRating = toRating(tvMatch?.rating?.average);
-        externalRatingSource = "tvmaze";
-      } else if (toRating(raw.rating) !== null) {
-        externalRating = toRating(raw.rating);
-        externalRatingSource = "anidb";
       }
       if (externalRatingSource) usedSources.add(externalRatingSource);
 
-      const urls = buildImdbUrls(imdbId, sNum, omdbMatch?.imdbId ?? null);
+      const episodeImdbId = imdbMatch?.imdbEpisodeId ?? omdbMatch?.imdbId ?? null;
+      const urls = buildImdbUrls(imdbId, sNum, episodeImdbId);
 
       episodes.push({
         number: epNum,
@@ -463,13 +495,13 @@ export async function GET(request: NextRequest) {
         thumbnail,
         externalRating,
         externalRatingSource,
-        externalVotes: null,
-        imdbEpisodeId: omdbMatch?.imdbId ?? null,
+        externalVotes,
+        imdbEpisodeId: episodeImdbId,
         imdbEpisodeUrl: urls.imdbEpisodeUrl,
       });
     }
   } else if (cmVideos.length > 0 && !isMovie) {
-    // Fallback when ani.zip has no episode map yet: use Cinemeta + TVMaze for detectedSeason
+    // Fallback metadata when ani.zip has no episode map yet: Cinemeta metadata + official IMDb ratings
     const seasonEps = cmVideos
       .filter((v) => v.season === detectedSeason)
       .sort((a, b) => (a.number ?? a.episode ?? 0) - (b.number ?? b.episode ?? 0));
@@ -478,20 +510,25 @@ export async function GET(request: NextRequest) {
       const epNum = Number(v.number ?? v.episode ?? 0);
       if (!epNum) continue;
       const tvMatch = tvBySeasonEp.get(`${detectedSeason}:${epNum}`);
+      const imdbMatch = findOfficialImdbEpisode(detectedSeason, epNum, epNum);
       const omdbMatch = omdbByEp.get(epNum);
 
       let externalRating: number | null = null;
       let externalRatingSource: ExternalEpisodeRatingSource | null = null;
-      if (omdbMatch?.rating !== null && omdbMatch?.rating !== undefined) {
+      let externalVotes: number | null = null;
+
+      if (imdbMatch?.rating !== null && imdbMatch?.rating !== undefined) {
+        externalRating = imdbMatch.rating;
+        externalRatingSource = "imdb";
+        externalVotes = imdbMatch.votes ?? null;
+      } else if (omdbMatch?.rating !== null && omdbMatch?.rating !== undefined) {
         externalRating = omdbMatch.rating;
         externalRatingSource = "imdb";
-      } else if (toRating(tvMatch?.rating?.average) !== null) {
-        externalRating = toRating(tvMatch?.rating?.average);
-        externalRatingSource = "tvmaze";
       }
       if (externalRatingSource) usedSources.add(externalRatingSource);
 
-      const urls = buildImdbUrls(imdbId, detectedSeason, omdbMatch?.imdbId ?? null);
+      const episodeImdbId = imdbMatch?.imdbEpisodeId ?? omdbMatch?.imdbId ?? null;
+      const urls = buildImdbUrls(imdbId, detectedSeason, episodeImdbId);
 
       episodes.push({
         number: epNum,
@@ -503,24 +540,60 @@ export async function GET(request: NextRequest) {
         titleFr: null,
         titleJa: null,
         overview: cleanHtml(v.overview ?? v.description) ?? cleanHtml(tvMatch?.summary),
-        airDate: (v.firstAired ?? v.released ?? tvMatch?.airdate ?? null)?.slice(0, 10) ?? null,
+        airDate: tvMatch?.airdate ?? (v.firstAired ?? v.released ?? null)?.slice(0, 10) ?? null,
         runtime: tvMatch?.runtime ?? null,
         thumbnail: v.thumbnail ?? tvMatch?.image?.original ?? null,
         externalRating,
         externalRatingSource,
-        externalVotes: null,
-        imdbEpisodeId: omdbMatch?.imdbId ?? null,
+        externalVotes,
+        imdbEpisodeId: episodeImdbId,
+        imdbEpisodeUrl: urls.imdbEpisodeUrl,
+      });
+    }
+  } else if (!isMovie && (officialImdb?.episodes.length ?? 0) > 0) {
+    // Final fallback when neither ani.zip nor Cinemeta indexed metadata yet: still expose exact official IMDb episodes
+    const seasonImdbEps = (officialImdb?.episodes ?? [])
+      .filter((e) => e.season === detectedSeason)
+      .sort((a, b) => a.episode - b.episode);
+
+    for (const ie of seasonImdbEps) {
+      const tvMatch = tvBySeasonEp.get(`${ie.season}:${ie.episode}`);
+      const externalRating = ie.rating;
+      const externalRatingSource: ExternalEpisodeRatingSource | null =
+        externalRating !== null ? "imdb" : null;
+      if (externalRatingSource) usedSources.add(externalRatingSource);
+
+      const urls = buildImdbUrls(imdbId, ie.season, ie.imdbEpisodeId);
+
+      episodes.push({
+        number: ie.episode,
+        seasonNumber: ie.season,
+        seasonEpisodeNumber: ie.episode,
+        absoluteNumber: ie.episode,
+        title: cleanTitle(tvMatch?.name) ?? `Épisode ${ie.episode}`,
+        titleEn: cleanTitle(tvMatch?.name),
+        titleFr: null,
+        titleJa: null,
+        overview: cleanHtml(tvMatch?.summary),
+        airDate: tvMatch?.airdate ?? null,
+        runtime: tvMatch?.runtime ?? null,
+        thumbnail: tvMatch?.image?.original ?? tvMatch?.image?.medium ?? null,
+        externalRating,
+        externalRatingSource,
+        externalVotes: ie.votes,
+        imdbEpisodeId: ie.imdbEpisodeId,
         imdbEpisodeUrl: urls.imdbEpisodeUrl,
       });
     }
   }
 
   const showUrls = buildImdbUrls(imdbId, detectedSeason, null);
+  // STRICTLY real IMDb show rating & votes (official IMDb dataset -> optional OMDb -> Cinemeta IMDb field)
   const imdbRating =
+    officialImdb?.showRating ??
     toRating(omdbTitle?.imdbRating) ??
-    toRating(cinemeta?.meta?.imdbRating) ??
-    toRating(tvmazeShow?.rating?.average);
-  const imdbVotes = toVotes(omdbTitle?.imdbVotes);
+    toRating(cinemeta?.meta?.imdbRating);
+  const imdbVotes = officialImdb?.showVotes ?? toVotes(omdbTitle?.imdbVotes);
 
   const ratingSource: AnimeEpisodeGuidePayload["ratingSource"] =
     usedSources.size === 0
