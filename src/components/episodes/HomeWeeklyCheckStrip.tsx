@@ -23,6 +23,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { getSettingsCopy } from "@/lib/settings-translations";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
 import { cn, formatCountdown, getDisplayTitle } from "@/lib/utils";
+import { isWeeklyTrackedEntry } from "@/lib/weekly-library";
 import type { AiringScheduleItem, LibraryEntry, MediaItem } from "@/types/media";
 import type { WatchingAiringItem } from "@/app/api/anilist/watching-airing/route";
 
@@ -144,15 +145,17 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
   // Freeze initial tracked set once hydrated so tapping "Vu" / "Pas vu" never jumps cards in "Tout" mode
   useEffect(() => {
     if (!hydrated || initialTrackedIds !== null) return;
-    setInitialTrackedIds(new Set(library.map((e) => e.mediaId)));
+    setInitialTrackedIds(
+      new Set(library.filter((e) => isWeeklyTrackedEntry(e)).map((e) => e.mediaId))
+    );
   }, [hydrated, initialTrackedIds, library]);
 
-  // All non-dropped anime in the user's library (for "Ma Liste")
+  // Strictly active WATCHING anime in the user's library (for "Ma Liste" — never DROPPED, PLAN_TO_WATCH, or ON_HOLD)
   const trackedLibraryIds = useMemo(
     () =>
       new Set(
         library
-          .filter((e) => e.type === "ANIME" && e.status !== "DROPPED")
+          .filter((e) => isWeeklyTrackedEntry(e))
           .map((e) => e.mediaId)
       ),
     [library]
@@ -162,7 +165,7 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
   const watchingAnimeEntries = useMemo<LibraryEntry[]>(
     () =>
       library
-        .filter((e) => e.type === "ANIME" && e.status === "WATCHING")
+        .filter((e) => isWeeklyTrackedEntry(e))
         .sort(
           (a, b) =>
             new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
@@ -170,17 +173,11 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
     [library]
   );
 
-  // Active anime IDs to query live AniList airing info so "Ma Liste" never misses a user's simulcast
+  // Active WATCHING anime IDs to query live AniList airing info so "Ma Liste" never misses a user's simulcast
   const activeQueryIds = useMemo(
     () =>
       library
-        .filter(
-          (e) =>
-            e.type === "ANIME" &&
-            (e.status === "WATCHING" ||
-              e.status === "PLAN_TO_WATCH" ||
-              e.status === "ON_HOLD")
-        )
+        .filter((e) => isWeeklyTrackedEntry(e))
         .slice(0, 40)
         .map((e) => e.mediaId),
     [library]

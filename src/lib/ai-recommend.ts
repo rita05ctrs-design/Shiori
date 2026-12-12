@@ -10,6 +10,8 @@ export interface TasteLibraryEntry {
   mediaId: number;
   type: MediaType;
   title: string;
+  nativeTitle?: string | null;
+  altTitles?: string[];
   status: LibraryStatus;
   score: number | null;
   isFavorite: boolean;
@@ -20,11 +22,16 @@ export interface UserTasteSummary {
   favorites: { mediaId: number; title: string; score: number | null; genres: string[] }[];
   topRated: { mediaId: number; title: string; score: number; genres: string[] }[];
   watching: { mediaId: number; title: string }[];
+  dropped: { mediaId: number; title: string; genres: string[] }[];
+  lowRated: { mediaId: number; title: string; score: number }[];
   topGenres: string[];
   seenIds: Set<number>;
   seenTitles: string[];
   seenNormalizedTitles: Set<string>;
+  seenFranchiseKeys: Set<string>;
   totalAnimeCount: number;
+  completedCount: number;
+  droppedCount: number;
 }
 
 export interface AiRawRecommendation {
@@ -49,30 +56,119 @@ export function normalizeTitleKey(value: string | null | undefined): string {
     .trim();
 }
 
+const SEASON_OR_EDITION_SUFFIX_RE =
+  /\s*(?:(?:the\s+)?final\s+season(?:\s+part\s*\d+)?|season\s*\d+(?:\s+part\s*\d+)?|\d+(?:st|nd|rd|th)\s+season(?:\s+part\s*\d+)?|saison\s*\d+|part\s*\d+|cour\s*\d+|the\s+movie(?:\s*\d+)?|movie\s*\d*|ova\s*\d*|specials?|relight|recap|s\d{1,2})\s*$/i;
+
+const TRAILING_NUMERAL_RE = /\s+(?:ii|iii|iv|v|vi|[2-9])$/i;
+
+const SEQUEL_SUBTITLE_RE =
+  /\b(?:season|saison|part|cour|final|arc|movie|film|ova|special|hen|relight|shippuden|brotherhood|zero|arise|shibuya|hidden\s+inventory|entertainment\s+district|swordsmith|hashira|infinity|thousand\s+year|tybw|climax|after\s+story|next\s+generations)\b/i;
+
+/**
+ * Extracts canonical base-franchise keys from an anime title so recommending
+ * Season 2, Part 2, Final Season, an OVA, or a Movie of an already-seen/dropped
+ * franchise is caught reliably without false positives on unrelated shows.
+ */
+export function extractFranchiseKeys(value: string | null | undefined): string[] {
+  if (!value) return [];
+  const keys = new Set<string>();
+
+  const stripSuffixes = (raw: string): string => {
+    let cur = normalizeTitleKey(raw);
+    for (let i = 0; i < 4; i++) {
+      const next = cur.replace(SEASON_OR_EDITION_SUFFIX_RE, "").trim();
+      if (next === cur || next.length < 4) break;
+      cur = next;
+    }
+    const noNumeral = cur.replace(TRAILING_NUMERAL_RE, "").trim();
+    if (noNumeral.length >= 5) cur = noNumeral;
+    return cur;
+  };
+
+  const fullStripped = stripSuffixes(value);
+  if (fullStripped.length >= 4) keys.add(fullStripped);
+
+  // If title has "Main Title: Season/Arc Subtitle", also record the main franchise root
+  const colonIdx = value.indexOf(":");
+  if (colonIdx > 0) {
+    const head = value.slice(0, colonIdx).trim();
+    const tail = value.slice(colonIdx + 1).trim();
+    const headKey = stripSuffixes(head);
+    if (headKey.length >= 6 && SEQUEL_SUBTITLE_RE.test(tail)) {
+      keys.add(headKey);
+    }
+  }
+
+  return Array.from(keys);
+}
+
 export function buildUserTasteSummary(entries: TasteLibraryEntry[]): UserTasteSummary {
   const animeEntries = entries.filter((e) => e.type === "ANIME");
   const pool = animeEntries.length > 0 ? animeEntries : entries;
 
   const seenIds = new Set<number>();
-  const seenTitles: string[] = [];
   const seenNormalizedTitles = new Set<string>();
+  const seenFranchiseKeys = new Set<string>();
 
-  for (const e of entries) {
+  // Prioritize active/seen/dropped statuses first for the prompt exclusion list so
+  // even huge libraries (1,000+ titles) never drop COMPLETED or DROPPED shows.
+  const statusPriority: Record<LibraryStatus, number> = {
+    DROPPED: 0,
+    COMPLETED: 1,
+    WATCHING: 2,
+    ON_HOLD: 3,
+    PLAN_TO_WATCH: 4,
+  };
+  const prioritized = [...entries].sort(
+    (a, b) => (statusPriority[a.status] ?? 5) - (statusPriority[b.status] ?? 5)
+  );
+
+  const seenTitles: string[] = [];
+  const promptFranchiseSeen = new Set<string>();
+
+  const registerTitleVariant = (raw: string | null | undefined) => {
+    const clean = raw?.trim();
+    if (!clean) return;
+    const norm = normalizeTitleKey(clean);
+    if (norm) seenNormalizedTitles.add(norm);
+    for (const fk of extractFranchiseKeys(clean)) {
+      seenFranchiseKeys.add(fk);
+    }
+  };
+
+  for (const e of prioritized) {
     if (Number.isInteger(e.mediaId) && e.mediaId > 0) {
       seenIds.add(e.mediaId);
     }
+
     const cleanTitle = e.title?.trim();
     if (cleanTitle) {
       const norm = normalizeTitleKey(cleanTitle);
-      if (norm && !seenNormalizedTitles.has(norm)) {
-        seenNormalizedTitles.add(norm);
+      const isNewNorm = Boolean(norm && !seenNormalizedTitles.has(norm));
+      registerTitleVariant(cleanTitle);
+      registerTitleVariant(e.nativeTitle);
+      for (const alt of e.altTitles ?? []) {
+        registerTitleVariant(alt);
+      }
+
+      // Compactly deduplicate prompt list by primary franchise key so 5 seasons of the
+      // same show don't waste prompt slots, while keeping every distinct series visible.
+      const fKeys = extractFranchiseKeys(cleanTitle);
+      const primaryKey = fKeys[fKeys.length - 1] ?? norm;
+      if (isNewNorm && primaryKey && !promptFranchiseSeen.has(primaryKey)) {
+        promptFranchiseSeen.add(primaryKey);
         seenTitles.push(cleanTitle);
+      }
+    } else {
+      registerTitleVariant(e.nativeTitle);
+      for (const alt of e.altTitles ?? []) {
+        registerTitleVariant(alt);
       }
     }
   }
 
   const favorites = pool
-    .filter((e) => e.isFavorite)
+    .filter((e) => e.isFavorite && e.status !== "DROPPED")
     .sort((a, b) => (b.score ?? 8) - (a.score ?? 8))
     .slice(0, 15)
     .map((e) => ({
@@ -83,7 +179,7 @@ export function buildUserTasteSummary(entries: TasteLibraryEntry[]): UserTasteSu
     }));
 
   const topRated = pool
-    .filter((e) => typeof e.score === "number" && e.score >= 8)
+    .filter((e) => e.status !== "DROPPED" && typeof e.score === "number" && e.score >= 8)
     .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
     .slice(0, 20)
     .map((e) => ({
@@ -95,12 +191,39 @@ export function buildUserTasteSummary(entries: TasteLibraryEntry[]): UserTasteSu
 
   const watching = pool
     .filter((e) => e.status === "WATCHING")
-    .slice(0, 12)
+    .slice(0, 15)
     .map((e) => ({ mediaId: e.mediaId, title: e.title }));
+
+  const dropped = pool
+    .filter((e) => e.status === "DROPPED")
+    .slice(0, 80)
+    .map((e) => ({
+      mediaId: e.mediaId,
+      title: e.title,
+      genres: e.genres.slice(0, 3),
+    }));
+
+  const lowRated = pool
+    .filter((e) => e.status !== "DROPPED" && typeof e.score === "number" && e.score > 0 && e.score <= 5)
+    .sort((a, b) => (a.score ?? 5) - (b.score ?? 5))
+    .slice(0, 20)
+    .map((e) => ({
+      mediaId: e.mediaId,
+      title: e.title,
+      score: e.score as number,
+    }));
 
   const genreWeights = new Map<string, number>();
   for (const e of pool) {
-    if (e.status === "DROPPED") continue;
+    if (e.status === "DROPPED") {
+      for (const g of e.genres) {
+        const genre = g.trim();
+        if (!genre) continue;
+        genreWeights.set(genre, (genreWeights.get(genre) ?? 0) - 2.5);
+      }
+      continue;
+    }
+    if (e.status === "PLAN_TO_WATCH") continue;
     const weight = (e.score ?? 7.2) + (e.isFavorite ? 3 : 0);
     for (const g of e.genres) {
       const genre = g.trim();
@@ -110,19 +233,28 @@ export function buildUserTasteSummary(entries: TasteLibraryEntry[]): UserTasteSu
   }
 
   const topGenres = Array.from(genreWeights.entries())
+    .filter(([, weight]) => weight > 0)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
     .map(([g]) => g);
+
+  const completedCount = animeEntries.filter((e) => e.status === "COMPLETED").length;
+  const droppedCount = animeEntries.filter((e) => e.status === "DROPPED").length;
 
   return {
     favorites,
     topRated,
     watching,
+    dropped,
+    lowRated,
     topGenres,
     seenIds,
-    seenTitles: seenTitles.slice(0, 220),
+    seenTitles: seenTitles.slice(0, 1200),
     seenNormalizedTitles,
+    seenFranchiseKeys,
     totalAnimeCount: animeEntries.length,
+    completedCount,
+    droppedCount,
   };
 }
 
@@ -169,6 +301,16 @@ export function buildShioriSystemPrompt(
       ? summary.topGenres.join(", ")
       : "Pas encore de genres dominants";
 
+  const droppedLine =
+    summary.dropped.length > 0
+      ? summary.dropped.map((d) => d.title).join(" | ")
+      : "Aucun animé abandonné";
+
+  const lowRatedLine =
+    summary.lowRated.length > 0
+      ? summary.lowRated.map((l) => `${l.title} (${l.score}/10)`).join(", ")
+      : "";
+
   const excludeList =
     summary.seenTitles.length > 0
       ? summary.seenTitles.join(" | ")
@@ -184,14 +326,20 @@ export function buildShioriSystemPrompt(
     `- En cours de visionnage : ${watchingLine}`,
     `- Genres dominants : ${genresLine}`,
     ``,
-    `## RÈGLE ABSOLUE D'EXCLUSION (TITRES DÉJÀ VUS / DANS LA LISTE)`,
-    `Ne recommande JAMAIS un anime déjà présent dans cette liste (ni une de ses saisons déjà listées) :`,
+    `## ANIMÉS ABANDONNÉS / PEU AIMÉS (À NE JAMAIS RECOMMANDER)`,
+    `L'utilisateur a ABANDONNÉ les animés suivants (il ne les a pas aimés — ne les recommande JAMAIS, ni leurs suites/saisons, et évite les clones trop proches de leur style) :`,
+    droppedLine,
+    ...(lowRatedLine ? [`- Animés mal notés : ${lowRatedLine}`] : []),
+    ``,
+    `## RÈGLE ABSOLUE D'EXCLUSION (TOUS LES TITRES DÉJÀ VUS, EN COURS, ABANDONNÉS OU EN LISTE)`,
+    `INTERDICTION STRICTE : ne recommande JAMAIS aucun titre déjà présent ci-dessous, ni sous son titre anglais, ni sous son titre japonais/romaji, ni une autre saison, suite, film ou OAV de la même franchise (${summary.seenIds.size} œuvres au total dans sa bibliothèque) :`,
     excludeList,
     ``,
     `## Format de réponse`,
-    `1. Réponds de manière fluide et conversationnelle à la demande (3 à 4 titres recommandés idéalement, sauf si l'utilisateur en demande un nombre précis).`,
-    `2. Explique brièvement en quoi chaque anime correspond aux goûts de ${userLabel} et à sa demande, sans spoiler.`,
-    `3. À la toute fin de ta réponse, lorsque tu recommandes des animés, ajoute OBLIGATOIREMENT le bloc JSON structuré suivant sur une ligne dédiée, entouré des balises exactes :`,
+    `1. Vérifie mentalement CHAQUE titre avant de le proposer pour garantir qu'il est 100 % ABSENT de la liste d'exclusion et des animés abandonnés.`,
+    `2. Réponds de manière fluide et conversationnelle à la demande (3 à 4 titres 100 % inédits idéalement, sauf si l'utilisateur en demande un nombre précis).`,
+    `3. Explique brièvement en quoi chaque anime correspond aux goûts de ${userLabel} et à sa demande, sans spoiler.`,
+    `4. À la toute fin de ta réponse, lorsque tu recommandes des animés, ajoute OBLIGATOIREMENT le bloc JSON structuré suivant sur une ligne dédiée, entouré des balises exactes :`,
     `${AI_RECS_START}[{"title":"Titre exact AniList/Romaji ou Anglais","reason":"Raison concise en 1 phrase","matchTag":"Genre ou ambiance"}]${AI_RECS_END}`,
     `N'écris rien après ${AI_RECS_END}. N'ajoute pas de bloc markdown \`\`\` autour du JSON.`,
   ].join("\n");
@@ -294,16 +442,38 @@ export function extractAiRecommendationsBlock(fullText: string): {
   }
 }
 
+export function isRawTitleAlreadySeen(
+  rawTitle: string | null | undefined,
+  seenNormalizedTitles: Set<string>,
+  seenFranchiseKeys?: Set<string>
+): boolean {
+  const norm = normalizeTitleKey(rawTitle);
+  if (norm && seenNormalizedTitles.has(norm)) return true;
+  if (seenFranchiseKeys && seenFranchiseKeys.size > 0) {
+    for (const fk of extractFranchiseKeys(rawTitle)) {
+      if (seenFranchiseKeys.has(fk)) return true;
+    }
+  }
+  return false;
+}
+
 export function isMediaAlreadySeen(
-  media: Pick<MediaItem, "id" | "title">,
+  media: Pick<MediaItem, "id" | "title"> & { synonyms?: string[] | null },
   seenIds: Set<number>,
-  seenNormalizedTitles: Set<string>
+  seenNormalizedTitles: Set<string>,
+  seenFranchiseKeys?: Set<string>
 ): boolean {
   if (seenIds.has(media.id)) return true;
-  const candidates = [media.title.romaji, media.title.english, media.title.native];
+  const candidates = [
+    media.title.romaji,
+    media.title.english,
+    media.title.native,
+    ...(media.synonyms ?? []),
+  ];
   for (const t of candidates) {
-    const norm = normalizeTitleKey(t);
-    if (norm && seenNormalizedTitles.has(norm)) return true;
+    if (isRawTitleAlreadySeen(t, seenNormalizedTitles, seenFranchiseKeys)) {
+      return true;
+    }
   }
   return false;
 }
@@ -311,15 +481,26 @@ export function isMediaAlreadySeen(
 export function filterUnseenResolvedRecommendations(
   items: AiResolvedRecommendation[],
   seenIds: Set<number>,
-  seenNormalizedTitles: Set<string>
+  seenNormalizedTitles: Set<string>,
+  seenFranchiseKeys?: Set<string>
 ): AiResolvedRecommendation[] {
   const out: AiResolvedRecommendation[] = [];
   const emittedIds = new Set<number>();
+  const emittedFranchises = new Set<string>();
 
   for (const item of items) {
     if (emittedIds.has(item.media.id)) continue;
-    if (isMediaAlreadySeen(item.media, seenIds, seenNormalizedTitles)) continue;
+    if (isMediaAlreadySeen(item.media, seenIds, seenNormalizedTitles, seenFranchiseKeys)) continue;
+
+    // Also prevent recommending two seasons of the same unseen franchise in the same reply
+    const mediaFranchises = [
+      ...extractFranchiseKeys(item.media.title.english),
+      ...extractFranchiseKeys(item.media.title.romaji),
+    ];
+    if (mediaFranchises.some((fk) => emittedFranchises.has(fk))) continue;
+
     emittedIds.add(item.media.id);
+    for (const fk of mediaFranchises) emittedFranchises.add(fk);
     out.push(item);
   }
 

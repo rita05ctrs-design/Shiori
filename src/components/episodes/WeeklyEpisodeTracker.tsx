@@ -31,6 +31,7 @@ import {
   getDisplayTitle,
 } from "@/lib/utils";
 import { formatStreamingDisplayName } from "@/lib/streaming";
+import { isWeeklyTrackedEntry } from "@/lib/weekly-library";
 import type { AiringScheduleItem, MediaItem } from "@/types/media";
 import type { WatchingAiringItem } from "@/app/api/anilist/watching-airing/route";
 
@@ -213,15 +214,11 @@ export function WeeklyEpisodeTracker({
 
   const nowSec = Math.floor(nowMs / 1000);
 
-  // Collect user's active Watching / Plan to Watch / On Hold anime IDs
+  // Collect ONLY active WATCHING anime IDs — never DROPPED, PLAN_TO_WATCH, or ON_HOLD
   const trackedAnimeIds = useMemo(
     () =>
       library
-        .filter(
-          (e) =>
-            e.type === "ANIME" &&
-            (e.status === "WATCHING" || e.status === "PLAN_TO_WATCH" || e.status === "ON_HOLD")
-        )
+        .filter((e) => isWeeklyTrackedEntry(e))
         .slice(0, 50)
         .map((e) => e.mediaId),
     [library]
@@ -368,13 +365,8 @@ export function WeeklyEpisodeTracker({
     const rows: WeeklyEpisodeRow[] = [];
     for (const [mediaId, info] of map.entries()) {
       const entry = getEntry(mediaId);
-      const isWatching = entry?.status === "WATCHING";
-      const inUserList = Boolean(
-        entry &&
-          (entry.status === "WATCHING" ||
-            entry.status === "PLAN_TO_WATCH" ||
-            entry.status === "ON_HOLD")
-      );
+      const isWatching = isWeeklyTrackedEntry(entry);
+      const inUserList = isWatching;
       const userProgress = entry?.progress ?? 0;
       const isWatched =
         info.latestAiredEpisode > 0 && userProgress >= info.latestAiredEpisode;

@@ -61,7 +61,11 @@ import {
   writeVoiceAutoSpeakPref,
   type VoiceInputStatus,
 } from "@/lib/ai-voice";
-import type { AiResolvedRecommendation } from "@/lib/ai-recommend";
+import {
+  buildUserTasteSummary,
+  filterUnseenResolvedRecommendations,
+  type AiResolvedRecommendation,
+} from "@/lib/ai-recommend";
 
 export interface ChatBubbleMessage {
   id: string;
@@ -318,19 +322,27 @@ export function ShioriAiChatPanel({
     [library]
   );
 
-  // Compact sanitized client snapshot for local/guest mode fallback
+  // Full compact client snapshot (up to 2,500 titles) so EVERY watched, watching,
+  // and dropped anime is strictly excluded by Shiori IA.
   const clientLibraryPayload = useMemo(
     () =>
-      library.slice(0, 260).map((e) => ({
+      library.slice(0, 2500).map((e) => ({
         mediaId: e.mediaId,
         type: e.type,
         title: e.title,
+        nativeTitle: e.nativeTitle ?? null,
         status: e.status,
         score: e.score,
         isFavorite: e.isFavorite,
         genres: e.genres.slice(0, 5),
       })),
     [library]
+  );
+
+  // Client-side defense-in-depth exclusion sets so an already-seen or dropped card can NEVER render
+  const clientExclusionSummary = useMemo(
+    () => buildUserTasteSummary(clientLibraryPayload),
+    [clientLibraryPayload]
   );
 
   useEffect(() => {
@@ -792,10 +804,16 @@ export function ShioriAiChatPanel({
                 )
               );
             } else if (eventName === "recommendations" && Array.isArray(payload?.items)) {
+              const strictUnseen = filterUnseenResolvedRecommendations(
+                payload.items as AiResolvedRecommendation[],
+                clientExclusionSummary.seenIds,
+                clientExclusionSummary.seenNormalizedTitles,
+                clientExclusionSummary.seenFranchiseKeys
+              );
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantMsgId
-                    ? { ...m, recommendations: payload.items as AiResolvedRecommendation[] }
+                    ? { ...m, recommendations: strictUnseen }
                     : m
                 )
               );
@@ -865,7 +883,7 @@ export function ShioriAiChatPanel({
         abortRef.current = null;
       }
     },
-    [messages, sending, clientLibraryPayload, contentLanguage, speakMessage]
+    [messages, sending, clientLibraryPayload, clientExclusionSummary, contentLanguage, speakMessage]
   );
 
   useEffect(() => {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
@@ -31,6 +31,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { TranslatedSynopsis } from "@/components/media/TranslatedSynopsis";
 import { MediaLongPressBox } from "@/components/media/MediaLongPressBox";
 import { StreamingIconsStrip } from "@/components/media/WhereToWatchSection";
+import { isSeasonalWatchlistEntry, isWeeklyTrackedEntry } from "@/lib/weekly-library";
 import {
   buildMonthCalendarGrid,
   formatDateKeyInTimezone,
@@ -305,13 +306,19 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
   const nowTimeStr =
     nowMs !== null ? formatTimeInTimezone(Math.floor(nowMs / 1000), activeTimeZone) : "--:--";
 
+  // Strictly only WATCHING anime appear in the user's weekly schedule ("Ma liste") — never DROPPED or PLAN_TO_WATCH
+  const isWatchingEntry = useCallback(
+    (mediaId: number) => isWeeklyTrackedEntry(getEntry(mediaId)),
+    [getEntry]
+  );
+
   // Group schedule by date key in active timezone
   const byDay = useMemo(() => {
     const map: Record<string, AiringScheduleItem[]> = {};
     for (const d of rollingDays) map[d.key] = [];
 
     for (const item of schedule) {
-      if (scheduleOnlyMyList && !getEntry(item.media.id)) continue;
+      if (scheduleOnlyMyList && !isWatchingEntry(item.media.id)) continue;
       const k = formatDateKeyInTimezone(new Date(item.airingAt * 1000), activeTimeZone);
       if (map[k]) map[k].push(item);
     }
@@ -320,22 +327,22 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
       map[k].sort((a, b) => a.airingAt - b.airingAt);
     }
     return map;
-  }, [schedule, rollingDays, scheduleOnlyMyList, getEntry, activeTimeZone]);
+  }, [schedule, rollingDays, scheduleOnlyMyList, isWatchingEntry, activeTimeZone]);
 
   const allSeasonalMedia = useMemo(() => {
     const list: MediaItem[] = [];
     for (const bucket of seasons) {
       for (const m of bucket.items) {
-        if (scheduleOnlyMyList && !getEntry(m.id)) continue;
+        if (scheduleOnlyMyList && !isWatchingEntry(m.id)) continue;
         list.push(m);
       }
     }
     return list;
-  }, [seasons, scheduleOnlyMyList, getEntry]);
+  }, [seasons, scheduleOnlyMyList, isWatchingEntry]);
 
   const monthGrid = useMemo(() => {
     const filteredSchedule = scheduleOnlyMyList
-      ? schedule.filter((s) => Boolean(getEntry(s.media.id)))
+      ? schedule.filter((s) => isWatchingEntry(s.media.id))
       : schedule;
     return buildMonthCalendarGrid(
       monthCursor.year,
@@ -344,7 +351,7 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
       allSeasonalMedia,
       { timeZone: activeTimeZone, today: new Date(anchorMs) }
     );
-  }, [monthCursor, schedule, scheduleOnlyMyList, getEntry, allSeasonalMedia, activeTimeZone, anchorMs]);
+  }, [monthCursor, schedule, scheduleOnlyMyList, isWatchingEntry, allSeasonalMedia, activeTimeZone, anchorMs]);
 
   const activeDayItems = useMemo(
     () => byDay[selectedDayKey] ?? [],
@@ -366,8 +373,8 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
   );
 
   const trackedThisWeek = useMemo(
-    () => schedule.filter((s) => Boolean(getEntry(s.media.id))).length,
-    [schedule, getEntry]
+    () => schedule.filter((s) => isWatchingEntry(s.media.id)).length,
+    [schedule, isWatchingEntry]
   );
 
   // Active seasonal bucket (MAL-style section)
@@ -390,7 +397,7 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
         if (seasonFormat === "MOVIE") return m.format === "MOVIE";
         if (seasonFormat === "ONA_OVA")
           return m.format === "ONA" || m.format === "OVA" || m.format === "SPECIAL";
-        if (seasonFormat === "MYLIST") return Boolean(getEntry(m.id));
+        if (seasonFormat === "MYLIST") return isSeasonalWatchlistEntry(getEntry(m.id));
         return true;
       });
   }, [activeSeason, seasonSearch, seasonFormat, getEntry]);
@@ -398,6 +405,7 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
   const renderEpisodeCard = (slot: AiringScheduleItem, isPast: boolean) => {
     const title = getDisplayTitle(slot.media);
     const entry = getEntry(slot.media.id);
+    const isActivelyWatching = isWeeklyTrackedEntry(entry);
     const timeStr = formatTimeInTimezone(slot.airingAt, activeTimeZone);
 
     return (
@@ -406,8 +414,8 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
         media={slot.media}
         className={cn(
           "group rounded-2xl p-3.5 card-surface hover:border-white/[0.18] transition-colors flex items-center gap-3.5",
-          entry && "ring-1 ring-accent/35 bg-accent/[0.03]",
-          !isPast && !entry && "border-[#F0B95B]/20"
+          isActivelyWatching && "ring-1 ring-accent/35 bg-accent/[0.03]",
+          !isPast && !isActivelyWatching && "border-[#F0B95B]/20"
         )}
       >
         {/* Time Column */}
@@ -448,7 +456,7 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
                 {formatScore(slot.media.averageScore)}
               </span>
             )}
-            {entry && (
+            {isActivelyWatching && entry && (
               <span
                 className={cn(
                   "text-[10px] font-semibold px-2 py-0.5 rounded-full border",
@@ -557,7 +565,7 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
                 </div>
               );
             })()
-          ) : entry ? (
+          ) : isActivelyWatching ? (
             <button
               type="button"
               onClick={() => incrementProgress(slot.media.id, 1)}
@@ -898,7 +906,7 @@ export function CalendarClient({ schedule, seasons }: CalendarClientProps) {
                     <div className="space-y-2 max-h-[340px] overflow-y-auto pr-0.5">
                       {items.map((slot) => {
                         const isPast = slot.airingAt * 1000 < anchorMs;
-                        const tracked = Boolean(getEntry(slot.media.id));
+                        const tracked = isWatchingEntry(slot.media.id);
                         return (
                           <Link
                             key={slot.id}

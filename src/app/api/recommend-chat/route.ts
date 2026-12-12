@@ -12,12 +12,15 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/server/rat
 import { getSeedData } from "@/lib/anilist";
 import { normalizeStreamingLinks } from "@/lib/streaming";
 import {
+  AI_RECS_END,
+  AI_RECS_START,
   buildShioriSystemPrompt,
   buildUserTasteSummary,
   extractAiRecommendationsBlock,
   filterUnseenResolvedRecommendations,
   inferGenresFromPrompt,
   isMediaAlreadySeen,
+  isRawTitleAlreadySeen,
   stripRecommendationsMarkerForDisplay,
   type AiRawRecommendation,
   type AiResolvedRecommendation,
@@ -187,6 +190,7 @@ const CHAT_MEDIA_FIELDS = `
   id
   type
   title { romaji english native }
+  synonyms
   coverImage { extraLarge large color }
   bannerImage
   description(asHtml: false)
@@ -208,6 +212,15 @@ const CHAT_MEDIA_FIELDS = `
   trailer { id site }
   nextAiringEpisode { airingAt timeUntilAiring episode }
   externalLinks { id url site type icon color language notes isDisabled }
+  relations {
+    edges {
+      relationType
+      node {
+        id
+        type
+      }
+    }
+  }
 `;
 
 interface ChatHistoryMessage {
@@ -268,13 +281,17 @@ function normalizeStatus(raw: unknown): LibraryStatus {
 function sanitizeClientLibrary(raw: unknown): TasteLibraryEntry[] {
   if (!Array.isArray(raw)) return [];
   const out: TasteLibraryEntry[] = [];
-  for (const item of raw.slice(0, 300)) {
+  for (const item of raw.slice(0, 2500)) {
     if (!item || typeof item !== "object") continue;
     const obj = item as Record<string, unknown>;
     const mediaId = Number(obj.mediaId);
     const title = typeof obj.title === "string" ? obj.title.trim().slice(0, 140) : "";
     if (!Number.isInteger(mediaId) || mediaId <= 0 || !title) continue;
 
+    const nativeTitle =
+      typeof obj.nativeTitle === "string" && obj.nativeTitle.trim()
+        ? obj.nativeTitle.trim().slice(0, 140)
+        : null;
     const rawScore =
       typeof obj.score === "number" && Number.isFinite(obj.score)
         ? Math.max(0, Math.min(10, obj.score))
@@ -289,6 +306,7 @@ function sanitizeClientLibrary(raw: unknown): TasteLibraryEntry[] {
       mediaId,
       type: obj.type === "MANGA" ? "MANGA" : "ANIME",
       title,
+      nativeTitle,
       status: normalizeStatus(obj.status),
       score: rawScore,
       isFavorite: Boolean(obj.isFavorite),
@@ -296,6 +314,59 @@ function sanitizeClientLibrary(raw: unknown): TasteLibraryEntry[] {
     });
   }
   return out;
+}
+
+const FRANCHISE_LINK_RELATIONS = new Set([
+  "PREQUEL",
+  "SEQUEL",
+  "PARENT",
+  "SUMMARY",
+  "ALTERNATIVE",
+  "SIDE_STORY",
+]);
+
+function isRawCandidateSeenOrRelated(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  raw: any,
+  normalized: MediaItem,
+  seenIds: Set<number>,
+  seenNormalizedTitles: Set<string>,
+  seenFranchiseKeys: Set<string>
+): boolean {
+  const synonyms: string[] = Array.isArray(raw?.synonyms)
+    ? raw.synonyms.filter((s: unknown): s is string => typeof s === "string")
+    : [];
+  if (
+    isMediaAlreadySeen(
+      { ...normalized, synonyms },
+      seenIds,
+      seenNormalizedTitles,
+      seenFranchiseKeys
+    )
+  ) {
+    return true;
+  }
+
+  // Check AniList relation graph: if user already watched/dropped a prequel, sequel, or parent
+  // of this anime (e.g. watched Attack on Titan S1 -> never recommend S2/Final Season/Movie),
+  // block it deterministically by exact AniList ID.
+  const edges = raw?.relations?.edges;
+  if (Array.isArray(edges)) {
+    for (const edge of edges) {
+      const relType = String(edge?.relationType ?? "").toUpperCase();
+      const nodeId = Number(edge?.node?.id);
+      const nodeType = String(edge?.node?.type ?? "ANIME").toUpperCase();
+      if (
+        nodeType === "ANIME" &&
+        FRANCHISE_LINK_RELATIONS.has(relType) &&
+        Number.isInteger(nodeId) &&
+        seenIds.has(nodeId)
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 async function fetchServerUserLibraryContext(clientFallback: TasteLibraryEntry[]): Promise<{
@@ -316,7 +387,7 @@ async function fetchServerUserLibraryContext(clientFallback: TasteLibraryEntry[]
       } = await supabase.auth.getUser();
 
       if (user) {
-        const [profileRes, libRes] = await Promise.all([
+        const [profileRes, libPage1] = await Promise.all([
           supabase
             .from("profiles")
             .select("display_name, username")
@@ -326,7 +397,7 @@ async function fetchServerUserLibraryContext(clientFallback: TasteLibraryEntry[]
             .from("library_entries")
             .select("media_id, media_type, title, status, score, is_favorite, genres")
             .eq("user_id", user.id)
-            .limit(400),
+            .range(0, 999),
         ]);
 
         if (profileRes.data) {
@@ -334,9 +405,21 @@ async function fetchServerUserLibraryContext(clientFallback: TasteLibraryEntry[]
             profileRes.data.display_name || profileRes.data.username || null;
         }
 
-        if (!libRes.error && Array.isArray(libRes.data) && libRes.data.length > 0) {
+        const allCloudRows = !libPage1.error && Array.isArray(libPage1.data) ? [...libPage1.data] : [];
+        if (allCloudRows.length === 1000) {
+          const libPage2 = await supabase
+            .from("library_entries")
+            .select("media_id, media_type, title, status, score, is_favorite, genres")
+            .eq("user_id", user.id)
+            .range(1000, 1999);
+          if (!libPage2.error && Array.isArray(libPage2.data)) {
+            allCloudRows.push(...libPage2.data);
+          }
+        }
+
+        if (allCloudRows.length > 0) {
           source = "supabase";
-          for (const row of libRes.data) {
+          for (const row of allCloudRows) {
             const mediaId = Number(row.media_id);
             if (!Number.isInteger(mediaId) || mediaId <= 0) continue;
             merged.set(mediaId, {
@@ -369,11 +452,12 @@ async function fetchServerUserLibraryContext(clientFallback: TasteLibraryEntry[]
           displayName = displayName || acct.displayName || acct.username;
           if (Array.isArray(acct.library) && acct.library.length > 0) {
             source = "account";
-            for (const entry of acct.library.slice(0, 400)) {
+            for (const entry of acct.library.slice(0, 2500)) {
               merged.set(entry.mediaId, {
                 mediaId: entry.mediaId,
                 type: entry.type,
                 title: entry.title,
+                nativeTitle: entry.nativeTitle ?? null,
                 status: entry.status,
                 score: entry.score,
                 isFavorite: entry.isFavorite,
@@ -402,7 +486,8 @@ async function fetchServerUserLibraryContext(clientFallback: TasteLibraryEntry[]
                 score(format: POINT_10_DECIMAL)
                 media {
                   id
-                  title { romaji english }
+                  title { romaji english native }
+                  synonyms
                   genres
                 }
               }
@@ -450,6 +535,12 @@ async function fetchServerUserLibraryContext(clientFallback: TasteLibraryEntry[]
             if (!media?.id) continue;
             const mediaId = Number(media.id);
             const title = media.title?.english || media.title?.romaji || "Sans titre";
+            const altTitles = [
+              media.title?.romaji,
+              media.title?.english,
+              media.title?.native,
+              ...(Array.isArray(media.synonyms) ? media.synonyms.slice(0, 4) : []),
+            ].filter((t): t is string => typeof t === "string" && t.trim().length > 0);
             const score =
               typeof entry.score === "number" && entry.score > 0 ? entry.score : null;
             const isFav = favIds.has(mediaId);
@@ -459,14 +550,21 @@ async function fetchServerUserLibraryContext(clientFallback: TasteLibraryEntry[]
                 mediaId,
                 type: "ANIME",
                 title,
+                nativeTitle: media.title?.native ?? null,
+                altTitles,
                 status: normalizeStatus(entry.status),
                 score,
                 isFavorite: isFav,
                 genres: Array.isArray(media.genres) ? media.genres : [],
               });
               addedFromAniList++;
-            } else if (isFav && !existing.isFavorite) {
-              existing.isFavorite = true;
+            } else {
+              existing.altTitles = Array.from(
+                new Set([...(existing.altTitles ?? []), ...altTitles])
+              );
+              if (isFav && !existing.isFavorite) {
+                existing.isFavorite = true;
+              }
             }
           }
         }
@@ -480,11 +578,37 @@ async function fetchServerUserLibraryContext(clientFallback: TasteLibraryEntry[]
     // AniList OAuth fetch is best-effort
   }
 
-  // 4. Guest / local browser library fallback when not signed in
-  if (merged.size === 0 && clientFallback.length > 0) {
-    source = "local";
+  // 4. Always merge client library snapshot so fresh local edits (e.g. just marked
+  // COMPLETED or DROPPED, or local titles beyond any cloud lag) are NEVER ignored.
+  if (clientFallback.length > 0) {
+    if (merged.size === 0) {
+      source = "local";
+    }
     for (const item of clientFallback) {
-      merged.set(item.mediaId, item);
+      const existing = merged.get(item.mediaId);
+      if (!existing) {
+        merged.set(item.mediaId, item);
+      } else {
+        // Keep freshest client status/score/favorite while preserving AniList altTitles
+        const combinedAlts = Array.from(
+          new Set(
+            [
+              ...(existing.altTitles ?? []),
+              existing.title,
+              item.title,
+              item.nativeTitle ?? "",
+            ].filter(Boolean)
+          )
+        );
+        merged.set(item.mediaId, {
+          ...existing,
+          status: item.status,
+          score: item.score ?? existing.score,
+          isFavorite: item.isFavorite,
+          nativeTitle: item.nativeTitle ?? existing.nativeTitle ?? null,
+          altTitles: combinedAlts,
+        });
+      }
     }
   }
 
@@ -497,21 +621,41 @@ async function fetchServerUserLibraryContext(clientFallback: TasteLibraryEntry[]
 
 /**
  * Resolves Gemini's recommended titles into real clickable AniList MediaItems
- * in a single compact GraphQL batch query, strictly filtering out already-seen anime.
+ * in a single compact GraphQL batch query, strictly rejecting any anime already
+ * seen, dropped, or belonging to a franchise already in the user's library.
  */
 async function resolveTitlesOnAniList(
   rawRecs: AiRawRecommendation[],
   seenIds: Set<number>,
-  seenNormalizedTitles: Set<string>
-): Promise<AiResolvedRecommendation[]> {
-  if (rawRecs.length === 0) return [];
-  const subset = rawRecs.slice(0, 5);
+  seenNormalizedTitles: Set<string>,
+  seenFranchiseKeys: Set<string>
+): Promise<{
+  resolved: AiResolvedRecommendation[];
+  rejectedTitles: string[];
+}> {
+  if (rawRecs.length === 0) return { resolved: [], rejectedTitles: [] };
+  const subset = rawRecs.slice(0, 6);
 
-  const varDefs = subset.map((_, idx) => `$q${idx}: String`).join(", ");
-  const aliases = subset
+  const rejectedTitles: string[] = [];
+  const toQuery: AiRawRecommendation[] = [];
+
+  for (const rec of subset) {
+    if (isRawTitleAlreadySeen(rec.title, seenNormalizedTitles, seenFranchiseKeys)) {
+      rejectedTitles.push(rec.title);
+    } else {
+      toQuery.push(rec);
+    }
+  }
+
+  if (toQuery.length === 0) {
+    return { resolved: [], rejectedTitles };
+  }
+
+  const varDefs = toQuery.map((_, idx) => `$q${idx}: String`).join(", ");
+  const aliases = toQuery
     .map(
       (_, idx) => `
-      r${idx}: Page(page: 1, perPage: 3) {
+      r${idx}: Page(page: 1, perPage: 2) {
         media(search: $q${idx}, type: ANIME, isAdult: false, sort: [SEARCH_MATCH, POPULARITY_DESC]) {
           ${CHAT_MEDIA_FIELDS}
         }
@@ -520,7 +664,7 @@ async function resolveTitlesOnAniList(
     .join("\n");
 
   const variables: Record<string, string> = {};
-  subset.forEach((rec, idx) => {
+  toQuery.forEach((rec, idx) => {
     variables[`q${idx}`] = rec.title;
   });
 
@@ -539,30 +683,51 @@ async function resolveTitlesOnAniList(
       cache: "no-store",
     });
 
-    if (!res.ok) return [];
+    if (!res.ok) return { resolved: [], rejectedTitles };
     const json = await res.json().catch(() => ({}));
     const data = json?.data ?? {};
 
     const resolved: AiResolvedRecommendation[] = [];
-    subset.forEach((rec, idx) => {
+    toQuery.forEach((rec, idx) => {
       const candidates = Array.isArray(data[`r${idx}`]?.media) ? data[`r${idx}`].media : [];
-      for (const raw of candidates) {
-        if (!raw?.id) continue;
-        const normalized = normalizeAniListItem(raw);
-        if (!isMediaAlreadySeen(normalized, seenIds, seenNormalizedTitles)) {
-          resolved.push({
-            media: normalized,
-            reason: rec.reason,
-            matchTag: rec.matchTag || normalized.genres[0],
-          });
-          break;
-        }
+      const topRaw = candidates[0];
+      if (!topRaw?.id) return;
+
+      const topNormalized = normalizeAniListItem(topRaw);
+      // CRITICAL: If the primary search match for Gemini's recommended title is ALREADY seen,
+      // dropped, or related (prequel/sequel/parent) to a seen anime, REJECT it immediately —
+      // NEVER substitute candidate #2 (e.g. an OVA/Movie of the same seen show)!
+      if (
+        isRawCandidateSeenOrRelated(
+          topRaw,
+          topNormalized,
+          seenIds,
+          seenNormalizedTitles,
+          seenFranchiseKeys
+        )
+      ) {
+        rejectedTitles.push(rec.title);
+        return;
       }
+
+      resolved.push({
+        media: topNormalized,
+        reason: rec.reason,
+        matchTag: rec.matchTag || topNormalized.genres[0],
+      });
     });
 
-    return filterUnseenResolvedRecommendations(resolved, seenIds, seenNormalizedTitles);
+    return {
+      resolved: filterUnseenResolvedRecommendations(
+        resolved,
+        seenIds,
+        seenNormalizedTitles,
+        seenFranchiseKeys
+      ),
+      rejectedTitles,
+    };
   } catch {
-    return [];
+    return { resolved: [], rejectedTitles };
   }
 }
 
@@ -574,7 +739,8 @@ async function fetchFallbackUnseenRecommendations(
   userPrompt: string,
   topGenres: string[],
   seenIds: Set<number>,
-  seenNormalizedTitles: Set<string>
+  seenNormalizedTitles: Set<string>,
+  seenFranchiseKeys: Set<string>
 ): Promise<{ genresUsed: string[]; items: AiResolvedRecommendation[] }> {
   const genresUsed = inferGenresFromPrompt(userPrompt, topGenres);
   const wantsShort = /\b(court|courte|short|12|13|rapide|binge|weekend)\b/i.test(userPrompt);
@@ -582,13 +748,13 @@ async function fetchFallbackUnseenRecommendations(
   try {
     const query = `
       query ($genres: [String], $maxEp: Int) {
-        Page(page: 1, perPage: 20) {
+        Page(page: 1, perPage: 45) {
           media(
             type: ANIME
             genre_in: $genres
             episodes_lesser: $maxEp
             sort: [SCORE_DESC, POPULARITY_DESC]
-            averageScore_greater: 76
+            averageScore_greater: 75
             isAdult: false
           ) {
             ${CHAT_MEDIA_FIELDS}
@@ -621,7 +787,17 @@ async function fetchFallbackUnseenRecommendations(
       for (const raw of mediaList) {
         if (out.length >= 4) break;
         const media = normalizeAniListItem(raw);
-        if (isMediaAlreadySeen(media, seenIds, seenNormalizedTitles)) continue;
+        if (
+          isRawCandidateSeenOrRelated(
+            raw,
+            media,
+            seenIds,
+            seenNormalizedTitles,
+            seenFranchiseKeys
+          )
+        ) {
+          continue;
+        }
         const shared = media.genres.filter((g) => genresUsed.includes(g));
         const tag = shared[0] || media.genres[0] || "Sélection";
         out.push({
@@ -636,7 +812,7 @@ async function fetchFallbackUnseenRecommendations(
       const seed = getSeedData();
       for (const media of [...seed.topAnime, ...seed.trending]) {
         if (out.length >= 4) break;
-        if (isMediaAlreadySeen(media, seenIds, seenNormalizedTitles)) continue;
+        if (isMediaAlreadySeen(media, seenIds, seenNormalizedTitles, seenFranchiseKeys)) continue;
         if (out.some((x) => x.media.id === media.id)) continue;
         const tag = media.genres[0] || "Incontournable";
         out.push({
@@ -649,12 +825,17 @@ async function fetchFallbackUnseenRecommendations(
 
     return {
       genresUsed,
-      items: filterUnseenResolvedRecommendations(out, seenIds, seenNormalizedTitles),
+      items: filterUnseenResolvedRecommendations(
+        out,
+        seenIds,
+        seenNormalizedTitles,
+        seenFranchiseKeys
+      ),
     };
   } catch {
     const seed = getSeedData();
     const items = seed.topAnime
-      .filter((m) => !isMediaAlreadySeen(m, seenIds, seenNormalizedTitles))
+      .filter((m) => !isMediaAlreadySeen(m, seenIds, seenNormalizedTitles, seenFranchiseKeys))
       .slice(0, 4)
       .map((media) => ({
         media,
@@ -753,7 +934,8 @@ export async function POST(request: NextRequest) {
           lastUserMsg.content,
           tasteSummary.topGenres,
           tasteSummary.seenIds,
-          tasteSummary.seenNormalizedTitles
+          tasteSummary.seenNormalizedTitles,
+          tasteSummary.seenFranchiseKeys
         );
 
         const introParts: string[] = [];
@@ -868,23 +1050,83 @@ export async function POST(request: NextRequest) {
           return;
         }
 
-        const { cleanText, recommendations } = extractAiRecommendationsBlock(fullRawText);
-        const safeText = stripRecommendationsMarkerForDisplay(cleanText || fullRawText);
+        let { cleanText, recommendations } = extractAiRecommendationsBlock(fullRawText);
 
-        // Resolve AniList clickable posters in parallel while streaming prose smoothly to the UI
-        const resolvePromise =
+        // Verify recommended titles against the user's FULL seen/dropped/franchise list BEFORE
+        // streaming a single word — so Gemini can NEVER display already-seen or dropped anime in prose!
+        let { resolved, rejectedTitles } =
           recommendations.length > 0
-            ? resolveTitlesOnAniList(
+            ? await resolveTitlesOnAniList(
                 recommendations,
                 tasteSummary.seenIds,
-                tasteSummary.seenNormalizedTitles
+                tasteSummary.seenNormalizedTitles,
+                tasteSummary.seenFranchiseKeys
               )
-            : Promise.resolve([]);
+            : { resolved: [] as AiResolvedRecommendation[], rejectedTitles: [] as string[] };
 
-        const [, resolved] = await Promise.all([
-          streamTextSmoothly(safeText),
-          resolvePromise,
-        ]);
+        // Self-correction pass: if Gemini suggested ANY already-seen or dropped anime,
+        // automatically ask it to replace them with 100% unseen picks before streaming to the user.
+        if (rejectedTitles.length > 0 && usedModel) {
+          try {
+            const retryModel = genAI.getGenerativeModel({
+              model: usedModel,
+              systemInstruction: systemPrompt,
+              generationConfig: {
+                temperature: 0.72,
+                maxOutputTokens: 2048,
+              },
+            });
+            const correctionContents = [
+              ...contents,
+              { role: "model" as const, parts: [{ text: fullRawText }] },
+              {
+                role: "user" as const,
+                parts: [
+                  {
+                    text: `CORRECTION OBLIGATOIRE : Les titres suivants sont DÉJÀ VUS, EN COURS ou ABANDONNÉS dans ma bibliothèque : ${rejectedTitles.join(", ")}. Réécris ta réponse complète en les remplaçant par des animés 100 % INÉDITS absents de ma liste d'exclusion (aucune saison/suite/OAV d'un titre déjà listé). Ne mentionne pas les titres rejetés et termine par le bloc ${AI_RECS_START}[...]${AI_RECS_END} mis à jour.`,
+                  },
+                ],
+              },
+            ];
+            const retryRes = await retryModel.generateContent({ contents: correctionContents });
+            const retryRaw = retryRes.response.text();
+            if (retryRaw && retryRaw.trim().length > 0) {
+              const parsedRetry = extractAiRecommendationsBlock(retryRaw);
+              const retryResolution =
+                parsedRetry.recommendations.length > 0
+                  ? await resolveTitlesOnAniList(
+                      parsedRetry.recommendations,
+                      tasteSummary.seenIds,
+                      tasteSummary.seenNormalizedTitles,
+                      tasteSummary.seenFranchiseKeys
+                    )
+                  : { resolved: [] as AiResolvedRecommendation[], rejectedTitles: [] as string[] };
+
+              if (
+                retryResolution.resolved.length >= resolved.length &&
+                retryResolution.rejectedTitles.length < rejectedTitles.length
+              ) {
+                fullRawText = retryRaw;
+                cleanText = parsedRetry.cleanText;
+                recommendations = parsedRetry.recommendations;
+                resolved = retryResolution.resolved;
+                rejectedTitles = retryResolution.rejectedTitles;
+              }
+            }
+          } catch {
+            // Keep validated subset if self-correction times out
+          }
+        }
+
+        // If every single Gemini recommendation was still seen/dropped, fall back cleanly to verified unseen AniList picks
+        if (recommendations.length > 0 && resolved.length === 0) {
+          await runFallbackReply();
+          controller.close();
+          return;
+        }
+
+        const safeText = stripRecommendationsMarkerForDisplay(cleanText || fullRawText);
+        await streamTextSmoothly(safeText);
 
         if (resolved.length > 0) {
           send("recommendations", { items: resolved });

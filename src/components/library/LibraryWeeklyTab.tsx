@@ -24,6 +24,7 @@ import {
   buildWeeklyLibraryRows,
   getMondayFirstDayIndex,
   groupWeeklyLibraryByDay,
+  isWeeklyTrackedEntry,
 } from "@/lib/weekly-library";
 import { cn } from "@/lib/utils";
 import type { WatchingAiringItem } from "@/app/api/anilist/watching-airing/route";
@@ -74,7 +75,7 @@ export function LibraryWeeklyTab({
   loading,
   onSwitchToAnimeTab,
 }: LibraryWeeklyTabProps) {
-  const { library, incrementProgress, openQuickEdit, setCommandOpen } = useShiori();
+  const { library, hydrated, incrementProgress, openQuickEdit, setCommandOpen } = useShiori();
   const { t, tr, locale } = useTranslation();
 
   const [statusFilter, setStatusFilter] = useState<WeeklyStatusFilter>("all");
@@ -147,6 +148,11 @@ export function LibraryWeeklyTab({
   const dayBuckets = useMemo(
     () => groupWeeklyLibraryByDay(filteredRows, todayIndex),
     [filteredRows, todayIndex]
+  );
+
+  const hasAnyWatchingAnime = useMemo(
+    () => library.some((e) => isWeeklyTrackedEntry(e)),
+    [library]
   );
 
   const unitShort = t("common.epShort");
@@ -339,7 +345,7 @@ export function LibraryWeeklyTab({
       )}
 
       {/* Loading Skeleton */}
-      {loading && counts.all === 0 ? (
+      {(!hydrated || (loading && counts.all === 0 && hasAnyWatchingAnime)) ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {[0, 1, 2, 3].map((i) => (
             <div
@@ -366,7 +372,7 @@ export function LibraryWeeklyTab({
           </h3>
           <p className="text-sm text-[#8E93A6] max-w-md mx-auto leading-relaxed">
             {tr(
-              "Ajoutez un animé en cours de diffusion à votre bibliothèque (En cours ou À voir) pour le suivre ici jour par jour."
+              "Ajoutez un animé en cours de diffusion dans « En cours » pour le suivre ici jour par jour."
             )}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">

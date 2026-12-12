@@ -866,6 +866,75 @@ test("ai-recommend: builds taste summary, strips streaming JSON cleanly, and exc
     "Horror",
     "Psychological",
   ]);
+
+  // Large library (450+ entries), DROPPED exclusion & sequel/season franchise blocking
+  const largeLib: Array<{
+    mediaId: number;
+    type: "ANIME";
+    title: string;
+    status: "COMPLETED" | "DROPPED";
+    score: number;
+    isFavorite: boolean;
+    genres: string[];
+  }> = Array.from({ length: 420 }, (_, i) => ({
+    mediaId: 5000 + i,
+    type: "ANIME",
+    title: `Watched Series ${i + 1} Chronicle`,
+    status: "COMPLETED",
+    score: 8,
+    isFavorite: false,
+    genres: ["Action"],
+  }));
+  largeLib.push(
+    {
+      mediaId: 113415,
+      type: "ANIME",
+      title: "Jujutsu Kaisen",
+      status: "DROPPED",
+      score: 9, // even if stale high score exists, DROPPED must never enter topRated or recommendations
+      isFavorite: false,
+      genres: ["Action"],
+    },
+    {
+      mediaId: 16498,
+      type: "ANIME",
+      title: "Attack on Titan",
+      status: "COMPLETED",
+      score: 9.5,
+      isFavorite: true,
+      genres: ["Action"],
+    }
+  );
+  const largeSummary = buildUserTasteSummary(largeLib);
+  assert.equal(largeSummary.seenIds.size, 422, "must not truncate libraries > 300 entries");
+  assert.equal(largeSummary.seenTitles.length, 422, "must expose all 422 distinct seen titles to Gemini prompt");
+  assert.equal(largeSummary.dropped.length, 1);
+  assert.equal(largeSummary.dropped[0].mediaId, 113415);
+  assert.ok(
+    !largeSummary.topRated.some((t) => t.mediaId === 113415),
+    "DROPPED anime must never enter topRated"
+  );
+  const largePrompt = buildShioriSystemPrompt(largeSummary, "Rita");
+  assert.ok(largePrompt.includes("ANIMÉS ABANDONNÉS"));
+  assert.ok(largePrompt.includes("Jujutsu Kaisen"));
+  assert.ok(largePrompt.includes("Watched Series 420 Chronicle"));
+
+  const unseenOnly = filterUnseenResolvedRecommendations(
+    [
+      { media: makeMedia(145064, "Jujutsu Kaisen 2nd Season"), reason: "Sequel of DROPPED show" },
+      { media: makeMedia(110277, "Attack on Titan: The Final Season Part 2"), reason: "Sequel of COMPLETED show" },
+      { media: makeMedia(123456, "Watched Series 420 Chronicle"), reason: "Tail entry > 300" },
+      { media: makeMedia(20832, "Barakamon"), reason: "Truly unseen" },
+    ],
+    largeSummary.seenIds,
+    largeSummary.seenNormalizedTitles,
+    largeSummary.seenFranchiseKeys
+  );
+  assert.deepEqual(
+    unseenOnly.map((x) => x.media.id),
+    [20832],
+    "sequels of seen/dropped franchises and entries beyond #300 must all be excluded"
+  );
 });
 
 test("searchAliases & fuzzy-search: resolves FR titles/abbreviations and ranks typo/synonym matches first", () => {
@@ -1983,6 +2052,26 @@ test("episode-ratings: normalizes IMDb IDs, builds safe IMDb URLs, sanitizes inp
     { imdbEpisodeId: "tt44633293", season: 1, episode: 1 },
     { imdbEpisodeId: "tt52455529", season: 1, episode: 2 },
   ]);
+
+  // Verify multi-source thumbnail normalization, blocked hotlink filtering & season extraction
+  const { collectEpisodeThumbnails, extractSeasonNumberFromTitle } = await import(
+    "../src/lib/episode-ratings.ts"
+  );
+  const thumbs = collectEpisodeThumbnails([
+    "http://static.tvmaze.com/uploads/images/medium_landscape/1/1.jpg",
+    "https://img1.ak.crunchyroll.com/i/spire1-tmb/blocked403.jpg",
+    "https://static.tvmaze.com/uploads/images/medium_landscape/1/1.jpg",
+    "https://episodes.metahub.space/tt1234567/1/1/w780.jpg",
+    null,
+    "javascript:alert(1)",
+  ]);
+  assert.equal(thumbs.thumbnail, "https://static.tvmaze.com/uploads/images/medium_landscape/1/1.jpg");
+  assert.deepEqual(thumbs.thumbnailFallbacks, [
+    "https://episodes.metahub.space/tt1234567/1/1/w780.jpg",
+  ]);
+  assert.equal(extractSeasonNumberFromTitle("Ranma 1/2 (2024) 3rd Season"), 3);
+  assert.equal(extractSeasonNumberFromTitle("Jujutsu Kaisen Season 2"), 2);
+  assert.equal(extractSeasonNumberFromTitle("Fool Night"), null);
 });
 
 test("library-utils: preserves fresh local +1 progress against stale cloud hydration & deduplicates entries", async () => {
@@ -2047,6 +2136,8 @@ test("weekly-library: separates Anime, Weekly watched/unwatched by day, and Mang
   const {
     buildWeeklyLibraryRows,
     groupWeeklyLibraryByDay,
+    isSeasonalWatchlistEntry,
+    isWeeklyTrackedEntry,
     resolveLibrarySectionTab,
   } = await import("../src/lib/weekly-library.ts");
 
@@ -2054,6 +2145,19 @@ test("weekly-library: separates Anime, Weekly watched/unwatched by day, and Mang
   assert.equal(resolveLibrarySectionTab("weekly", "ALL"), "weekly");
   assert.equal(resolveLibrarySectionTab(null, "MANGA"), "manga");
   assert.equal(resolveLibrarySectionTab("manga", "ANIME"), "manga");
+
+  // Strict weekly tracking predicate: ONLY WATCHING ANIME (never DROPPED, PLAN_TO_WATCH, ON_HOLD, COMPLETED, MANGA)
+  assert.equal(isWeeklyTrackedEntry({ type: "ANIME", status: "WATCHING" }), true);
+  assert.equal(isWeeklyTrackedEntry({ type: "ANIME", status: "DROPPED" }), false);
+  assert.equal(isWeeklyTrackedEntry({ type: "ANIME", status: "PLAN_TO_WATCH" }), false);
+  assert.equal(isWeeklyTrackedEntry({ type: "ANIME", status: "ON_HOLD" }), false);
+  assert.equal(isWeeklyTrackedEntry({ type: "ANIME", status: "COMPLETED" }), false);
+  assert.equal(isWeeklyTrackedEntry({ type: "MANGA", status: "WATCHING" }), false);
+
+  // Seasonal upcoming preview watchlist includes WATCHING & PLAN_TO_WATCH, never DROPPED
+  assert.equal(isSeasonalWatchlistEntry({ status: "WATCHING" }), true);
+  assert.equal(isSeasonalWatchlistEntry({ status: "PLAN_TO_WATCH" }), true);
+  assert.equal(isSeasonalWatchlistEntry({ status: "DROPPED" }), false);
 
   // URL round-trip preserves dedicated weekly & manga library tabs
   const weeklyParams = libraryStateToSearchParams({
@@ -2105,47 +2209,61 @@ test("weekly-library: separates Anime, Weekly watched/unwatched by day, and Mang
       progress: 24,
       totalUnits: 24,
     }),
+    makeEntry({
+      mediaId: 105,
+      type: "ANIME",
+      title: "Dropped Ongoing Show",
+      status: "DROPPED",
+      progress: 2,
+      totalUnits: 12,
+    }),
+    makeEntry({
+      mediaId: 106,
+      type: "ANIME",
+      title: "Plan To Watch Ongoing Show",
+      status: "PLAN_TO_WATCH",
+      progress: 0,
+      totalUnits: 12,
+    }),
+    makeEntry({
+      mediaId: 107,
+      type: "ANIME",
+      title: "On Hold Ongoing Show",
+      status: "ON_HOLD",
+      progress: 4,
+      totalUnits: 12,
+    }),
   ];
 
+  const makeAiring = (mediaId: number, title: string, airedAt: number) => ({
+    mediaId,
+    title: { romaji: title, english: null, native: null },
+    coverImage: { extraLarge: "", large: "", color: null },
+    bannerImage: null,
+    episodes: 12,
+    averageScore: 80,
+    format: "TV",
+    studio: null,
+    genres: [],
+    latestAiredEpisode: 9,
+    latestAiredAt: airedAt,
+    nextAiringEpisode: { episode: 10, airingAt: airedAt + 7 * 86400, timeUntilAiring: 5 * 86400 },
+  });
+
   const airingMap = new Map([
-    [
-      101,
-      {
-        mediaId: 101,
-        title: { romaji: "Saturday Unwatched", english: null, native: null },
-        coverImage: { extraLarge: "", large: "", color: null },
-        bannerImage: null,
-        episodes: 12,
-        averageScore: 84,
-        format: "TV",
-        studio: null,
-        genres: [],
-        latestAiredEpisode: 9,
-        latestAiredAt: satSec,
-        nextAiringEpisode: { episode: 10, airingAt: satSec + 7 * 86400, timeUntilAiring: 7 * 86400 },
-      },
-    ],
-    [
-      102,
-      {
-        mediaId: 102,
-        title: { romaji: "Thursday Caught Up", english: null, native: null },
-        coverImage: { extraLarge: "", large: "", color: null },
-        bannerImage: null,
-        episodes: 12,
-        averageScore: 80,
-        format: "TV",
-        studio: null,
-        genres: [],
-        latestAiredEpisode: 9,
-        latestAiredAt: thuSec,
-        nextAiringEpisode: { episode: 10, airingAt: thuSec + 7 * 86400, timeUntilAiring: 5 * 86400 },
-      },
-    ],
+    [101, makeAiring(101, "Saturday Unwatched", satSec)],
+    [102, makeAiring(102, "Thursday Caught Up", thuSec)],
+    [105, makeAiring(105, "Dropped Ongoing Show", satSec)],
+    [106, makeAiring(106, "Plan To Watch Ongoing Show", satSec)],
+    [107, makeAiring(107, "On Hold Ongoing Show", satSec)],
   ]);
 
   const rows = buildWeeklyLibraryRows(lib, airingMap, nowMs);
-  assert.equal(rows.length, 2, "Manga and COMPLETED anime must never leak into Weekly Anime tab");
+  assert.equal(
+    rows.length,
+    2,
+    "DROPPED, PLAN_TO_WATCH, ON_HOLD, COMPLETED, and MANGA must never appear in Weekly Anime views"
+  );
   assert.equal(rows[0].entry.mediaId, 101, "Unwatched weekly anime must be prioritized first");
   assert.equal(rows[0].isUnwatched, true);
   assert.equal(rows[0].metrics.behindCount, 2);

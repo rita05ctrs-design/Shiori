@@ -25,6 +25,18 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "i.ytimg.com",
       },
+      {
+        protocol: "https",
+        hostname: "artworks.thetvdb.com",
+      },
+      {
+        protocol: "https",
+        hostname: "static.tvmaze.com",
+      },
+      {
+        protocol: "https",
+        hostname: "episodes.metahub.space",
+      },
     ],
   },
   async headers() {

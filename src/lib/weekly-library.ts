@@ -38,6 +38,29 @@ export interface WeeklyDayBucket {
 }
 
 /**
+ * Strict filter for all weekly episode schedules, checklists & "Ma liste" weekly views:
+ * ONLY anime currently marked WATCHING ("En cours").
+ * Never includes DROPPED, PLAN_TO_WATCH, ON_HOLD, COMPLETED, or MANGA.
+ */
+export function isWeeklyTrackedEntry(
+  entry: Pick<LibraryEntry, "type" | "status"> | null | undefined
+): boolean {
+  return Boolean(entry && entry.type === "ANIME" && entry.status === "WATCHING");
+}
+
+/**
+ * Filter for upcoming-season discovery lists ("Ma liste" in Seasonal Browser):
+ * includes WATCHING and PLAN_TO_WATCH, strictly excluding DROPPED/ON_HOLD/COMPLETED.
+ */
+export function isSeasonalWatchlistEntry(
+  entry: Pick<LibraryEntry, "status"> | null | undefined
+): boolean {
+  return Boolean(
+    entry && (entry.status === "WATCHING" || entry.status === "PLAN_TO_WATCH")
+  );
+}
+
+/**
  * Resolves the active top-level Library space tab without ever mixing Anime and Manga/Manhwa.
  */
 export function resolveLibrarySectionTab(
@@ -111,7 +134,7 @@ function computeMetrics(
 
 /**
  * Builds the dedicated weekly airing anime rows strictly from the user's library
- * (WATCHING + PLAN_TO_WATCH anime that are currently RELEASING).
+ * (ONLY WATCHING anime that are currently RELEASING — never DROPPED, PLAN_TO_WATCH, or ON_HOLD).
  */
 export function buildWeeklyLibraryRows(
   library: readonly LibraryEntry[],
@@ -122,8 +145,7 @@ export function buildWeeklyLibraryRows(
   const rows: WeeklyLibraryRow[] = [];
 
   for (const entry of library) {
-    if (entry.type !== "ANIME") continue;
-    if (entry.status !== "WATCHING" && entry.status !== "PLAN_TO_WATCH") continue;
+    if (!isWeeklyTrackedEntry(entry)) continue;
 
     const airing = airingMap.get(entry.mediaId);
     if (!airing) continue;

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { normalizeContentLanguage } from "@/lib/i18n";
 import {
   buildImdbUrls,
+  collectEpisodeThumbnails,
+  extractSeasonNumberFromTitle,
   normalizeImdbId,
   type AnimeEpisodeGuidePayload,
   type EpisodeGuideItem,
@@ -99,10 +101,25 @@ interface AniZipResponse {
   mappings?: {
     imdb_id?: string | null;
     mal_id?: number | null;
+    kitsu_id?: number | null;
     themoviedb_id?: string | number | null;
     thetvdb_id?: number | null;
   };
   episodes?: Record<string, AniZipEpisode>;
+}
+
+interface KitsuEpisodesResponse {
+  data?: Array<{
+    attributes?: {
+      number?: number | null;
+      relativeNumber?: number | null;
+      thumbnail?: {
+        original?: string | null;
+        large?: string | null;
+        medium?: string | null;
+      } | null;
+    };
+  }>;
 }
 
 interface CinemetaResponse {
@@ -262,7 +279,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "mediaId invalide." }, { status: 400 });
   }
 
-  const cacheKey = `epguide:v2:${mediaId}:${lang}`;
+  const cacheKey = `epguide:v3:${mediaId}:${lang}`;
   const cached = guideCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return NextResponse.json(cached.data, {
@@ -297,45 +314,88 @@ export async function GET(request: NextRequest) {
     rawAniZipEps.sort((a, b) => a.epNum - b.epNum);
   }
 
+  const titleSeason = extractSeasonNumberFromTitle(title, romaji);
   const detectedSeason =
     rawAniZipEps.find((x) => typeof x.raw.seasonNumber === "number" && x.raw.seasonNumber > 0)
       ?.raw.seasonNumber ??
+    titleSeason ??
     seasonHint ??
     1;
 
-  // 2) Parallel official IMDb ratings (datasets.imdbws.com) + metadata enrichment (Cinemeta / TVMaze / optional OMDb)
-  // NOTE: Cinemeta & TVMaze are used strictly for titles, thumbnails, air dates, runtime & synopses.
+  // 2) Parallel official IMDb ratings (datasets.imdbws.com) + metadata enrichment (TVMaze / Cinemeta / Kitsu / optional OMDb)
+  // NOTE: TVMaze, Cinemeta & Kitsu are used strictly for titles, thumbnails, air dates, runtime & synopses.
   // Per-episode ratings come EXCLUSIVELY from official IMDb data (never TVMaze or AniDB substitutions).
   const isMovie = format === "MOVIE";
   const omdbKey = process.env.OMDB_API_KEY?.trim() || "";
+  const kitsuId =
+    typeof aniZip?.mappings?.kitsu_id === "number" && aniZip.mappings.kitsu_id > 0
+      ? aniZip.mappings.kitsu_id
+      : null;
+  const needsKitsuThumbnails =
+    !isMovie &&
+    kitsuId !== null &&
+    (rawAniZipEps.length === 0 || rawAniZipEps.some((x) => !x.raw.image));
 
-  const [officialImdb, cinemeta, tvmazeShow, omdbTitle, omdbSeason] = imdbId
-    ? await Promise.all([
-        getOfficialImdbRatings(imdbId, { isMovie }),
-        fetchJsonSafe<CinemetaResponse>(
-          `https://v3-cinemeta.strem.io/meta/${isMovie ? "movie" : "series"}/${imdbId}.json`,
-          4500
-        ),
-        !isMovie
-          ? fetchJsonSafe<TvMazeShow>(
-              `https://api.tvmaze.com/lookup/shows?imdb=${imdbId}`,
-              4500
-            )
-          : Promise.resolve(null),
-        omdbKey
-          ? fetchJsonSafe<OmdbTitleResponse>(
-              `https://www.omdbapi.com/?i=${imdbId}&apikey=${encodeURIComponent(omdbKey)}`,
-              4000
-            )
-          : Promise.resolve(null),
-        omdbKey && !isMovie && detectedSeason > 0
-          ? fetchJsonSafe<OmdbSeasonResponse>(
-              `https://www.omdbapi.com/?i=${imdbId}&Season=${detectedSeason}&apikey=${encodeURIComponent(omdbKey)}`,
-              4500
-            )
-          : Promise.resolve(null),
-      ])
-    : [null, null, null, null, null];
+  const cleanSearchTitle = (title || romaji)
+    .replace(/\s*[:\-–—]\s*(?:season|part|cour|final).*$/i, "")
+    .replace(/\s+(?:season\s*\d+|\d+(?:st|nd|rd|th)\s+season|ii|iii|iv)$/i, "")
+    .trim();
+
+  const [officialImdb, cinemeta, tvmazeByImdb, kitsuEpsRes, omdbTitle, omdbSeason] =
+    await Promise.all([
+      imdbId ? getOfficialImdbRatings(imdbId, { isMovie }) : Promise.resolve(null),
+      imdbId
+        ? fetchJsonSafe<CinemetaResponse>(
+            `https://v3-cinemeta.strem.io/meta/${isMovie ? "movie" : "series"}/${imdbId}.json`,
+            4500
+          )
+        : Promise.resolve(null),
+      imdbId && !isMovie
+        ? fetchJsonSafe<TvMazeShow>(
+            `https://api.tvmaze.com/lookup/shows?imdb=${imdbId}`,
+            4500
+          )
+        : Promise.resolve(null),
+      needsKitsuThumbnails && kitsuId
+        ? fetchJsonSafe<KitsuEpisodesResponse>(
+            `https://kitsu.io/api/edge/anime/${kitsuId}/episodes?page[limit]=20&page[offset]=0`,
+            4000
+          )
+        : Promise.resolve(null),
+      imdbId && omdbKey
+        ? fetchJsonSafe<OmdbTitleResponse>(
+            `https://www.omdbapi.com/?i=${imdbId}&apikey=${encodeURIComponent(omdbKey)}`,
+            4000
+          )
+        : Promise.resolve(null),
+      imdbId && omdbKey && !isMovie && detectedSeason > 0
+        ? fetchJsonSafe<OmdbSeasonResponse>(
+            `https://www.omdbapi.com/?i=${imdbId}&Season=${detectedSeason}&apikey=${encodeURIComponent(omdbKey)}`,
+            4500
+          )
+        : Promise.resolve(null),
+    ]);
+
+  // Fallback TVMaze search by show title when IMDb lookup didn't match on TVMaze
+  const tvmazeShow =
+    tvmazeByImdb ??
+    (!isMovie && cleanSearchTitle.length >= 2
+      ? await fetchJsonSafe<TvMazeShow>(
+          `https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(cleanSearchTitle)}`,
+          3500
+        )
+      : null);
+
+  // Index Kitsu episode thumbnails by episode number (200 OK on media.kitsu.app)
+  const kitsuThumbByEp = new Map<number, string>();
+  for (const item of kitsuEpsRes?.data ?? []) {
+    const attrs = item.attributes;
+    const epN = attrs?.relativeNumber ?? attrs?.number;
+    const img = attrs?.thumbnail?.original || attrs?.thumbnail?.large || attrs?.thumbnail?.medium;
+    if (typeof epN === "number" && epN > 0 && img) {
+      kitsuThumbByEp.set(epN, img);
+    }
+  }
 
   // Fetch TVMaze episode metadata (runtime/fallback thumbnails/overviews only — never ratings)
   const tvmazeEpisodes =
@@ -446,12 +506,14 @@ export async function GET(request: NextRequest) {
         cleanHtml(cmMatch?.overview ?? cmMatch?.description) ??
         cleanHtml(tvMatch?.summary);
 
-      const thumbnail =
-        raw.image ||
-        cmMatch?.thumbnail ||
-        tvMatch?.image?.original ||
-        tvMatch?.image?.medium ||
-        null;
+      const { thumbnail, thumbnailFallbacks } = collectEpisodeThumbnails([
+        raw.image,
+        tvMatch?.image?.medium,
+        tvMatch?.image?.original,
+        kitsuThumbByEp.get(epNum),
+        kitsuThumbByEp.get(sEpNum),
+        cmMatch?.thumbnail,
+      ]);
 
       const runtime =
         typeof raw.runtime === "number" && raw.runtime > 0
@@ -493,6 +555,7 @@ export async function GET(request: NextRequest) {
         airDate,
         runtime,
         thumbnail,
+        ...(thumbnailFallbacks.length > 0 ? { thumbnailFallbacks } : {}),
         externalRating,
         externalRatingSource,
         externalVotes,
@@ -530,19 +593,30 @@ export async function GET(request: NextRequest) {
       const episodeImdbId = imdbMatch?.imdbEpisodeId ?? omdbMatch?.imdbId ?? null;
       const urls = buildImdbUrls(imdbId, detectedSeason, episodeImdbId);
 
+      const airDate = tvMatch?.airdate ?? (v.firstAired ?? v.released ?? null)?.slice(0, 10) ?? null;
+      const tvByDate = !tvMatch && airDate ? tvByAirdate.get(airDate) : undefined;
+      const resolvedTv = tvMatch ?? tvByDate;
+      const { thumbnail, thumbnailFallbacks } = collectEpisodeThumbnails([
+        resolvedTv?.image?.medium,
+        resolvedTv?.image?.original,
+        kitsuThumbByEp.get(epNum),
+        v.thumbnail,
+      ]);
+
       episodes.push({
         number: epNum,
         seasonNumber: detectedSeason,
         seasonEpisodeNumber: epNum,
         absoluteNumber: epNum,
-        title: cleanTitle(v.name) ?? cleanTitle(tvMatch?.name) ?? `Épisode ${epNum}`,
-        titleEn: cleanTitle(v.name) ?? cleanTitle(tvMatch?.name),
+        title: cleanTitle(v.name) ?? cleanTitle(resolvedTv?.name) ?? `Épisode ${epNum}`,
+        titleEn: cleanTitle(v.name) ?? cleanTitle(resolvedTv?.name),
         titleFr: null,
         titleJa: null,
-        overview: cleanHtml(v.overview ?? v.description) ?? cleanHtml(tvMatch?.summary),
-        airDate: tvMatch?.airdate ?? (v.firstAired ?? v.released ?? null)?.slice(0, 10) ?? null,
-        runtime: tvMatch?.runtime ?? null,
-        thumbnail: v.thumbnail ?? tvMatch?.image?.original ?? null,
+        overview: cleanHtml(v.overview ?? v.description) ?? cleanHtml(resolvedTv?.summary),
+        airDate,
+        runtime: resolvedTv?.runtime ?? null,
+        thumbnail,
+        ...(thumbnailFallbacks.length > 0 ? { thumbnailFallbacks } : {}),
         externalRating,
         externalRatingSource,
         externalVotes,
@@ -564,20 +638,28 @@ export async function GET(request: NextRequest) {
       if (externalRatingSource) usedSources.add(externalRatingSource);
 
       const urls = buildImdbUrls(imdbId, ie.season, ie.imdbEpisodeId);
+      const cmMatch = cmBySeasonEp.get(`${ie.season}:${ie.episode}`);
+      const { thumbnail, thumbnailFallbacks } = collectEpisodeThumbnails([
+        tvMatch?.image?.medium,
+        tvMatch?.image?.original,
+        kitsuThumbByEp.get(ie.episode),
+        cmMatch?.thumbnail,
+      ]);
 
       episodes.push({
         number: ie.episode,
         seasonNumber: ie.season,
         seasonEpisodeNumber: ie.episode,
         absoluteNumber: ie.episode,
-        title: cleanTitle(tvMatch?.name) ?? `Épisode ${ie.episode}`,
-        titleEn: cleanTitle(tvMatch?.name),
+        title: cleanTitle(tvMatch?.name) ?? cleanTitle(cmMatch?.name) ?? `Épisode ${ie.episode}`,
+        titleEn: cleanTitle(tvMatch?.name) ?? cleanTitle(cmMatch?.name),
         titleFr: null,
         titleJa: null,
-        overview: cleanHtml(tvMatch?.summary),
-        airDate: tvMatch?.airdate ?? null,
+        overview: cleanHtml(tvMatch?.summary) ?? cleanHtml(cmMatch?.overview ?? cmMatch?.description),
+        airDate: tvMatch?.airdate ?? (cmMatch?.firstAired ?? cmMatch?.released ?? null)?.slice(0, 10) ?? null,
         runtime: tvMatch?.runtime ?? null,
-        thumbnail: tvMatch?.image?.original ?? tvMatch?.image?.medium ?? null,
+        thumbnail,
+        ...(thumbnailFallbacks.length > 0 ? { thumbnailFallbacks } : {}),
         externalRating,
         externalRatingSource,
         externalVotes: ie.votes,

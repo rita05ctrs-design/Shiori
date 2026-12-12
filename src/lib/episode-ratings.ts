@@ -17,6 +17,8 @@ export interface EpisodeGuideItem {
   airDate: string | null;
   runtime: number | null;
   thumbnail: string | null;
+  /** Ordered backup episode still URLs (TVMaze / Kitsu / Metahub) used automatically on image load failure */
+  thumbnailFallbacks?: string[];
   /** External rating on a 0-10 scale */
   externalRating: number | null;
   externalRatingSource: ExternalEpisodeRatingSource | null;
@@ -255,4 +257,75 @@ export function computeEpisodeCommunityMap(
   }
 
   return out;
+}
+
+const BLOCKED_HOTLINK_HOSTS = new Set(["img1.ak.crunchyroll.com"]);
+
+/**
+ * Normalizes an episode still URL so mobile Safari / HTTPS never fails on mixed content
+ * and known 403 hotlink-protected CDNs are skipped in favor of reliable still hosts.
+ */
+export function normalizeEpisodeThumbnailUrl(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const upgraded = trimmed.startsWith("http://") ? `https://${trimmed.slice(7)}` : trimmed;
+  if (!upgraded.startsWith("https://")) return null;
+  try {
+    const parsed = new URL(upgraded);
+    if (BLOCKED_HOTLINK_HOSTS.has(parsed.hostname.toLowerCase())) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Builds a deduplicated primary thumbnail + ordered fallback still list for an episode.
+ */
+export function collectEpisodeThumbnails(candidates: ReadonlyArray<unknown>): {
+  thumbnail: string | null;
+  thumbnailFallbacks: string[];
+} {
+  const seen = new Set<string>();
+  const valid: string[] = [];
+  for (const raw of candidates) {
+    const clean = normalizeEpisodeThumbnailUrl(raw);
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    valid.push(clean);
+  }
+  return {
+    thumbnail: valid[0] ?? null,
+    thumbnailFallbacks: valid.slice(1),
+  };
+}
+
+/**
+ * Extracts explicit season number from anime titles (e.g. "Ranma 1/2 (2024) 3rd Season",
+ * "Jujutsu Kaisen Season 2") when mapping APIs omit or default seasonNumber to 1.
+ */
+export function extractSeasonNumberFromTitle(
+  title: string | null | undefined,
+  romaji?: string | null | undefined
+): number | null {
+  const haystacks = [title, romaji].filter((s): s is string => typeof s === "string" && s.trim().length > 0);
+  for (const text of haystacks) {
+    const m1 = text.match(/\bseason\s*(\d{1,2})\b/i);
+    if (m1) {
+      const n = Number(m1[1]);
+      if (Number.isInteger(n) && n >= 1 && n <= 30) return n;
+    }
+    const m2 = text.match(/\b(\d{1,2})(?:st|nd|rd|th)\s+season\b/i);
+    if (m2) {
+      const n = Number(m2[1]);
+      if (Number.isInteger(n) && n >= 1 && n <= 30) return n;
+    }
+    const m3 = text.match(/\bsaison\s*(\d{1,2})\b/i);
+    if (m3) {
+      const n = Number(m3[1]);
+      if (Number.isInteger(n) && n >= 1 && n <= 30) return n;
+    }
+  }
+  return null;
 }

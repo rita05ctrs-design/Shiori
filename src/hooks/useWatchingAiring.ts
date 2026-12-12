@@ -156,7 +156,11 @@ export function useWatchingAiring(
       ? cached.items
       : new Map();
   });
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => {
+    if (!idsKey) return false;
+    const cached = airingCache.get(idsKey);
+    return !(cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS);
+  });
 
   useEffect(() => {
     if (!idsKey || watchingAnimeIds.length === 0) {

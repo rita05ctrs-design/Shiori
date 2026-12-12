@@ -2469,6 +2469,14 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Nenhum anime em exibição esta semana",
     ja: "今週放送中のアニメがありません",
   },
+  "Ajoutez un animé en cours de diffusion dans « En cours » pour le suivre ici jour par jour.": {
+    en: "Add a currently airing anime to \"Watching\" to track it here day by day.",
+    es: "Añade un anime en emisión a «Viendo» para seguirlo aquí día a día.",
+    de: "Füge einen laufenden Anime zu „Schaue ich“ hinzu, um ihn hier Tag für Tag zu verfolgen.",
+    it: "Aggiungi un anime in corso a «In corso» per seguirlo qui giorno per giorno.",
+    pt: "Adicione um anime em exibição em «Assistindo» para acompanhá-lo aqui dia a dia.",
+    ja: "放送中のアニメを「視聴中」に追加すると、曜日別にここで管理できます。",
+  },
   "Ajoutez un animé en cours de diffusion à votre bibliothèque (En cours ou À voir) pour le suivre ici jour par jour.": {
     en: "Add an airing anime to your library (Watching or Plan to watch) to track it here day by day.",
     es: "Añade un anime en emisión a tu biblioteca (Viendo o Por ver) para seguirlo aquí día a día.",

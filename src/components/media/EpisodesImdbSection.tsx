@@ -93,6 +93,90 @@ function formatAirDate(iso: string | null, locale: string): string | null {
   return d.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
 }
 
+interface EpisodeThumbnailProps {
+  primary: string | null;
+  fallbacks?: string[];
+  mediaBackdrop: string | null;
+  alt: string;
+  className?: string;
+  priority?: boolean;
+  iconSize?: "sm" | "lg";
+}
+
+/**
+ * Resilient episode still renderer:
+ * - Sends `referrerPolicy="no-referrer"` so external CDNs never reject hotlink referrers on mobile/Vercel.
+ * - Automatically cascades through backup episode still hosts (TVMaze, Kitsu, Metahub) on 403/404.
+ * - Falls back gracefully to the anime's HD banner/cover art if no still exists yet (never a broken icon).
+ */
+function EpisodeThumbnail({
+  primary,
+  fallbacks,
+  mediaBackdrop,
+  alt,
+  className,
+  priority = false,
+  iconSize = "sm",
+}: EpisodeThumbnailProps) {
+  const candidates = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{ src: string; isBackdrop: boolean }> = [];
+    for (const raw of [primary, ...(fallbacks ?? [])]) {
+      const clean = typeof raw === "string" ? raw.trim() : "";
+      if (!clean || seen.has(clean)) continue;
+      seen.add(clean);
+      list.push({ src: clean, isBackdrop: false });
+    }
+    const backdrop = typeof mediaBackdrop === "string" ? mediaBackdrop.trim() : "";
+    if (backdrop && !seen.has(backdrop)) {
+      list.push({ src: backdrop, isBackdrop: true });
+    }
+    return list;
+  }, [primary, fallbacks, mediaBackdrop]);
+
+  const candidatesKey = useMemo(
+    () => candidates.map((c) => c.src).join("|"),
+    [candidates]
+  );
+
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    setIdx(0);
+  }, [candidatesKey]);
+
+  const active = candidates[idx] ?? null;
+
+  if (!active) {
+    return (
+      <div className="w-full h-full flex items-center justify-center text-[#5A5F72]">
+        <Film className={iconSize === "lg" ? "w-10 h-10" : "w-5 h-5"} />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={active.src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
+      onError={() => setIdx((prev) => prev + 1)}
+      onLoad={(e) => {
+        if (e.currentTarget.naturalWidth === 0) {
+          setIdx((prev) => prev + 1);
+        }
+      }}
+      className={cn(
+        "block w-full h-full object-cover",
+        active.isBackdrop && "opacity-75 brightness-90",
+        className
+      )}
+    />
+  );
+}
+
 export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
   const { isAuthenticated, getEntry, toast } = useShiori();
   const { tr, lang, locale } = useTranslation();
@@ -425,6 +509,8 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
 
   const userRatedCount = Object.keys(myRatings).length;
   const visibleCards = expandedList ? filteredEpisodes : filteredEpisodes.slice(0, 6);
+  const mediaBackdrop =
+    media.bannerImage || media.coverImage.extraLarge || media.coverImage.large || null;
 
   return (
     <section
@@ -735,19 +821,13 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
                 >
                   {/* Thumbnail */}
                   <div className="relative w-24 sm:w-32 aspect-video rounded-lg overflow-hidden bg-white/[0.05] border border-white/[0.1] shrink-0">
-                    {ep.thumbnail ? (
-                      <img
-                        src={ep.thumbnail}
-                        alt={ep.title}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[#5A5F72]">
-                        <Film className="w-5 h-5" />
-                      </div>
-                    )}
+                    <EpisodeThumbnail
+                      primary={ep.thumbnail}
+                      fallbacks={ep.thumbnailFallbacks}
+                      mediaBackdrop={mediaBackdrop}
+                      alt={ep.title}
+                      className="group-hover:scale-105 transition-transform duration-300"
+                    />
                     <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 font-mono text-[9.5px] font-bold text-white">
                       Ép. {ep.number}
                     </span>
@@ -847,17 +927,14 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
             <div className="relative w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-[#0D0F18] border border-white/[0.14] shadow-[0_32px_96px_rgba(0,0,0,0.92)]">
               {/* Hero Episode Screencap */}
               <div className="relative h-44 sm:h-56 bg-[#131622] overflow-hidden">
-                {activeEpisode.thumbnail ? (
-                  <img
-                    src={activeEpisode.thumbnail}
-                    alt={activeEpisode.title}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-[#4C5166]">
-                    <Film className="w-10 h-10" />
-                  </div>
-                )}
+                <EpisodeThumbnail
+                  primary={activeEpisode.thumbnail}
+                  fallbacks={activeEpisode.thumbnailFallbacks}
+                  mediaBackdrop={mediaBackdrop}
+                  alt={activeEpisode.title}
+                  priority
+                  iconSize="lg"
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0D0F18] via-[#0D0F18]/55 to-black/30 pointer-events-none" />
 
                 {/* Top Controls */}

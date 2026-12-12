@@ -187,9 +187,7 @@ function LibraryPageInner() {
     toast,
   } = useShiori();
   const { t, tr, tStatus, tFormat, tGenre, tSeason, locale } = useTranslation();
-  const { airingMap, loading: airingLoading } = useWatchingAiring(library, {
-    includePlanToWatch: true,
-  });
+  const { airingMap, loading: airingLoading } = useWatchingAiring(library);
   const yearCopy = useMemo(() => getYearFilterCopy(contentLanguage), [contentLanguage]);
   const yearEraOptions = useMemo(() => getYearEraOptions(contentLanguage), [contentLanguage]);
 
