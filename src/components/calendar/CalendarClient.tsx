@@ -1,23 +1,38 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Bookmark,
+  BookmarkPlus,
+  CalendarClock,
+  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
   Loader2,
   MoreHorizontal,
+  Play,
   RefreshCw,
   Search,
   Sparkles,
+  Star,
+  Users,
   X,
 } from "lucide-react";
+import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
-import { MediaLongPressBox } from "@/components/media/MediaLongPressBox";
-import { isWeeklyTrackedEntry } from "@/lib/weekly-library";
+import { useLongPress, type LongPressPoint } from "@/hooks/useLongPress";
+import { isSeasonalWatchlistEntry, isWeeklyTrackedEntry } from "@/lib/weekly-library";
 import {
   buildMondayToSundayWeek,
   formatAuthenticEpisodeLabel,
@@ -32,17 +47,28 @@ import {
   writeSessionState,
   type PersistedCalendarState,
 } from "@/lib/filter-persistence";
-import { cn, getDisplayTitle } from "@/lib/utils";
-import type { AiringScheduleItem } from "@/types/media";
+import {
+  cn,
+  formatCompactNumber,
+  formatScore,
+  getDisplayTitle,
+} from "@/lib/utils";
+import type { SeasonalBucket } from "@/lib/anilist";
+import type { AiringScheduleItem, ContentLanguage, MediaItem } from "@/types/media";
+
+type SortiesTab = "planning" | "seasons";
+type SeasonFormatFilter = "ALL" | "TV" | "MOVIE" | "MYLIST";
 
 interface CalendarClientProps {
   initialSchedule: AiringScheduleItem[];
   initialMondayKey: string;
+  seasons: SeasonalBucket[];
   renderedAtMs: number;
 }
 
 const MIN_WEEK_OFFSET = -4;
 const MAX_WEEK_OFFSET = 4;
+const SPRING_PILL = { type: "spring" as const, stiffness: 430, damping: 32, mass: 0.8 };
 
 function getFormatPillLabel(format: string | null | undefined, filmLabel: string): string {
   if (format === "MOVIE") return filmLabel.toUpperCase();
@@ -52,14 +78,61 @@ function getFormatPillLabel(format: string | null | undefined, filmLabel: string
   return "ANIME";
 }
 
-function ReleaseBannerImage({
+function getShortMonthNames(locale: string): string[] {
+  const fmt = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
+  return Array.from({ length: 12 }, (_, m) => fmt.format(new Date(Date.UTC(2023, m, 15))));
+}
+
+function formatSeasonStartDate(
+  media: MediaItem,
+  nowMs: number,
+  monthsShort: string[],
+  tSeasonYear: (s: string | null | undefined, y: number | null | undefined) => string,
+  tbaLabel: string,
+  lang: ContentLanguage
+): { label: string; daysUntil: number | null } {
+  const d = media.startDate;
+  if (d?.year && d?.month && d?.day) {
+    const dt = new Date(d.year, d.month - 1, d.day);
+    const diffDays = Math.ceil((dt.getTime() - nowMs) / 86400000);
+    const label =
+      lang === "ja"
+        ? `${d.year}年${d.month}月${d.day}日`
+        : `${d.day} ${monthsShort[d.month - 1]} ${d.year}`;
+    return {
+      label,
+      daysUntil: diffDays > 0 && diffDays <= 180 ? diffDays : null,
+    };
+  }
+  if (media.season && media.seasonYear) {
+    return { label: tSeasonYear(media.season, media.seasonYear), daysUntil: null };
+  }
+  if (d?.year && d?.month) {
+    return {
+      label: lang === "ja" ? `${d.year}年${d.month}月` : `${monthsShort[d.month - 1]} ${d.year}`,
+      daysUntil: null,
+    };
+  }
+  if (d?.year || media.seasonYear) {
+    return { label: String(d?.year ?? media.seasonYear), daysUntil: null };
+  }
+  return { label: tbaLabel, daysUntil: null };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Memoized Banner Image (lightweight cover fallback + native lazy decoding)  */
+/* -------------------------------------------------------------------------- */
+
+const ReleaseBannerImage = memo(function ReleaseBannerImage({
   bannerImage,
   coverImage,
   alt,
+  priority,
 }: {
   bannerImage: string | null;
   coverImage: string;
   alt: string;
+  priority: boolean;
 }) {
   const [useCoverFallback, setUseCoverFallback] = useState(!bannerImage);
   const src = !useCoverFallback && bannerImage ? bannerImage : coverImage;
@@ -68,33 +141,388 @@ function ReleaseBannerImage({
     <img
       src={src}
       alt={alt}
-      loading="lazy"
+      width={320}
+      height={200}
+      loading={priority ? "eager" : "lazy"}
       decoding="async"
       onError={() => {
         if (!useCoverFallback) setUseCoverFallback(true);
       }}
       className={cn(
-        "w-full h-full object-cover transition-transform duration-500 group-hover:scale-105",
+        "w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.06]",
         useCoverFallback && "object-[center_22%]"
       )}
     />
   );
+});
+
+/* -------------------------------------------------------------------------- */
+/* Memoized Release Card (0 backdrop-blur, content-visibility:auto, 120fps)   */
+/* -------------------------------------------------------------------------- */
+
+interface ReleaseCardLabels {
+  seen: string;
+  aired: string;
+  upcoming: string;
+  tracked: string;
+  markUnwatched: string;
+  markWatched: string;
+  trackingOptions: string;
 }
+
+interface ReleaseCardProps {
+  slot: AiringScheduleItem;
+  title: string;
+  formatPill: string;
+  airTime: string;
+  episodeLabel: string;
+  isWatching: boolean;
+  isPast: boolean;
+  isWatched: boolean;
+  cardIndex: number;
+  labels: ReleaseCardLabels;
+  onToggleWatched: (slot: AiringScheduleItem, isWatched: boolean) => void;
+  onOpenQuickEdit: (media: MediaItem) => void;
+  onOpenContextMenu: (media: MediaItem, point?: LongPressPoint) => void;
+}
+
+const ReleaseCard = memo(function ReleaseCard({
+  slot,
+  title,
+  formatPill,
+  airTime,
+  episodeLabel,
+  isWatching,
+  isPast,
+  isWatched,
+  cardIndex,
+  labels,
+  onToggleWatched,
+  onOpenQuickEdit,
+  onOpenContextMenu,
+}: ReleaseCardProps) {
+  const { isPressing, longPressHandlers } = useLongPress({
+    onLongPress: (pt) => onOpenContextMenu(slot.media, pt),
+  });
+
+  const shouldStagger = cardIndex < 5;
+
+  return (
+    <div
+      data-pressing={isPressing ? "true" : undefined}
+      {...longPressHandlers}
+      style={
+        shouldStagger
+          ? { animationDelay: `${Math.min(cardIndex, 4) * 26}ms` }
+          : undefined
+      }
+      className={cn(
+        "shiori-touch-card shiori-release-card group relative rounded-xl overflow-hidden bg-[#10131F] border flex flex-col transition-[transform,border-color] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.985]",
+        shouldStagger && "shiori-card-enter",
+        isWatching
+          ? "border-accent/55 hover:border-accent"
+          : "border-white/[0.08] hover:border-white/[0.22]"
+      )}
+    >
+      {/* Subtle top sheen line on hover (pure opacity, zero reflow) */}
+      <span className="pointer-events-none absolute top-0 inset-x-0 z-20 h-[2px] bg-gradient-to-r from-transparent via-accent/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+
+      {/* Landscape Banner Thumbnail */}
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0A0D15]">
+        <Link href={`/media/${slot.media.id}`} className="block w-full h-full">
+          <ReleaseBannerImage
+            bannerImage={slot.media.bannerImage}
+            coverImage={slot.media.coverImage.large || slot.media.coverImage.extraLarge}
+            alt={title}
+            priority={cardIndex < 2}
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/75 pointer-events-none" />
+        </Link>
+
+        {/* Top-Left Compact Badges (solid translucent surface — zero GPU backdrop-blur readback) */}
+        <div className="absolute top-1.5 left-1.5 flex items-center gap-1 max-w-[calc(100%-34px)] pointer-events-none">
+          <span className="px-1.5 py-[2px] rounded bg-[#0B0E18]/88 border border-white/15 text-[8.5px] font-bold uppercase tracking-wider text-[#DCE1F0] leading-tight shrink-0">
+            {formatPill}
+          </span>
+          {isWatched ? (
+            <span className="px-1.5 py-[2px] rounded bg-emerald-500 text-[#04140B] text-[8.5px] font-extrabold uppercase tracking-wider leading-tight shrink-0">
+              {labels.seen} ✓
+            </span>
+          ) : isPast ? (
+            <span className="px-1.5 py-[2px] rounded bg-emerald-500/92 text-[#04140B] text-[8.5px] font-extrabold uppercase tracking-wider leading-tight shrink-0">
+              {labels.aired}
+            </span>
+          ) : (
+            <span className="px-1.5 py-[2px] rounded bg-amber-400/95 text-[#1A1002] text-[8.5px] font-extrabold uppercase tracking-wider leading-tight shrink-0">
+              {labels.upcoming}
+            </span>
+          )}
+        </div>
+
+        {/* Top-Right Compact Action: 1-Click Watched Toggle or Quick Edit (...) */}
+        {isWatching && isPast ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onToggleWatched(slot, isWatched);
+            }}
+            aria-label={isWatched ? labels.markUnwatched : labels.markWatched}
+            title={isWatched ? labels.markUnwatched : labels.markWatched}
+            className={cn(
+              "absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-md flex items-center justify-center transition-[transform,background-color,color] duration-150 active:scale-90 cursor-pointer",
+              isWatched
+                ? "bg-emerald-500 text-[#04140B] hover:bg-emerald-400"
+                : "bg-[#0B0E18]/88 border border-white/18 text-white/85 hover:bg-emerald-500 hover:border-emerald-400 hover:text-[#04140B]"
+            )}
+          >
+            <Check className="w-3.5 h-3.5 stroke-[2.8]" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onOpenQuickEdit(slot.media);
+            }}
+            aria-label={labels.trackingOptions}
+            title={labels.trackingOptions}
+            className="absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-md bg-[#0B0E18]/88 border border-white/15 text-white/80 hover:text-white hover:bg-[#1A2034] flex items-center justify-center transition-[transform,background-color,color] duration-150 active:scale-90 cursor-pointer"
+          >
+            <MoreHorizontal className="w-3.5 h-3.5" />
+          </button>
+        )}
+
+        {/* Subtle "Suivi" indicator on tracked upcoming episodes */}
+        {isWatching && !isPast && (
+          <span className="absolute bottom-1.5 left-1.5 px-1.5 py-[1px] rounded bg-accent text-accent-fg text-[8.5px] font-bold uppercase tracking-wider pointer-events-none">
+            {labels.tracked}
+          </span>
+        )}
+      </div>
+
+      {/* Clean Title + Episode & Exact Local Time Footer */}
+      <Link
+        href={`/media/${slot.media.id}`}
+        className="px-2.5 py-2 flex flex-col justify-between gap-1.5 flex-1"
+      >
+        <p className="text-[11px] xl:text-[11.5px] font-bold uppercase tracking-[0.015em] leading-[1.3] text-[#F1F3F9] group-hover:text-white line-clamp-2 min-h-[2.6em]">
+          {title}
+        </p>
+
+        <div className="flex items-center justify-between gap-1.5 pt-0.5">
+          <span className="text-[10.5px] font-semibold text-accent-soft truncate">
+            {episodeLabel}
+          </span>
+          <span
+            suppressHydrationWarning
+            className="text-[11px] font-mono font-bold text-white/95 shrink-0 tabular-nums"
+          >
+            {airTime}
+          </span>
+        </div>
+      </Link>
+    </div>
+  );
+});
+
+/* -------------------------------------------------------------------------- */
+/* Memoized Seasonal Poster Card (lightweight, crisp, 120fps scrolling)       */
+/* -------------------------------------------------------------------------- */
+
+interface SeasonCardProps {
+  media: MediaItem;
+  title: string;
+  releaseLabel: string;
+  daysUntilLabel: string | null;
+  formatLabel: string;
+  epShort: string;
+  statusLabel: string | null;
+  addLabel: string;
+  trailerTitle: string;
+  cardIndex: number;
+  onAction: (media: MediaItem) => void;
+  onTrailer: (trailerId: string, title: string) => void;
+  onOpenContextMenu: (media: MediaItem, point?: LongPressPoint) => void;
+}
+
+const SeasonCard = memo(function SeasonCard({
+  media,
+  title,
+  releaseLabel,
+  daysUntilLabel,
+  formatLabel,
+  epShort,
+  statusLabel,
+  addLabel,
+  trailerTitle,
+  cardIndex,
+  onAction,
+  onTrailer,
+  onOpenContextMenu,
+}: SeasonCardProps) {
+  const { isPressing, longPressHandlers } = useLongPress({
+    onLongPress: (pt) => onOpenContextMenu(media, pt),
+  });
+  const shouldStagger = cardIndex < 12;
+
+  return (
+    <div
+      data-pressing={isPressing ? "true" : undefined}
+      {...longPressHandlers}
+      style={
+        shouldStagger
+          ? { animationDelay: `${Math.min(cardIndex, 11) * 20}ms` }
+          : undefined
+      }
+      className={cn(
+        "shiori-touch-card shiori-season-card group relative rounded-xl overflow-hidden bg-[#10131F] border border-white/[0.08] hover:border-white/[0.22] flex flex-col transition-[transform,border-color] duration-200 ease-out hover:-translate-y-1 active:scale-[0.985]",
+        shouldStagger && "shiori-card-enter"
+      )}
+    >
+      {/* Top Hover Accent Sheen */}
+      <span className="pointer-events-none absolute top-0 inset-x-0 z-20 h-[2px] bg-gradient-to-r from-transparent via-accent/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+
+      {/* 2:3 Poster */}
+      <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#0A0D15]">
+        <Link href={`/media/${media.id}`} className="block w-full h-full">
+          <img
+            src={media.coverImage.large || media.coverImage.extraLarge}
+            alt={title}
+            width={230}
+            height={345}
+            loading={cardIndex < 6 ? "eager" : "lazy"}
+            decoding="async"
+            className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.05]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B0E18] via-transparent to-black/55 pointer-events-none" />
+        </Link>
+
+        {/* Top-Left Release Date / Countdown Pill */}
+        <div className="absolute top-2 left-2 right-10 flex flex-wrap items-center gap-1 pointer-events-none">
+          <span
+            className={cn(
+              "px-1.5 py-0.5 rounded bg-[#0B0E18]/90 border text-[9.5px] font-mono font-bold leading-tight",
+              media.status === "RELEASING"
+                ? "border-emerald-400/45 text-emerald-300"
+                : "border-amber-400/45 text-amber-300"
+            )}
+          >
+            {releaseLabel}
+          </span>
+          {daysUntilLabel && (
+            <span className="px-1.5 py-0.5 rounded bg-accent text-accent-fg text-[9px] font-mono font-bold leading-tight">
+              {daysUntilLabel}
+            </span>
+          )}
+        </div>
+
+        {/* Top-Right Score or Popularity */}
+        {media.averageScore ? (
+          <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-[#0B0E18]/90 border border-[#F0B95B]/40 font-mono text-[10px] font-bold text-[#F0B95B] inline-flex items-center gap-0.5 pointer-events-none">
+            <Star className="w-2.5 h-2.5 fill-current" />
+            {formatScore(media.averageScore)}
+          </span>
+        ) : media.popularity ? (
+          <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-[#0B0E18]/90 border border-white/12 font-mono text-[9.5px] text-[#D8DBE6] inline-flex items-center gap-0.5 pointer-events-none">
+            <Users className="w-2.5 h-2.5 text-sky-400" />
+            {formatCompactNumber(media.popularity)}
+          </span>
+        ) : null}
+
+        {/* Bottom-Right Quick Trailer Button */}
+        {media.trailer && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onTrailer(media.trailer!.id, title);
+            }}
+            title={trailerTitle}
+            aria-label={trailerTitle}
+            className="absolute bottom-2 right-2 w-7 h-7 rounded-lg bg-[#0B0E18]/90 border border-[#F0B95B]/45 text-[#F0B95B] hover:bg-[#F0B95B] hover:text-[#140E02] flex items-center justify-center transition-[transform,background-color,color] duration-150 active:scale-90 cursor-pointer"
+          >
+            <Play className="w-3 h-3 fill-current" />
+          </button>
+        )}
+      </div>
+
+      {/* Compact Info Footer */}
+      <div className="p-2.5 flex flex-col justify-between gap-2 flex-1">
+        <Link href={`/media/${media.id}`} className="block space-y-1">
+          <p className="text-xs font-bold text-[#F4F5FA] group-hover:text-white line-clamp-2 leading-snug min-h-[2.45em]">
+            {title}
+          </p>
+          <p className="text-[10.5px] font-mono text-[#8A90A6] truncate">
+            {formatLabel}
+            {media.episodes ? ` · ${media.episodes} ${epShort}` : ""}
+            {media.studio ? ` · ${media.studio}` : ""}
+          </p>
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => onAction(media)}
+          className={cn(
+            "w-full h-7 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.97] cursor-pointer",
+            statusLabel
+              ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/25"
+              : "bg-accent/16 border-accent/40 text-accent-soft hover:bg-accent hover:text-accent-fg"
+          )}
+        >
+          {statusLabel ? (
+            <>
+              <Check className="w-3 h-3 shrink-0" />
+              <span className="truncate">{statusLabel}</span>
+            </>
+          ) : (
+            <>
+              <BookmarkPlus className="w-3 h-3 shrink-0" />
+              <span className="truncate">{addLabel}</span>
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+});
+
+/* -------------------------------------------------------------------------- */
+/* Main CalendarClient                                                        */
+/* -------------------------------------------------------------------------- */
 
 export function CalendarClient({
   initialSchedule,
   initialMondayKey,
+  seasons,
   renderedAtMs,
 }: CalendarClientProps) {
-  const { getEntry, upsertEntry, openQuickEdit } = useShiori();
-  const { t, tr, lang, locale } = useTranslation();
+  const {
+    getEntry,
+    quickAdd,
+    upsertEntry,
+    openQuickEdit,
+    openContextMenu,
+    openTrailer,
+  } = useShiori();
+  const { t, tr, lang, locale, tStatus, tFormat, tSeasonYear } = useTranslation();
 
+  const [activeTab, setActiveTab] = useState<SortiesTab>("planning");
   const [localTimeZone, setLocalTimeZone] = useState<string>("UTC");
   const [nowMs, setNowMs] = useState<number>(renderedAtMs);
   const [weekOffset, setWeekOffset] = useState<number>(0);
+  const [weekDirection, setWeekDirection] = useState<number>(0);
   const [search, setSearch] = useState<string>("");
   const [onlyMyList, setOnlyMyList] = useState<boolean>(false);
   const [filtersReady, setFiltersReady] = useState<boolean>(false);
+
+  // Seasons tab state (defaults to Next season when available, otherwise Current)
+  const defaultSeasonId = seasons[1]?.id ?? seasons[0]?.id ?? "ANNOUNCED";
+  const [selectedSeasonId, setSelectedSeasonId] = useState<string>(defaultSeasonId);
+  const [seasonFormat, setSeasonFormat] = useState<SeasonFormatFilter>("ALL");
 
   const [scheduleByMonday, setScheduleByMonday] = useState<
     Record<string, AiringScheduleItem[]>
@@ -104,6 +532,12 @@ export function CalendarClient({
   const [loadingMondayKey, setLoadingMondayKey] = useState<string | null>(null);
   const [failedMondayKey, setFailedMondayKey] = useState<string | null>(null);
   const fetchedKeysRef = useRef<Set<string>>(new Set([initialMondayKey]));
+
+  // Horizontal weekly board refs for mobile/tablet snap-to-day synchronization
+  const boardRailRef = useRef<HTMLDivElement>(null);
+  const columnRefs = useRef<Record<string, HTMLElement | null>>({});
+  const scrollLockUntilRef = useRef<number>(0);
+  const scrollRafRef = useRef<number | null>(null);
 
   // Hydrate browser timezone & live clock after mount so SSR and client never diverge
   useEffect(() => {
@@ -119,15 +553,23 @@ export function CalendarClient({
     const timer = window.setInterval(() => {
       setNowMs(Date.now());
     }, 60_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      if (scrollRafRef.current !== null) window.cancelAnimationFrame(scrollRafRef.current);
+    };
   }, []);
 
-  // Restore simple URL/session filters
+  // Restore filters from URL or sessionStorage
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const saved = readSessionState<PersistedCalendarState>(FILTER_STORAGE_KEYS.calendar);
     const hasUrl = Array.from(params.keys()).length > 0;
+
+    const tabParam = hasUrl ? params.get("tab") : saved?.tab;
+    if (tabParam === "seasons" || tabParam === "planning") {
+      setActiveTab(tabParam);
+    }
 
     const mylist = hasUrl ? params.get("mylist") === "1" : Boolean(saved?.onlyMyList);
     if (mylist) setOnlyMyList(true);
@@ -140,28 +582,57 @@ export function CalendarClient({
       setWeekOffset(Math.max(MIN_WEEK_OFFSET, Math.min(MAX_WEEK_OFFSET, Math.trunc(rawOffset))));
     }
 
+    const seasonId = hasUrl ? params.get("season") : saved?.selectedSeasonId;
+    if (seasonId && seasons.some((s) => s.id === seasonId)) {
+      setSelectedSeasonId(seasonId);
+    }
+
+    const fmt = hasUrl ? params.get("format") : saved?.seasonFormat;
+    if (fmt === "ALL" || fmt === "TV" || fmt === "MOVIE" || fmt === "MYLIST") {
+      setSeasonFormat(fmt);
+    }
+
     setFiltersReady(true);
-  }, []);
+  }, [seasons]);
 
   // Persist filters cleanly to URL & sessionStorage
   useEffect(() => {
     if (!filtersReady) return;
     const params = new URLSearchParams();
+    if (activeTab !== "planning") params.set("tab", activeTab);
     if (onlyMyList) params.set("mylist", "1");
     if (search.trim()) params.set("q", search.trim());
     if (weekOffset !== 0) params.set("week", String(weekOffset));
+    if (activeTab === "seasons" && selectedSeasonId !== defaultSeasonId) {
+      params.set("season", selectedSeasonId);
+    }
+    if (activeTab === "seasons" && seasonFormat !== "ALL") {
+      params.set("format", seasonFormat);
+    }
 
     const qs = syncUrlSearchParams("/calendar", params);
     if (qs) {
       writeSessionState<PersistedCalendarState>(FILTER_STORAGE_KEYS.calendar, {
+        tab: activeTab,
         onlyMyList,
         search,
         weekOffset,
+        selectedSeasonId,
+        seasonFormat,
       });
     } else {
       clearSessionState(FILTER_STORAGE_KEYS.calendar);
     }
-  }, [filtersReady, onlyMyList, search, weekOffset]);
+  }, [
+    filtersReady,
+    activeTab,
+    onlyMyList,
+    search,
+    weekOffset,
+    selectedSeasonId,
+    defaultSeasonId,
+    seasonFormat,
+  ]);
 
   const week = useMemo(
     () =>
@@ -174,15 +645,62 @@ export function CalendarClient({
     [nowMs, weekOffset, localTimeZone, locale]
   );
 
-  // Selected day for mobile (< lg) view: defaults to Today in current week, or Monday in other weeks
-  const [selectedMobileDayKey, setSelectedMobileDayKey] = useState<string>(
+  // Active highlighted day pill on mobile/tablet (< lg)
+  const [activeMobileDayKey, setActiveMobileDayKey] = useState<string>(
     () => week.days.find((d) => d.isToday)?.dateKey ?? week.days[0].dateKey
   );
+  const activeMobileDayKeyRef = useRef<string>(activeMobileDayKey);
+  activeMobileDayKeyRef.current = activeMobileDayKey;
 
+  const scrollToDayColumn = useCallback(
+    (dateKey: string, behavior: ScrollBehavior = "smooth") => {
+      const rail = boardRailRef.current;
+      const col = columnRefs.current[dateKey];
+      if (!rail || !col) return;
+      if (rail.scrollWidth <= rail.clientWidth + 4) return;
+
+      const dayIdx = week.days.findIndex((d) => d.dateKey === dateKey);
+      const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
+      let targetLeft: number;
+
+      if (dayIdx <= 0) {
+        targetLeft = 0;
+      } else if (dayIdx === week.days.length - 1) {
+        targetLeft = maxScroll;
+      } else {
+        targetLeft = Math.max(0, Math.min(maxScroll, col.offsetLeft - 12));
+      }
+
+      if (behavior === "smooth") {
+        scrollLockUntilRef.current = Date.now() + 420;
+      }
+      rail.scrollTo({ left: targetLeft, behavior });
+    },
+    [week.days]
+  );
+
+  const setBoardRailNode = useCallback(
+    (node: HTMLDivElement | null) => {
+      boardRailRef.current = node;
+      if (!node) return;
+      window.requestAnimationFrame(() => {
+        scrollToDayColumn(activeMobileDayKeyRef.current, "auto");
+      });
+    },
+    [scrollToDayColumn]
+  );
+
+  // Align horizontal rail cleanly to Today on mount or week change
   useEffect(() => {
-    const todayInWeek = week.days.find((d) => d.isToday);
-    setSelectedMobileDayKey(todayInWeek ? todayInWeek.dateKey : week.days[0].dateKey);
-  }, [week.mondayKey, week.days]);
+    if (activeTab !== "planning") return;
+    const targetDay = week.days.find((d) => d.isToday) ?? week.days[0];
+    setActiveMobileDayKey(targetDay.dateKey);
+    activeMobileDayKeyRef.current = targetDay.dateKey;
+    const raf = window.requestAnimationFrame(() => {
+      scrollToDayColumn(targetDay.dateKey, "auto");
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [activeTab, week.mondayKey, week.days, scrollToDayColumn]);
 
   const loadWeekSchedule = useCallback(async (mondayKey: string, signal?: AbortSignal) => {
     setLoadingMondayKey(mondayKey);
@@ -205,7 +723,6 @@ export function CalendarClient({
     }
   }, []);
 
-  // Automatically fetch authentic AniList schedule when switching weeks or when local Monday != UTC Monday
   useEffect(() => {
     if (fetchedKeysRef.current.has(week.mondayKey)) return;
     const controller = new AbortController();
@@ -228,8 +745,41 @@ export function CalendarClient({
 
   const normalizedQuery = search.trim().toLowerCase();
 
+  const episodeLabelConfig = useMemo(
+    () => ({
+      seasonLabel: tr("Saison"),
+      episodeLabel: tr("Épisode"),
+      epShortLabel: t("common.epShort"),
+    }),
+    [tr, t]
+  );
+
+  const releaseCardLabels = useMemo<ReleaseCardLabels>(
+    () => ({
+      seen: tr("Vu"),
+      aired: tr("Sorti"),
+      upcoming: tr("À venir"),
+      tracked: tr("Suivi"),
+      markUnwatched: tr("Marquer non vu"),
+      markWatched: tr("Marquer comme vu"),
+      trackingOptions: tr("Options de suivi"),
+    }),
+    [tr]
+  );
+
+  const filmLabel = tr("Film");
+
   const { byDay, totalVisible, trackedInWeekCount } = useMemo(() => {
-    const map: Record<string, AiringScheduleItem[]> = {};
+    const map: Record<
+      string,
+      Array<{
+        slot: AiringScheduleItem;
+        title: string;
+        formatPill: string;
+        airTime: string;
+        episodeLabel: string;
+      }>
+    > = {};
     for (const d of week.days) map[d.dateKey] = [];
 
     let visible = 0;
@@ -246,8 +796,9 @@ export function CalendarClient({
       if (isTracked) tracked += 1;
       if (onlyMyList && !isTracked) continue;
 
+      const title = getDisplayTitle(slot.media);
       if (normalizedQuery) {
-        const display = getDisplayTitle(slot.media).toLowerCase();
+        const display = title.toLowerCase();
         const romaji = (slot.media.title.romaji ?? "").toLowerCase();
         const english = (slot.media.title.english ?? "").toLowerCase();
         const native = (slot.media.title.native ?? "").toLowerCase();
@@ -261,42 +812,85 @@ export function CalendarClient({
         }
       }
 
-      map[dateKey].push(slot);
+      map[dateKey].push({
+        slot,
+        title,
+        formatPill: getFormatPillLabel(slot.media.format, filmLabel),
+        airTime: formatCompactAirTime(slot.airingAt, localTimeZone, lang),
+        episodeLabel: formatAuthenticEpisodeLabel(
+          [slot.media.title.english, slot.media.title.romaji, slot.media.title.native],
+          slot.episode,
+          episodeLabelConfig
+        ),
+      });
       visible += 1;
     }
 
     for (const k of Object.keys(map)) {
-      map[k].sort((a, b) => a.airingAt - b.airingAt);
+      map[k].sort((a, b) => a.slot.airingAt - b.slot.airingAt);
     }
 
     return { byDay: map, totalVisible: visible, trackedInWeekCount: tracked };
-  }, [activeSchedule, week.days, localTimeZone, isWatchingEntry, onlyMyList, normalizedQuery]);
+  }, [
+    activeSchedule,
+    week.days,
+    localTimeZone,
+    isWatchingEntry,
+    onlyMyList,
+    normalizedQuery,
+    filmLabel,
+    lang,
+    episodeLabelConfig,
+  ]);
 
-  const activeMobileDay =
-    week.days.find((d) => d.dateKey === selectedMobileDayKey) ?? week.days[0];
-  const activeMobileItems = byDay[activeMobileDay.dateKey] ?? [];
+  // Auto-scroll to first matching day when searching or toggling "Ma liste" on mobile
+  useEffect(() => {
+    if (activeTab !== "planning") return;
+    if (!normalizedQuery && !onlyMyList) return;
+    if ((byDay[activeMobileDayKeyRef.current]?.length ?? 0) > 0) return;
+    const firstNonEmpty = week.days.find((d) => (byDay[d.dateKey]?.length ?? 0) > 0);
+    if (!firstNonEmpty) return;
+    setActiveMobileDayKey(firstNonEmpty.dateKey);
+    scrollToDayColumn(firstNonEmpty.dateKey, "smooth");
+  }, [activeTab, normalizedQuery, onlyMyList, byDay, week.days, scrollToDayColumn]);
 
-  const renderReleaseCard = (slot: AiringScheduleItem) => {
-    const title = getDisplayTitle(slot.media);
-    const entry = getEntry(slot.media.id);
-    const isWatching = isWeeklyTrackedEntry(entry);
-    const isPast = slot.airingAt * 1000 <= nowMs;
-    const isWatched = Boolean(entry && entry.progress >= slot.episode);
-    const formatPill = getFormatPillLabel(slot.media.format, tr("Film"));
-    const airTime = formatCompactAirTime(slot.airingAt, localTimeZone, lang);
-    const episodeLabel = formatAuthenticEpisodeLabel(
-      [slot.media.title.english, slot.media.title.romaji, slot.media.title.native],
-      slot.episode,
-      {
-        seasonLabel: tr("Saison"),
-        episodeLabel: tr("Épisode"),
-        epShortLabel: t("common.epShort"),
+  // rAF-throttled scroll sync — fires zero React re-renders when active day hasn't changed
+  const handleBoardScroll = useCallback(() => {
+    if (Date.now() < scrollLockUntilRef.current) return;
+    if (scrollRafRef.current !== null) return;
+
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      const rail = boardRailRef.current;
+      if (!rail || rail.scrollWidth <= rail.clientWidth + 4) return;
+
+      const maxScroll = rail.scrollWidth - rail.clientWidth;
+      let nextKey: string | undefined;
+
+      if (rail.scrollLeft >= maxScroll - 16) {
+        nextKey = week.days[week.days.length - 1]?.dateKey;
+      } else {
+        let bestDist = Infinity;
+        const anchorLeft = rail.scrollLeft + 16;
+        for (const day of week.days) {
+          const col = columnRefs.current[day.dateKey];
+          if (!col) continue;
+          const dist = Math.abs(col.offsetLeft - anchorLeft);
+          if (dist < bestDist) {
+            bestDist = dist;
+            nextKey = day.dateKey;
+          }
+        }
       }
-    );
 
-    const handleToggleWatched = (e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
+      if (nextKey && nextKey !== activeMobileDayKeyRef.current) {
+        setActiveMobileDayKey(nextKey);
+      }
+    });
+  }, [week.days]);
+
+  const handleToggleWatched = useCallback(
+    (slot: AiringScheduleItem, isWatched: boolean) => {
       if (isWatched) {
         upsertEntry(slot.media, {
           status: "WATCHING",
@@ -309,122 +903,121 @@ export function CalendarClient({
           progress: slot.episode,
         });
       }
-    };
+    },
+    [upsertEntry]
+  );
 
-    return (
-      <MediaLongPressBox
-        key={`${slot.media.id}-${slot.episode}`}
-        media={slot.media}
-        className={cn(
-          "group relative rounded-xl overflow-hidden bg-[#10131F] border transition-all duration-200 flex flex-col isolate [transform:translateZ(0)]",
-          isWatching
-            ? "border-accent/55 shadow-[0_6px_18px_rgb(var(--shiori-accent-rgb)/0.16)] hover:border-accent"
-            : "border-white/[0.08] hover:border-white/[0.22] hover:bg-[#141826]"
-        )}
-      >
-        {/* Landscape Banner Thumbnail */}
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0A0D15]">
-          <Link href={`/media/${slot.media.id}`} className="block w-full h-full">
-            <ReleaseBannerImage
-              bannerImage={slot.media.bannerImage}
-              coverImage={slot.media.coverImage.extraLarge || slot.media.coverImage.large}
-              alt={title}
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/75 pointer-events-none" />
-          </Link>
+  const handleSeasonAction = useCallback(
+    (media: MediaItem) => {
+      const entry = getEntry(media.id);
+      if (entry) {
+        openQuickEdit(media);
+      } else {
+        quickAdd(media, media.status === "RELEASING" ? "WATCHING" : "PLAN_TO_WATCH");
+      }
+    },
+    [getEntry, openQuickEdit, quickAdd]
+  );
 
-          {/* Top-Left Compact Badges (ANIME + SORTI / À VENIR / VU) */}
-          <div className="absolute top-1.5 left-1.5 flex items-center gap-1 max-w-[calc(100%-34px)] pointer-events-none">
-            <span className="px-1.5 py-[2px] rounded bg-[#0C0F1A]/85 backdrop-blur-sm border border-white/15 text-[8.5px] font-bold uppercase tracking-wider text-[#DCE1F0] leading-tight shrink-0">
-              {formatPill}
-            </span>
-            {isWatched ? (
-              <span className="px-1.5 py-[2px] rounded bg-emerald-500 text-[#04140B] text-[8.5px] font-extrabold uppercase tracking-wider leading-tight shrink-0">
-                {tr("Vu")} ✓
-              </span>
-            ) : isPast ? (
-              <span className="px-1.5 py-[2px] rounded bg-emerald-500/90 text-[#04140B] text-[8.5px] font-extrabold uppercase tracking-wider leading-tight shrink-0">
-                {tr("Sorti")}
-              </span>
-            ) : (
-              <span className="px-1.5 py-[2px] rounded bg-amber-400/92 text-[#1A1002] text-[8.5px] font-extrabold uppercase tracking-wider leading-tight shrink-0">
-                {tr("À venir")}
-              </span>
-            )}
-          </div>
+  // Seasons tab memoized data
+  const monthsShort = useMemo(() => getShortMonthNames(locale), [locale]);
+  const activeSeason = useMemo(
+    () => seasons.find((s) => s.id === selectedSeasonId) ?? seasons[0] ?? null,
+    [seasons, selectedSeasonId]
+  );
 
-          {/* Top-Right Compact Action: 1-Click Watched Toggle (for aired tracked) or Quick Menu (...) */}
-          {isWatching && isPast ? (
-            <button
-              type="button"
-              onClick={handleToggleWatched}
-              aria-label={isWatched ? tr("Marquer non vu") : tr("Marquer comme vu")}
-              title={isWatched ? tr("Marquer non vu") : tr("Marquer comme vu")}
-              className={cn(
-                "absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-md flex items-center justify-center transition-all cursor-pointer",
-                isWatched
-                  ? "bg-emerald-500 text-[#04140B] shadow-[0_2px_10px_rgba(16,185,129,0.45)] hover:bg-emerald-400"
-                  : "bg-[#0C0F1A]/85 backdrop-blur-sm border border-white/18 text-white/85 hover:bg-emerald-500 hover:border-emerald-400 hover:text-[#04140B]"
-              )}
-            >
-              <Check className="w-3.5 h-3.5 stroke-[2.8]" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                openQuickEdit(slot.media);
-              }}
-              aria-label={tr("Options de suivi")}
-              title={tr("Options de suivi")}
-              className="absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-md bg-[#0C0F1A]/85 backdrop-blur-sm border border-white/15 text-white/80 hover:text-white hover:bg-[#171C2E] flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <MoreHorizontal className="w-3.5 h-3.5" />
-            </button>
-          )}
+  const getSeasonBucketLabel = useCallback(
+    (bucket: SeasonalBucket): string => {
+      const match = bucket.id.match(/^(WINTER|SPRING|SUMMER|FALL)_(\d{4})$/);
+      if (match) return tSeasonYear(match[1], Number(match[2]));
+      if (bucket.id === "ANNOUNCED") return tr("Annoncés");
+      return bucket.label;
+    },
+    [tSeasonYear, tr]
+  );
 
-          {/* Subtle "Suivi" accent indicator on tracked upcoming episodes */}
-          {isWatching && !isPast && (
-            <span className="absolute bottom-1.5 left-1.5 px-1.5 py-[1px] rounded bg-accent/90 text-accent-fg text-[8.5px] font-bold uppercase tracking-wider pointer-events-none">
-              {tr("Suivi")}
-            </span>
-          )}
-        </div>
+  const getSeasonBucketSublabel = useCallback(
+    (bucket: SeasonalBucket): string => {
+      if (bucket.isCurrent) return tr("En cours");
+      if (bucket.isNext) return tr("Prochaine");
+      if (bucket.id === "ANNOUNCED") return tr("Prochainement");
+      return tr("À venir");
+    },
+    [tr]
+  );
 
-        {/* Clean Title + Episode & Exact Local Time Footer */}
-        <Link
-          href={`/media/${slot.media.id}`}
-          className="px-2.5 py-2 flex flex-col justify-between gap-1.5 flex-1"
-        >
-          <p className="text-[11px] xl:text-[11.5px] font-bold uppercase tracking-[0.015em] leading-[1.3] text-[#F1F3F9] group-hover:text-white line-clamp-2 min-h-[2.6em]">
-            {title}
-          </p>
-
-          <div className="flex items-center justify-between gap-1.5 pt-0.5">
-            <span className="text-[10.5px] font-semibold text-accent-soft truncate">
-              {episodeLabel}
-            </span>
-            <span
-              suppressHydrationWarning
-              className="text-[11px] font-mono font-bold text-white/95 shrink-0 tabular-nums"
-            >
-              {airTime}
-            </span>
-          </div>
-        </Link>
-      </MediaLongPressBox>
-    );
-  };
+  const filteredSeasonItems = useMemo(() => {
+    const list = activeSeason?.items ?? [];
+    return list.filter((m) => {
+      if (normalizedQuery) {
+        const title = getDisplayTitle(m).toLowerCase();
+        const studio = (m.studio ?? "").toLowerCase();
+        const romaji = (m.title.romaji ?? "").toLowerCase();
+        if (
+          !title.includes(normalizedQuery) &&
+          !romaji.includes(normalizedQuery) &&
+          !studio.includes(normalizedQuery)
+        ) {
+          return false;
+        }
+      }
+      if (seasonFormat === "TV") return m.format === "TV" || m.format === "TV_SHORT";
+      if (seasonFormat === "MOVIE") return m.format === "MOVIE";
+      if (seasonFormat === "MYLIST") return isSeasonalWatchlistEntry(getEntry(m.id));
+      return true;
+    });
+  }, [activeSeason, normalizedQuery, seasonFormat, getEntry]);
 
   return (
-    <div className="pt-[calc(4.75rem+env(safe-area-inset-top))] sm:pt-22 pb-28 md:pb-14 max-w-[1620px] mx-auto px-3 sm:px-5 lg:px-6 space-y-5">
-      {/* Compact, Clean Top Control Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        {/* Left: Search input (matches clean planning search bar) */}
-        <div className="flex items-center gap-2.5 flex-1 max-w-md">
-          <div className="relative flex-1">
+    <div className="pt-[calc(4.5rem+env(safe-area-inset-top))] sm:pt-22 pb-28 md:pb-14 max-w-[1620px] mx-auto px-3 sm:px-5 lg:px-6 space-y-3.5 sm:space-y-4">
+      {/* ==================================================================== */}
+      {/* TOP BAR: 2 Clean Tabs (Planning | Saisons) + Search & Quick Controls */}
+      {/* ==================================================================== */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+        {/* Left: Main Tab Switcher (Planning | Saisons) + Search */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+          {/* Sleek Spring-Animated 2-Tab Switcher */}
+          <div
+            role="tablist"
+            aria-label={t("nav.releases")}
+            className="inline-flex items-center p-1 rounded-xl bg-surface/95 border border-white/[0.1] self-start shrink-0"
+          >
+            {(
+              [
+                { id: "planning" as const, label: tr("Planning"), icon: CalendarDays },
+                { id: "seasons" as const, label: tr("Saisons"), icon: CalendarClock },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "relative px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap",
+                    active ? "text-accent-fg" : "text-[#9AA0B5] hover:text-white"
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="sorties-main-tab-pill"
+                      transition={SPRING_PILL}
+                      className="absolute inset-0 rounded-lg bg-accent shadow-accent"
+                    />
+                  )}
+                  <Icon className="w-3.5 h-3.5 relative z-10" />
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Search Input */}
+          <div className="relative flex-1 lg:max-w-sm">
             <Search className="w-4 h-4 text-[#747B92] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -432,7 +1025,7 @@ export function CalendarClient({
               onChange={(e) => setSearch(e.target.value)}
               placeholder={tr("Rechercher...")}
               aria-label={tr("Rechercher un anime dans le planning")}
-              className="w-full h-10 pl-9 pr-8 rounded-xl bg-surface/90 border border-white/[0.1] text-sm text-white placeholder:text-[#697086] focus:outline-none focus:border-accent transition-colors"
+              className="w-full h-9 sm:h-10 pl-9 pr-8 rounded-xl bg-surface/90 border border-white/[0.1] text-sm text-white placeholder:text-[#697086] focus:outline-none focus:border-accent transition-colors"
             />
             {search && (
               <button
@@ -447,333 +1040,571 @@ export function CalendarClient({
           </div>
         </div>
 
-        {/* Right: Simple Scope Toggle + Week Switcher */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* All vs My List (strictly WATCHING) */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-surface/90 border border-white/[0.09]">
-            <button
-              type="button"
-              onClick={() => setOnlyMyList(false)}
-              className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
-                !onlyMyList
-                  ? "bg-accent text-accent-fg shadow-accent"
-                  : "text-[#9AA0B5] hover:text-white"
-              )}
-            >
-              {tr("Toutes les sorties")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setOnlyMyList(true)}
-              className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
-                onlyMyList
-                  ? "bg-accent text-accent-fg shadow-accent"
-                  : "text-[#9AA0B5] hover:text-white"
-              )}
-            >
-              <Bookmark className="w-3.5 h-3.5" />
-              <span>
-                {t("nav.myList")} ({trackedInWeekCount})
-              </span>
-            </button>
-          </div>
-
-          {/* Week Switcher (< Cette semaine >) */}
-          <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-surface/90 border border-white/[0.09]">
-            <button
-              type="button"
-              disabled={weekOffset <= MIN_WEEK_OFFSET || isLoadingWeek}
-              onClick={() => setWeekOffset((w) => Math.max(MIN_WEEK_OFFSET, w - 1))}
-              aria-label={tr("Semaine précédente")}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-[#B4BACD] hover:text-white hover:bg-white/[0.08] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setWeekOffset(0)}
-              title={tr("Revenir à cette semaine")}
-              className={cn(
-                "px-2.5 h-8 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5",
-                weekOffset === 0
-                  ? "text-white"
-                  : "text-accent-soft hover:bg-white/[0.06]"
-              )}
-            >
-              {isLoadingWeek && <Loader2 className="w-3 h-3 animate-spin" />}
-              <span>
-                {weekOffset === 0
-                  ? tr("Cette semaine")
-                  : `${week.days[0].shortDate} – ${week.days[6].shortDate}`}
-              </span>
-            </button>
-            <button
-              type="button"
-              disabled={weekOffset >= MAX_WEEK_OFFSET || isLoadingWeek}
-              onClick={() => setWeekOffset((w) => Math.min(MAX_WEEK_OFFSET, w + 1))}
-              aria-label={tr("Semaine suivante")}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-[#B4BACD] hover:text-white hover:bg-white/[0.08] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Subtle authentic source caption */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7F869C] px-0.5">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-          <span>
-            {tr("Sorties officielles AniList")} ·{" "}
-            <span className="font-mono text-[#A6ACC2]">{localTimeZone}</span>
-          </span>
-        </span>
-        <span className="font-mono text-[#8B91A7]">
-          {week.days[0].shortDate} – {week.days[6].shortDate} · {totalVisible}{" "}
-          {t("common.epShort")}
-        </span>
-      </div>
-
-      {/* Fetch Error Banner (never shows fabricated data) */}
-      {hasFetchError && !isLoadingWeek && (
-        <div className="rounded-2xl card-surface border border-rose-500/30 p-6 text-center space-y-3">
-          <p className="text-sm font-semibold text-white">
-            {tr("Impossible de charger le planning AniList pour cette semaine.")}
-          </p>
-          <button
-            type="button"
-            onClick={() => void loadWeekSchedule(week.mondayKey)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent text-accent-fg text-xs font-semibold cursor-pointer hover:opacity-90 transition-opacity"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>{tr("Réessayer")}</span>
-          </button>
-        </div>
-      )}
-
-      {/* ==================================================================== */}
-      {/* DESKTOP VIEW (>= lg): 7-Column Monday -> Sunday Weekly Board         */}
-      {/* ==================================================================== */}
-      {!hasFetchError && (
-        <div className="hidden lg:block overflow-x-auto no-scrollbar pb-2">
-          <div className="grid grid-cols-7 gap-2.5 xl:gap-3 min-w-[1080px] items-start">
-            {week.days.map((day) => {
-              const items = byDay[day.dateKey] ?? [];
-              return (
-                <section
-                  key={day.dateKey}
-                  aria-label={`${day.weekdayUpper} ${day.shortDate}`}
-                  className={cn(
-                    "rounded-2xl flex flex-col transition-colors",
-                    day.isToday
-                      ? "bg-gradient-to-b from-accent/[0.11] via-accent/[0.035] to-transparent border border-accent/35 shadow-[0_0_28px_rgb(var(--shiori-accent-rgb)/0.12)] px-2 pb-3 pt-2.5"
-                      : "px-1 pb-3 pt-2.5"
-                  )}
-                >
-                  {/* Day Column Header: LUNDI + Divider + 07/12 */}
-                  <div className="text-center px-1">
-                    <h2
-                      className={cn(
-                        "text-[13px] xl:text-[14px] font-extrabold tracking-[0.07em] uppercase truncate",
-                        day.isToday ? "text-white" : "text-[#E6E9F4]"
-                      )}
-                    >
-                      {day.weekdayUpper}
-                    </h2>
-                    <div
-                      className={cn(
-                        "h-[2px] w-full my-1.5 rounded-full",
-                        day.isToday ? "bg-accent" : "bg-white/[0.14]"
-                      )}
-                    />
-                    <p
-                      className={cn(
-                        "text-[12px] font-mono font-semibold tabular-nums",
-                        day.isToday ? "text-white" : "text-[#9CA2B8]"
-                      )}
-                    >
-                      {day.shortDate}
-                    </p>
-                  </div>
-
-                  {/* Cards Stack */}
-                  <div className="mt-3 flex flex-col gap-2.5">
-                    {isLoadingWeek ? (
-                      Array.from({ length: 4 }).map((_, idx) => (
-                        <div
-                          key={idx}
-                          className="rounded-xl overflow-hidden bg-[#10131F] border border-white/[0.06] animate-pulse"
-                        >
-                          <div className="aspect-[16/10] bg-white/[0.05]" />
-                          <div className="p-2.5 space-y-2">
-                            <div className="h-3 w-4/5 rounded bg-white/[0.07]" />
-                            <div className="flex justify-between">
-                              <div className="h-2.5 w-16 rounded bg-white/[0.05]" />
-                              <div className="h-2.5 w-10 rounded bg-white/[0.06]" />
-                            </div>
-                          </div>
-                        </div>
-                      ))
-                    ) : items.length === 0 ? (
-                      <p className="py-10 text-center text-[11px] text-[#5D6378]">
-                        {tr("Aucune sortie")}
-                      </p>
-                    ) : (
-                      items.map((slot) => renderReleaseCard(slot))
-                    )}
-                  </div>
-                </section>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ==================================================================== */}
-      {/* MOBILE & TABLET VIEW (< lg): 7-Day Selector + 2-Col Clean Grid       */}
-      {/* ==================================================================== */}
-      {!hasFetchError && (
-        <div className="lg:hidden space-y-4">
-          {/* 7-Day Pill Strip (Lun 07/12 .. Dim 13/12) */}
-          <div className="flex gap-1.5 overflow-x-auto touch-rail no-scrollbar pb-1 sm:grid sm:grid-cols-7 sm:overflow-visible">
-            {week.days.map((day) => {
-              const isSelected = activeMobileDay.dateKey === day.dateKey;
-              const count = (byDay[day.dateKey] ?? []).length;
-              return (
-                <button
-                  key={day.dateKey}
-                  type="button"
-                  onClick={() => setSelectedMobileDayKey(day.dateKey)}
-                  className={cn(
-                    "relative min-w-[68px] shrink-0 sm:min-w-0 rounded-xl px-2 py-2 border text-center transition-all cursor-pointer",
-                    isSelected
-                      ? "bg-accent/18 border-accent text-white shadow-[0_6px_18px_rgb(var(--shiori-accent-rgb)/0.22)]"
-                      : day.isToday
-                        ? "bg-surface border-accent/40 text-white"
-                        : "bg-surface/80 border-white/[0.08] text-[#A2A8BE]"
-                  )}
-                >
-                  <div className="flex items-center justify-center gap-1">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider">
-                      {day.weekdayShort}
-                    </span>
-                    {day.isToday && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-                    )}
-                  </div>
-                  <p className="text-[10.5px] font-mono opacity-80 mt-0.5 tabular-nums">
-                    {day.shortDate}
-                  </p>
-                  <span
-                    className={cn(
-                      "inline-block mt-1 px-1.5 py-[1px] rounded-full font-mono text-[9.5px] font-bold",
-                      isSelected
-                        ? "bg-accent text-accent-fg"
-                        : "bg-white/[0.07] text-[#B8BED3]"
-                    )}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Active Day Heading */}
-          <div className="flex items-center justify-between px-0.5">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-extrabold uppercase tracking-[0.07em] text-white">
-                {activeMobileDay.weekdayUpper}
-              </h2>
-              <span className="text-xs font-mono text-[#9CA2B8]">
-                {activeMobileDay.shortDate}
-              </span>
-              {activeMobileDay.isToday && (
-                <span className="px-2 py-0.5 rounded-full bg-accent/20 border border-accent/40 text-[10px] font-bold uppercase text-accent-soft">
-                  {tr("Aujourd'hui")}
-                </span>
-              )}
-            </div>
-            <span className="text-xs font-mono text-[#8B91A7]">
-              {activeMobileItems.length} {t("common.epShort")}
-            </span>
-          </div>
-
-          {/* Mobile 2-Col / Tablet 3-Col Release Cards Grid */}
-          {isLoadingWeek ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-              {Array.from({ length: 6 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-xl overflow-hidden bg-[#10131F] border border-white/[0.06] animate-pulse"
-                >
-                  <div className="aspect-[16/10] bg-white/[0.05]" />
-                  <div className="p-2.5 space-y-2">
-                    <div className="h-3 w-4/5 rounded bg-white/[0.07]" />
-                    <div className="flex justify-between">
-                      <div className="h-2.5 w-16 rounded bg-white/[0.05]" />
-                      <div className="h-2.5 w-10 rounded bg-white/[0.06]" />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : activeMobileItems.length === 0 ? (
-            <div className="rounded-2xl card-surface py-12 px-5 text-center space-y-2.5">
-              <Sparkles className="w-6 h-6 text-[#5B6178] mx-auto" />
-              <p className="text-sm font-semibold text-white">
-                {tr("Aucune sortie")}
-              </p>
-              {onlyMyList && (
-                <button
-                  type="button"
-                  onClick={() => setOnlyMyList(false)}
-                  className="mt-1 px-4 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-medium text-white cursor-pointer"
-                >
-                  {tr("Afficher toutes les sorties")}
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-              {activeMobileItems.map((slot) => renderReleaseCard(slot))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Empty state if active filter hides every day on Desktop */}
-      {!hasFetchError && !isLoadingWeek && totalVisible === 0 && (
-        <div className="hidden lg:block rounded-2xl card-surface py-10 px-6 text-center space-y-3">
-          <Sparkles className="w-6 h-6 text-[#5B6178] mx-auto" />
-          <p className="text-sm font-semibold text-white">
-            {tr("Aucune sortie trouvée pour ce filtre.")}
-          </p>
-          <div className="flex items-center justify-center gap-2">
-            {onlyMyList && (
+        {/* Right Controls: Context-sensitive to active tab */}
+        {activeTab === "planning" ? (
+          <div className="flex items-center justify-between lg:justify-end gap-1.5 sm:gap-2">
+            {/* Scope Toggle with Spring Pill */}
+            <div className="inline-flex items-center p-0.5 sm:p-1 rounded-xl bg-surface/90 border border-white/[0.09]">
               <button
                 type="button"
                 onClick={() => setOnlyMyList(false)}
-                className="px-4 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-medium text-white cursor-pointer"
+                className={cn(
+                  "relative px-2.5 sm:px-3 py-1.5 rounded-lg text-[11.5px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap",
+                  !onlyMyList ? "text-accent-fg" : "text-[#9AA0B5] hover:text-white"
+                )}
               >
-                {tr("Afficher toutes les sorties")}
+                {!onlyMyList && (
+                  <motion.span
+                    layoutId="sorties-scope-pill"
+                    transition={SPRING_PILL}
+                    className="absolute inset-0 rounded-lg bg-accent shadow-accent"
+                  />
+                )}
+                <span className="relative z-10 sm:hidden">{tr("Toutes")}</span>
+                <span className="relative z-10 hidden sm:inline">
+                  {tr("Toutes les sorties")}
+                </span>
               </button>
-            )}
-            {search && (
               <button
                 type="button"
-                onClick={() => setSearch("")}
-                className="px-4 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-medium text-white cursor-pointer"
+                onClick={() => setOnlyMyList(true)}
+                className={cn(
+                  "relative inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11.5px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap",
+                  onlyMyList ? "text-accent-fg" : "text-[#9AA0B5] hover:text-white"
+                )}
               >
-                {tr("Effacer")}
+                {onlyMyList && (
+                  <motion.span
+                    layoutId="sorties-scope-pill"
+                    transition={SPRING_PILL}
+                    className="absolute inset-0 rounded-lg bg-accent shadow-accent"
+                  />
+                )}
+                <Bookmark className="w-3 h-3 sm:w-3.5 sm:h-3.5 relative z-10" />
+                <span className="relative z-10">
+                  {t("nav.myList")} ({trackedInWeekCount})
+                </span>
               </button>
-            )}
+            </div>
+
+            {/* Week Switcher (< Semaine >) */}
+            <div className="inline-flex items-center gap-0.5 p-0.5 sm:p-1 rounded-xl bg-surface/90 border border-white/[0.09] shrink-0">
+              <button
+                type="button"
+                disabled={weekOffset <= MIN_WEEK_OFFSET || isLoadingWeek}
+                onClick={() => {
+                  setWeekDirection(-1);
+                  setWeekOffset((w) => Math.max(MIN_WEEK_OFFSET, w - 1));
+                }}
+                aria-label={tr("Semaine précédente")}
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[#B4BACD] hover:text-white hover:bg-white/[0.08] disabled:opacity-35 disabled:cursor-not-allowed transition-[transform,background-color,color] duration-150 active:scale-90 cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setWeekDirection(weekOffset > 0 ? -1 : weekOffset < 0 ? 1 : 0);
+                  setWeekOffset(0);
+                  const today = week.days.find((d) => d.isToday);
+                  if (today) {
+                    setActiveMobileDayKey(today.dateKey);
+                    scrollToDayColumn(today.dateKey, "smooth");
+                  }
+                }}
+                title={tr("Revenir à cette semaine")}
+                className={cn(
+                  "px-1.5 sm:px-2.5 h-7 sm:h-8 rounded-lg text-[11.5px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1",
+                  weekOffset === 0
+                    ? "text-white"
+                    : "text-accent-soft hover:bg-white/[0.06]"
+                )}
+              >
+                {isLoadingWeek && <Loader2 className="w-3 h-3 animate-spin" />}
+                {weekOffset === 0 ? (
+                  <>
+                    <span className="sm:hidden">{tr("Semaine")}</span>
+                    <span className="hidden sm:inline">{tr("Cette semaine")}</span>
+                  </>
+                ) : (
+                  <span className="font-mono text-[11px] sm:text-xs">
+                    {week.days[0].shortDate}–{week.days[6].shortDate}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                disabled={weekOffset >= MAX_WEEK_OFFSET || isLoadingWeek}
+                onClick={() => {
+                  setWeekDirection(1);
+                  setWeekOffset((w) => Math.min(MAX_WEEK_OFFSET, w + 1));
+                }}
+                aria-label={tr("Semaine suivante")}
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[#B4BACD] hover:text-white hover:bg-white/[0.08] disabled:opacity-35 disabled:cursor-not-allowed transition-[transform,background-color,color] duration-150 active:scale-90 cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        ) : (
+          /* Seasons Format Quick Filter Pills */
+          <div className="inline-flex items-center p-0.5 sm:p-1 rounded-xl bg-surface/90 border border-white/[0.09] self-start lg:self-auto overflow-x-auto no-scrollbar max-w-full">
+            {(
+              [
+                { id: "ALL" as const, label: tr("Toutes") },
+                { id: "TV" as const, label: "TV" },
+                { id: "MOVIE" as const, label: tr("Films") },
+                { id: "MYLIST" as const, label: t("nav.myList") },
+              ] as const
+            ).map((f) => {
+              const active = seasonFormat === f.id;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setSeasonFormat(f.id)}
+                  className={cn(
+                    "relative px-3 py-1.5 rounded-lg text-[11.5px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap",
+                    active ? "text-accent-fg" : "text-[#9AA0B5] hover:text-white"
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="sorties-season-fmt-pill"
+                      transition={SPRING_PILL}
+                      className="absolute inset-0 rounded-lg bg-accent shadow-accent"
+                    />
+                  )}
+                  <span className="relative z-10">{f.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* ==================================================================== */}
+      {/* TAB 1: PLANNING DE LA SEMAINE (Lundi -> Dimanche, 60/120fps)         */}
+      {/* ==================================================================== */}
+      <AnimatePresence mode="wait" initial={false}>
+        {activeTab === "planning" ? (
+          <motion.div
+            key="tab-planning"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: CINEMA_EASE }}
+            className="space-y-3.5 sm:space-y-4"
+          >
+            {/* Single-line authentic source & count caption */}
+            <div className="flex items-center justify-between gap-2 text-[11px] text-[#7F869C] px-0.5">
+              <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                <span className="relative flex h-2 w-2 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                </span>
+                <span className="sm:hidden truncate">
+                  AniList ·{" "}
+                  <span className="font-mono text-[#A6ACC2]">
+                    {week.days[0].shortDate} – {week.days[6].shortDate}
+                  </span>
+                </span>
+                <span className="hidden sm:inline truncate">
+                  {tr("Sorties officielles AniList")} ·{" "}
+                  <span className="font-mono text-[#A6ACC2]">{localTimeZone}</span>
+                </span>
+              </span>
+              <span className="font-mono text-[#8B91A7] shrink-0">
+                <span className="hidden sm:inline">
+                  {week.days[0].shortDate} – {week.days[6].shortDate} ·{" "}
+                </span>
+                {totalVisible} {t("common.epShort")}
+              </span>
+            </div>
+
+            {/* Mobile & Tablet (< lg): Compact All-7-Days Quick-Jump Strip */}
+            {!hasFetchError && (
+              <div
+                role="tablist"
+                aria-label={tr("Planning des sorties")}
+                className="lg:hidden grid grid-cols-7 gap-1"
+              >
+                {week.days.map((day) => {
+                  const isSelected = activeMobileDayKey === day.dateKey;
+                  const dayNum = day.dateKey.slice(8, 10);
+                  return (
+                    <button
+                      key={day.dateKey}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        setActiveMobileDayKey(day.dateKey);
+                        scrollToDayColumn(day.dateKey, "smooth");
+                      }}
+                      className={cn(
+                        "relative py-1.5 px-0.5 rounded-xl border text-center transition-colors cursor-pointer flex flex-col items-center justify-center overflow-hidden",
+                        isSelected
+                          ? "border-accent text-white"
+                          : day.isToday
+                            ? "bg-surface/95 border-accent/40 text-white"
+                            : "bg-surface/70 border-white/[0.07] text-[#9EA4BA]"
+                      )}
+                    >
+                      {isSelected && (
+                        <motion.span
+                          layoutId="sorties-mobile-day-pill"
+                          transition={SPRING_PILL}
+                          className="absolute inset-0 bg-accent/22 pointer-events-none"
+                        />
+                      )}
+                      <span
+                        className={cn(
+                          "relative z-10 text-[10.5px] font-black uppercase tracking-tight leading-none",
+                          isSelected || day.isToday ? "text-white" : "text-[#E4E8F5]"
+                        )}
+                      >
+                        {day.weekdayShort.slice(0, 3)}
+                      </span>
+                      <span
+                        className={cn(
+                          "relative z-10 text-[11px] font-mono font-bold mt-1 leading-none tabular-nums",
+                          isSelected || day.isToday ? "text-white" : "text-[#B8C0D6]"
+                        )}
+                      >
+                        {dayNum}
+                      </span>
+                      {day.isToday && (
+                        <span className="relative z-10 w-1 h-1 rounded-full bg-accent mt-1" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Fetch Error Banner (never shows fabricated data) */}
+            {hasFetchError && !isLoadingWeek && (
+              <div className="rounded-2xl card-surface border border-rose-500/30 p-6 text-center space-y-3">
+                <p className="text-sm font-semibold text-white">
+                  {tr("Impossible de charger le planning AniList pour cette semaine.")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void loadWeekSchedule(week.mondayKey)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent text-accent-fg text-xs font-semibold cursor-pointer hover:opacity-90 transition-opacity"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{tr("Réessayer")}</span>
+                </button>
+              </div>
+            )}
+
+            {/* Unified 7-Column Weekly Board with directional week transition */}
+            {!hasFetchError && (
+              <motion.div
+                key={week.mondayKey}
+                initial={
+                  weekDirection !== 0
+                    ? { opacity: 0.35, x: weekDirection * 22 }
+                    : false
+                }
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.24, ease: CINEMA_EASE }}
+                ref={setBoardRailNode}
+                onScroll={handleBoardScroll}
+                className="overflow-x-auto touch-rail no-scrollbar snap-x snap-proximity lg:snap-none -mx-3 px-3 sm:-mx-5 sm:px-5 lg:mx-0 lg:px-0 pb-2"
+              >
+                <div className="flex gap-2.5 lg:grid lg:grid-cols-7 xl:gap-3 lg:min-w-[1080px] items-start">
+                  {week.days.map((day, dayIdx) => {
+                    const items = byDay[day.dateKey] ?? [];
+                    return (
+                      <section
+                        key={day.dateKey}
+                        ref={(el) => {
+                          columnRefs.current[day.dateKey] = el;
+                        }}
+                        aria-label={`${day.weekdayUpper} ${day.shortDate}`}
+                        style={{ animationDelay: `${dayIdx * 24}ms` }}
+                        className={cn(
+                          "shiori-col-enter w-[174px] sm:w-[202px] lg:w-auto shrink-0 snap-start rounded-2xl flex flex-col",
+                          day.isToday
+                            ? "bg-gradient-to-b from-accent/[0.11] via-accent/[0.03] to-transparent border border-accent/35 px-2 pb-3 pt-2.5"
+                            : "px-1 pb-3 pt-2.5"
+                        )}
+                      >
+                        {/* Day Column Header: LUNDI + Divider + 07/12 */}
+                        <div className="text-center px-1">
+                          <h2
+                            className={cn(
+                              "text-[14.5px] xl:text-[15.5px] font-black tracking-[0.08em] uppercase truncate text-white",
+                              day.isToday && "drop-shadow-[0_1px_10px_rgb(var(--shiori-accent-rgb)/0.45)]"
+                            )}
+                          >
+                            {day.weekdayUpper}
+                          </h2>
+                          <div
+                            className={cn(
+                              "h-[2.5px] w-full my-1.5 rounded-full",
+                              day.isToday ? "bg-accent" : "bg-white/[0.22]"
+                            )}
+                          />
+                          <p
+                            className={cn(
+                              "text-[12.5px] font-mono font-bold tabular-nums",
+                              day.isToday ? "text-white" : "text-[#CBD1E4]"
+                            )}
+                          >
+                            {day.shortDate}
+                          </p>
+                        </div>
+
+                        {/* Cards Stack */}
+                        <div className="mt-3 flex flex-col gap-2.5">
+                          {isLoadingWeek ? (
+                            Array.from({ length: 4 }).map((_, idx) => (
+                              <div
+                                key={idx}
+                                className="rounded-xl overflow-hidden bg-[#10131F] border border-white/[0.06] animate-pulse"
+                              >
+                                <div className="aspect-[16/10] bg-white/[0.05]" />
+                                <div className="p-2.5 space-y-2">
+                                  <div className="h-3 w-4/5 rounded bg-white/[0.07]" />
+                                  <div className="flex justify-between">
+                                    <div className="h-2.5 w-16 rounded bg-white/[0.05]" />
+                                    <div className="h-2.5 w-10 rounded bg-white/[0.06]" />
+                                  </div>
+                                </div>
+                              </div>
+                            ))
+                          ) : items.length === 0 ? (
+                            <p className="py-10 text-center text-[11px] text-[#5D6378]">
+                              {tr("Aucune sortie")}
+                            </p>
+                          ) : (
+                            items.map((item, cardIndex) => {
+                              const entry = getEntry(item.slot.media.id);
+                              const isWatching = isWeeklyTrackedEntry(entry);
+                              const isPast = item.slot.airingAt * 1000 <= nowMs;
+                              const isWatched = Boolean(
+                                entry && entry.progress >= item.slot.episode
+                              );
+                              return (
+                                <ReleaseCard
+                                  key={`${item.slot.media.id}-${item.slot.episode}`}
+                                  slot={item.slot}
+                                  title={item.title}
+                                  formatPill={item.formatPill}
+                                  airTime={item.airTime}
+                                  episodeLabel={item.episodeLabel}
+                                  isWatching={isWatching}
+                                  isPast={isPast}
+                                  isWatched={isWatched}
+                                  cardIndex={cardIndex}
+                                  labels={releaseCardLabels}
+                                  onToggleWatched={handleToggleWatched}
+                                  onOpenQuickEdit={openQuickEdit}
+                                  onOpenContextMenu={openContextMenu}
+                                />
+                              );
+                            })
+                          )}
+                        </div>
+                      </section>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
+
+            {/* Empty state if active filter hides every day */}
+            {!hasFetchError && !isLoadingWeek && totalVisible === 0 && (
+              <div className="rounded-2xl card-surface py-10 px-6 text-center space-y-3">
+                <Sparkles className="w-6 h-6 text-[#5B6178] mx-auto" />
+                <p className="text-sm font-semibold text-white">
+                  {tr("Aucune sortie trouvée pour ce filtre.")}
+                </p>
+                <div className="flex items-center justify-center gap-2">
+                  {onlyMyList && (
+                    <button
+                      type="button"
+                      onClick={() => setOnlyMyList(false)}
+                      className="px-4 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-medium text-white cursor-pointer"
+                    >
+                      {tr("Afficher toutes les sorties")}
+                    </button>
+                  )}
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      className="px-4 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-medium text-white cursor-pointer"
+                    >
+                      {tr("Effacer")}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </motion.div>
+        ) : (
+          /* ==================================================================== */
+          /* TAB 2: SAISONS & PROCHAINEMENT (Automne, Hiver, Printemps, Été, TBA) */
+          /* ==================================================================== */
+          <motion.div
+            key="tab-seasons"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: CINEMA_EASE }}
+            className="space-y-4"
+          >
+            {/* Clean Horizontal Season Selector (Automne, Hiver, Printemps, Été, Annoncés) */}
+            <div className="flex items-center gap-2 overflow-x-auto touch-rail no-scrollbar pb-1 -mx-3 px-3 sm:mx-0 sm:px-0">
+              {seasons.map((bucket) => {
+                const isSelected = activeSeason?.id === bucket.id;
+                return (
+                  <button
+                    key={bucket.id}
+                    type="button"
+                    onClick={() => setSelectedSeasonId(bucket.id)}
+                    className={cn(
+                      "relative px-3.5 py-2 rounded-xl border text-left transition-colors cursor-pointer shrink-0 overflow-hidden",
+                      isSelected
+                        ? "border-accent text-white"
+                        : "bg-surface/80 border-white/[0.08] text-[#9EA4BA] hover:text-white hover:border-white/[0.18]"
+                    )}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="sorties-season-bucket-pill"
+                        transition={SPRING_PILL}
+                        className="absolute inset-0 bg-accent/18 pointer-events-none"
+                      />
+                    )}
+                    <div className="relative z-10 flex items-center gap-2">
+                      <span className="text-xs sm:text-[13px] font-bold whitespace-nowrap">
+                        {getSeasonBucketLabel(bucket)}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md",
+                          isSelected
+                            ? "bg-accent text-accent-fg"
+                            : "bg-white/[0.07] text-[#9EA4BA]"
+                        )}
+                      >
+                        {bucket.items.length}
+                      </span>
+                    </div>
+                    <span
+                      className={cn(
+                        "relative z-10 block text-[9.5px] font-mono uppercase tracking-wider mt-0.5",
+                        bucket.isCurrent
+                          ? "text-emerald-400"
+                          : bucket.isNext
+                            ? "text-amber-300"
+                            : "text-[#7A8096]"
+                      )}
+                    >
+                      {getSeasonBucketSublabel(bucket)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Active Season Summary Row */}
+            {activeSeason && (
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#7F869C] px-0.5">
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarClock className="w-3.5 h-3.5 text-accent-soft" />
+                  <span className="font-semibold text-[#D6DAE8]">
+                    {getSeasonBucketLabel(activeSeason)}
+                  </span>
+                  <span>·</span>
+                  <span>{tr("Sorties officielles AniList")}</span>
+                </span>
+                <span className="font-mono text-[#8B91A7]">
+                  {filteredSeasonItems.length}
+                </span>
+              </div>
+            )}
+
+            {/* Lightweight, 120fps Seasonal Poster Grid */}
+            {filteredSeasonItems.length === 0 ? (
+              <div className="rounded-2xl card-surface py-12 px-6 text-center space-y-3">
+                <Sparkles className="w-6 h-6 text-[#5B6178] mx-auto" />
+                <p className="text-sm font-semibold text-white">
+                  {tr("Aucune sortie trouvée pour ce filtre.")}
+                </p>
+                <div className="flex items-center justify-center gap-2">
+                  {seasonFormat !== "ALL" && (
+                    <button
+                      type="button"
+                      onClick={() => setSeasonFormat("ALL")}
+                      className="px-4 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-medium text-white cursor-pointer"
+                    >
+                      {tr("Afficher toutes les sorties")}
+                    </button>
+                  )}
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      className="px-4 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-medium text-white cursor-pointer"
+                    >
+                      {tr("Effacer")}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div
+                key={`${activeSeason?.id ?? "empty"}-${seasonFormat}`}
+                className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3.5"
+              >
+                {filteredSeasonItems.map((media, idx) => {
+                  const title = getDisplayTitle(media);
+                  const entry = getEntry(media.id);
+                  const rel = formatSeasonStartDate(
+                    media,
+                    nowMs,
+                    monthsShort,
+                    tSeasonYear,
+                    tr("Date à confirmer"),
+                    lang
+                  );
+                  return (
+                    <SeasonCard
+                      key={media.id}
+                      media={media}
+                      title={title}
+                      releaseLabel={rel.label}
+                      daysUntilLabel={
+                        rel.daysUntil ? tr("Dans {n}j", { n: rel.daysUntil }) : null
+                      }
+                      formatLabel={tFormat(media.format)}
+                      epShort={t("common.epShort")}
+                      statusLabel={entry ? tStatus(entry.status, media.type) : null}
+                      addLabel={
+                        media.status === "RELEASING"
+                          ? tStatus("WATCHING", media.type)
+                          : tStatus("PLAN_TO_WATCH", media.type)
+                      }
+                      trailerTitle={t("detail.watchTrailer")}
+                      cardIndex={idx}
+                      onAction={handleSeasonAction}
+                      onTrailer={openTrailer}
+                      onOpenContextMenu={openContextMenu}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

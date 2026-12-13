@@ -65,7 +65,7 @@ export function HomeCuratedTabsSection({
       label: tr("Prochainement"),
       subtitle: tr("Les sorties les plus attendues des prochaines saisons"),
       icon: Rocket,
-      href: "/discover?status=NOT_YET_RELEASED&sort=POPULARITY_DESC",
+      href: "/calendar?tab=seasons",
       cta: tr("Calendrier des saisons"),
       items: upcoming,
     },

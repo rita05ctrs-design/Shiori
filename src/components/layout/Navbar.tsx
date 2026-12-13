@@ -32,6 +32,7 @@ import { CONTENT_LANGUAGES } from "@/lib/i18n";
 import type { UiMessageKey } from "@/lib/ui-translations";
 import { NotificationsPopover } from "@/components/notifications/NotificationsPopover";
 import { ThemeQuickPopover } from "@/components/layout/ThemeQuickPopover";
+import { LanguageQuickPopover } from "@/components/layout/LanguageQuickPopover";
 import { QuickEpisodesPopover } from "@/components/episodes/QuickEpisodesPopover";
 import { GlobalAnnouncementBanner } from "@/components/layout/GlobalAnnouncementBanner";
 import { MobileLiquidDock } from "@/components/layout/MobileLiquidDock";
@@ -92,10 +93,10 @@ const MOBILE_BOTTOM_NAV: {
     match: (p: string) => p === "/",
   },
   {
-    href: "/episodes",
-    labelKey: "nav.week",
-    icon: ListChecks,
-    match: (p: string) => p.startsWith("/episodes") || p.startsWith("/calendar"),
+    href: "/calendar",
+    labelKey: "nav.releases",
+    icon: CalendarDays,
+    match: (p: string) => p.startsWith("/calendar") || p.startsWith("/episodes"),
   },
   {
     href: "/library",
@@ -353,6 +354,9 @@ export function Navbar() {
 
             {/* Quick Theme Customizer (Desktop & Mobile — 2 taps anywhere) */}
             <ThemeQuickPopover />
+
+            {/* Quick App Language Switcher (1 tap anywhere on Desktop & Mobile) */}
+            <LanguageQuickPopover />
 
             {/* Private Messages Shortcut (shown in top bar when authenticated) */}
             {isAuthenticated && (

@@ -2749,6 +2749,46 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Nenhum lançamento encontrado para este filtro.",
     ja: "このフィルターに一致する放送はありません。",
   },
+  "Toutes": {
+    en: "All",
+    es: "Todas",
+    de: "Alle",
+    it: "Tutte",
+    pt: "Todas",
+    ja: "すべて",
+  },
+  "Planning": {
+    en: "Schedule",
+    es: "Calendario",
+    de: "Zeitplan",
+    it: "Calendario",
+    pt: "Calendário",
+    ja: "週間表",
+  },
+  "Saisons": {
+    en: "Seasons",
+    es: "Temporadas",
+    de: "Saisons",
+    it: "Stagioni",
+    pt: "Temporadas",
+    ja: "シーズン",
+  },
+  "En cours": {
+    en: "Current",
+    es: "En curso",
+    de: "Aktuell",
+    it: "In corso",
+    pt: "Atual",
+    ja: "放送中",
+  },
+  "Prochaine": {
+    en: "Next",
+    es: "Próxima",
+    de: "Nächste",
+    it: "Prossima",
+    pt: "Próxima",
+    ja: "来季",
+  },
 };
 
 export const UI_PHRASES: Record<string, PhraseMap> = {

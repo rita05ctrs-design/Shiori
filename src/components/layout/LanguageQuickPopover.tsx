@@ -1,115 +1,116 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Check, Languages } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Check, Globe, Languages } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
-import { CONTENT_LANGUAGE_MAP, CONTENT_LANGUAGES } from "@/lib/i18n";
+import { CONTENT_LANGUAGES, CONTENT_LANGUAGE_MAP } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function LanguageQuickPopover() {
   const { contentLanguage, setContentLanguage } = useShiori();
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+    const onOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
-    const onKey = (e: KeyboardEvent) => {
+    const onEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onEscape);
     return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onEscape);
     };
   }, [open]);
 
-  const active = CONTENT_LANGUAGE_MAP.get(contentLanguage) ?? CONTENT_LANGUAGES[0];
+  const currentLang = CONTENT_LANGUAGE_MAP.get(contentLanguage) ?? CONTENT_LANGUAGES[0];
 
   return (
-    <div ref={ref} className="relative">
+    <div className="relative" ref={containerRef}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={`${t("nav.appLanguage")} : ${active.label}`}
+        aria-label={`${t("nav.appLanguage")}: ${currentLang.label}`}
         aria-expanded={open}
-        title={`${t("nav.appLanguage")} : ${active.label}`}
+        title={`${t("nav.appLanguage")} (${currentLang.label})`}
         className={cn(
-          "h-8.5 sm:h-9 px-2 sm:px-2.5 rounded-full border flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer",
+          "h-8.5 sm:h-9 px-2 sm:px-2.5 rounded-full border inline-flex items-center justify-center gap-1 transition-[transform,background-color,border-color,color] duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer",
           open
             ? "bg-accent/20 border-accent/55 text-white"
-            : "bg-white/[0.045] hover:bg-white/[0.09] border-white/[0.08] hover:border-white/[0.18] text-[#B8BCCB] hover:text-white"
+            : "bg-white/[0.045] hover:bg-white/[0.09] border-white/[0.09] hover:border-white/[0.2] text-[#D2D6E4] hover:text-white"
         )}
       >
-        <Languages className="w-3.5 h-3.5 text-accent-soft shrink-0" />
-        <span className="font-mono text-[10.5px] sm:text-[11px] font-bold tracking-wider">
-          {active.code}
+        <Globe className="w-3.5 h-3.5 text-accent-soft shrink-0" />
+        <span className="font-mono text-[10.5px] sm:text-[11px] font-bold tracking-wider uppercase leading-none">
+          {currentLang.code}
         </span>
       </button>
 
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.96 }}
+            initial={{ opacity: 0, y: 8, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 420, damping: 28 }}
-            className="fixed inset-x-3 top-[calc(4rem+env(safe-area-inset-top))] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-2xl bg-surface-solid border border-white/[0.13] shadow-[0_24px_60px_rgba(0,0,0,0.88)] p-2.5 z-50 space-y-1.5"
+            exit={{ opacity: 0, y: 6, scale: 0.97 }}
+            transition={{ duration: 0.15 }}
+            role="menu"
+            aria-label={t("nav.appLanguage")}
+            className="fixed inset-x-3 top-[calc(4rem+env(safe-area-inset-top))] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-56 rounded-2xl bg-surface-solid border border-white/[0.13] shadow-[0_28px_72px_rgba(0,0,0,0.92)] overflow-hidden z-50"
           >
-            <div className="px-2 py-1 border-b border-white/[0.07]">
-              <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-accent-soft">
+            <div className="px-3.5 py-2.5 border-b border-white/[0.08] bg-surface-solid-header flex items-center gap-2">
+              <Languages className="w-3.5 h-3.5 text-accent" />
+              <span className="text-xs font-semibold text-white">
                 {t("nav.appLanguage")}
-              </p>
-              <p className="text-[11px] text-[#8E93A6] mt-0.5">
-                {t("nav.appLanguageSub")}
-              </p>
+              </span>
             </div>
 
-            <div className="space-y-1">
-              {CONTENT_LANGUAGES.map((lang) => {
-                const isSelected = lang.id === contentLanguage;
+            <div className="p-1.5 space-y-0.5">
+              {CONTENT_LANGUAGES.map((langOption) => {
+                const isActive = contentLanguage === langOption.id;
                 return (
                   <button
-                    key={lang.id}
+                    key={langOption.id}
                     type="button"
+                    role="menuitemradio"
+                    aria-checked={isActive}
                     onClick={() => {
-                      setContentLanguage(lang.id);
+                      setContentLanguage(langOption.id);
                       setOpen(false);
                     }}
                     className={cn(
-                      "w-full px-2.5 py-2 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer",
-                      isSelected
-                        ? "bg-accent/18 border-accent/45 text-white"
-                        : "bg-transparent hover:bg-white/[0.06] border-transparent text-[#C8CCE0] hover:text-white"
+                      "w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer",
+                      isActive
+                        ? "bg-accent/18 text-white"
+                        : "text-[#D4D8E6] hover:bg-white/[0.07] hover:text-white"
                     )}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className={cn(
-                          "w-7 h-7 rounded-lg font-mono text-[11px] font-bold flex items-center justify-center shrink-0 border",
-                          isSelected
-                            ? "bg-accent text-accent-fg border-accent"
-                            : "bg-white/[0.05] text-[#B8BCCB] border-white/[0.09]"
+                          "px-1.5 py-0.5 rounded-md font-mono text-[10px] font-bold tracking-wider shrink-0",
+                          isActive
+                            ? "bg-accent text-accent-fg"
+                            : "bg-white/[0.07] text-[#A8AFC4]"
                         )}
                       >
-                        {lang.code}
+                        {langOption.code}
                       </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold truncate">{lang.label}</p>
-                        <p className="text-[10px] text-[#858A9E] truncate">
-                          {lang.description}
-                        </p>
-                      </div>
+                      <span className="text-[13px] font-semibold truncate">
+                        {langOption.label}
+                      </span>
                     </div>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-accent-soft shrink-0" />}
+                    {isActive && (
+                      <Check className="w-3.5 h-3.5 text-accent shrink-0 stroke-[2.8]" />
+                    )}
                   </button>
                 );
               })}

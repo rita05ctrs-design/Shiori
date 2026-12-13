@@ -29,7 +29,7 @@ const cormorant = Cormorant_Garamond({
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains",
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const SITE_URL = "https://shiori-lac.vercel.app";

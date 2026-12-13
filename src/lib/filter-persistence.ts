@@ -564,9 +564,12 @@ export function searchParamsToDiscoverState(
 /* -------------------------------------------------------------------------- */
 
 export interface PersistedCalendarState {
+  tab?: "planning" | "seasons";
   onlyMyList?: boolean;
   search?: string;
   weekOffset?: number;
+  selectedSeasonId?: string;
+  seasonFormat?: "ALL" | "TV" | "MOVIE" | "MYLIST";
 }
 
 export interface PersistedCommunityState {

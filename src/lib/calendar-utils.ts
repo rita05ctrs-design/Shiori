@@ -9,14 +9,42 @@ export interface CalendarMonthCell {
   premiereCount: number;
 }
 
-export function formatDateKeyInTimezone(date: Date, timeZone?: string): string {
-  try {
-    const parts = new Intl.DateTimeFormat("en-CA", {
+const dateKeyFmtCache = new Map<string, Intl.DateTimeFormat>();
+const airTimeFmtCache = new Map<string, Intl.DateTimeFormat>();
+
+function getCachedDateKeyFormatter(timeZone?: string): Intl.DateTimeFormat {
+  const key = timeZone || "__local__";
+  let fmt = dateKeyFmtCache.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat("en-CA", {
       timeZone,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-    }).formatToParts(date);
+    });
+    dateKeyFmtCache.set(key, fmt);
+  }
+  return fmt;
+}
+
+function getCachedAirTimeFormatter(timeZone?: string): Intl.DateTimeFormat {
+  const key = timeZone || "__local__";
+  let fmt = airTimeFmtCache.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone,
+    });
+    airTimeFmtCache.set(key, fmt);
+  }
+  return fmt;
+}
+
+export function formatDateKeyInTimezone(date: Date, timeZone?: string): string {
+  try {
+    const parts = getCachedDateKeyFormatter(timeZone).formatToParts(date);
     const y = parts.find((p) => p.type === "year")?.value ?? String(date.getFullYear());
     const m = parts.find((p) => p.type === "month")?.value ?? String(date.getMonth() + 1).padStart(2, "0");
     const d = parts.find((p) => p.type === "day")?.value ?? String(date.getDate()).padStart(2, "0");
@@ -160,12 +188,7 @@ export function formatCompactAirTime(
 ): string {
   if (!Number.isFinite(unixSec) || unixSec <= 0) return "--:--";
   try {
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-      timeZone,
-    }).formatToParts(new Date(unixSec * 1000));
+    const parts = getCachedAirTimeFormatter(timeZone).formatToParts(new Date(unixSec * 1000));
     let hour = parts.find((p) => p.type === "hour")?.value ?? "00";
     const minute = parts.find((p) => p.type === "minute")?.value ?? "00";
     if (hour === "24") hour = "00";

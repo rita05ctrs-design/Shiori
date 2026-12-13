@@ -1440,15 +1440,6 @@ export async function fetchSeasonalCalendarData(): Promise<SeasonalBucket[]> {
 
     return buckets;
   } catch {
-    const seed = getSeedData();
-    return [
-      {
-        id: targets[0].id,
-        label: targets[0].label,
-        sublabel: "Saison en cours",
-        isCurrent: true,
-        items: seed.trending,
-      },
-    ];
+    return [];
   }
 }
