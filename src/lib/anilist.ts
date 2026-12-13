@@ -1117,18 +1117,62 @@ export async function fetchMediaDetail(id: number): Promise<MediaDetail | null> 
   }
 }
 
-export async function fetchWeeklySchedule(): Promise<AiringScheduleItem[]> {
-  const seed = getSeedData();
-  try {
-    // Rolling 7-day window starting from Today 00:00 -> Today + 7 days
-    // so upcoming episodes for the next 7 days are ALWAYS visible (even on Sunday!)
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    const endWindow = new Date(startOfToday);
-    endWindow.setDate(endWindow.getDate() + 7);
+export interface FetchWeeklyScheduleOptions {
+  /** Calendar week offset from the current week (clamped to -4..+4). */
+  weekOffset?: number;
+  /** Optional explicit Monday date key (YYYY-MM-DD) in the viewer's local timezone. */
+  mondayKey?: string;
+}
 
-    const startSec = Math.floor(startOfToday.getTime() / 1000);
-    const endSec = Math.floor(endWindow.getTime() / 1000);
+/**
+ * Fetches the authentic Monday -> Sunday weekly anime release schedule directly
+ * from AniList `airingSchedules` (with a ±24h UTC buffer so every browser timezone
+ * from UTC-12 to UTC+14 has complete local Monday..Sunday coverage).
+ *
+ * Strictly returns ONLY real AniList scheduled episodes — never falls back to
+ * fabricated or stale demo seed dates.
+ */
+export async function fetchWeeklySchedule(
+  options?: FetchWeeklyScheduleOptions
+): Promise<AiringScheduleItem[]> {
+  try {
+    const clampedOffset = Math.max(
+      -4,
+      Math.min(4, Math.trunc(options?.weekOffset ?? 0))
+    );
+
+    let mondayUtcMs: number;
+    const explicitMonday = options?.mondayKey
+      ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(options.mondayKey.trim())
+      : null;
+
+    if (explicitMonday) {
+      const y = Number(explicitMonday[1]);
+      const m = Number(explicitMonday[2]);
+      const d = Number(explicitMonday[3]);
+      const parsed = Date.UTC(y, m - 1, d, 0, 0, 0);
+      const nowMs = Date.now();
+      // Guard against absurd dates (> 45 days away from today)
+      if (Number.isFinite(parsed) && Math.abs(parsed - nowMs) <= 45 * 86400 * 1000) {
+        mondayUtcMs = parsed;
+      } else {
+        const now = new Date();
+        const utcDayMon0 = (now.getUTCDay() + 6) % 7;
+        mondayUtcMs =
+          Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - utcDayMon0) +
+          clampedOffset * 7 * 86400 * 1000;
+      }
+    } else {
+      const now = new Date();
+      const utcDayMon0 = (now.getUTCDay() + 6) % 7; // Mon=0..Sun=6
+      mondayUtcMs =
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - utcDayMon0) +
+        clampedOffset * 7 * 86400 * 1000;
+    }
+
+    // ±24h buffer around Monday 00:00 UTC .. Sunday 23:59 UTC so any viewer timezone gets full 7 days
+    const startSec = Math.floor(mondayUtcMs / 1000) - 86400;
+    const endSec = Math.floor(mondayUtcMs / 1000) + 8 * 86400;
 
     const query = `
       query ($start: Int, $end: Int) {
@@ -1156,32 +1200,62 @@ export async function fetchWeeklySchedule(): Promise<AiringScheduleItem[]> {
             media { ${MEDIA_FRAGMENT} isAdult }
           }
         }
+        page5: Page(page: 5, perPage: 50) {
+          airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
+            id airingAt episode timeUntilAiring
+            media { ${MEDIA_FRAGMENT} isAdult }
+          }
+        }
+        page6: Page(page: 6, perPage: 50) {
+          airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
+            id airingAt episode timeUntilAiring
+            media { ${MEDIA_FRAGMENT} isAdult }
+          }
+        }
       }
     `;
 
-    const data = await queryAniList(query, { start: startSec, end: endSec }, 300);
+    const data = await queryAniList(query, { start: startSec, end: endSec }, 180);
     const combined = [
       ...(data.page1?.airingSchedules ?? []),
       ...(data.page2?.airingSchedules ?? []),
       ...(data.page3?.airingSchedules ?? []),
       ...(data.page4?.airingSchedules ?? []),
+      ...(data.page5?.airingSchedules ?? []),
+      ...(data.page6?.airingSchedules ?? []),
     ];
 
-    const filtered: AiringScheduleItem[] = combined
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .filter((s: any) => s.media && !s.media.isAdult && (s.media.popularity ?? 0) > 1200)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .map((s: any) => ({
+    const seen = new Set<string>();
+    const filtered: AiringScheduleItem[] = [];
+    for (const s of combined) {
+      if (
+        !s?.media ||
+        s.media.isAdult ||
+        s.media.format === "MUSIC" ||
+        (s.media.popularity ?? 0) < 1000 ||
+        typeof s.airingAt !== "number" ||
+        s.airingAt <= 0 ||
+        typeof s.episode !== "number" ||
+        s.episode <= 0
+      ) {
+        continue;
+      }
+      const dedupeKey = `${s.media.id}-${s.episode}`;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+      filtered.push({
         id: s.id,
         airingAt: s.airingAt,
         episode: s.episode,
         timeUntilAiring: s.timeUntilAiring,
         media: normalizeMedia(s.media),
-      }));
+      });
+    }
 
-    return filtered.length > 0 ? filtered : seed.airing;
+    filtered.sort((a, b) => a.airingAt - b.airingAt);
+    return filtered;
   } catch {
-    return seed.airing;
+    return [];
   }
 }
 

@@ -45,6 +45,163 @@ export function formatTimeInTimezone(unixSec: number, timeZone?: string): string
   }
 }
 
+export interface CalendarWeekDay {
+  dateKey: string; // YYYY-MM-DD in active timezone
+  dayOfWeekIndex: number; // 0 = Monday ... 6 = Sunday
+  weekdayUpper: string; // e.g. "LUNDI"
+  weekdayShort: string; // e.g. "Lun"
+  shortDate: string; // e.g. "07/12"
+  isToday: boolean;
+  isPastDay: boolean;
+}
+
+function parseDateKeyParts(dateKey: string): { year: number; month: number; day: number } | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (!Number.isFinite(year) || month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return { year, month, day };
+}
+
+function formatUtcNoonKey(d: Date): string {
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Returns the exact YYYY-MM-DD key of the Monday for `date` in `timeZone`,
+ * optionally shifted by `weekOffset` calendar weeks (zero DST drift).
+ */
+export function getMondayDateKey(
+  date: Date,
+  timeZone?: string,
+  weekOffset = 0
+): string {
+  const todayKey = formatDateKeyInTimezone(date, timeZone);
+  const parts = parseDateKeyParts(todayKey);
+  if (!parts) return todayKey;
+  const anchorUtc = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 12, 0, 0));
+  const monOffset = (anchorUtc.getUTCDay() + 6) % 7; // Mon=0 ... Sun=6
+  const mondayUtc = new Date(
+    Date.UTC(parts.year, parts.month - 1, parts.day - monOffset + weekOffset * 7, 12, 0, 0)
+  );
+  return formatUtcNoonKey(mondayUtc);
+}
+
+/**
+ * Builds the authentic Monday -> Sunday 7-day calendar week for the given anchor date,
+ * week offset, timezone, and UI locale.
+ */
+export function buildMondayToSundayWeek(options: {
+  anchorDate: Date;
+  weekOffset?: number;
+  timeZone?: string;
+  locale?: string;
+}): {
+  mondayKey: string;
+  sundayKey: string;
+  days: CalendarWeekDay[];
+} {
+  const { anchorDate, weekOffset = 0, timeZone, locale = "fr-FR" } = options;
+  const todayKey = formatDateKeyInTimezone(anchorDate, timeZone);
+  const mondayKey = getMondayDateKey(anchorDate, timeZone, weekOffset);
+  const monParts = parseDateKeyParts(mondayKey) ?? {
+    year: anchorDate.getUTCFullYear(),
+    month: anchorDate.getUTCMonth() + 1,
+    day: anchorDate.getUTCDate(),
+  };
+
+  const longDayFmt = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" });
+  const shortDayFmt = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  const shortDateFmt = new Intl.DateTimeFormat(locale, {
+    day: "2-digit",
+    month: "2-digit",
+    timeZone: "UTC",
+  });
+
+  const days: CalendarWeekDay[] = Array.from({ length: 7 }, (_, i) => {
+    const dayUtc = new Date(Date.UTC(monParts.year, monParts.month - 1, monParts.day + i, 12, 0, 0));
+    const dateKey = formatUtcNoonKey(dayUtc);
+    const weekdayUpper = longDayFmt.format(dayUtc).toUpperCase();
+    const rawShort = shortDayFmt.format(dayUtc).replace(/\.$/, "");
+    const weekdayShort = rawShort ? rawShort.charAt(0).toUpperCase() + rawShort.slice(1) : rawShort;
+    const shortDate = shortDateFmt.format(dayUtc).replace(/\.$/, "");
+
+    return {
+      dateKey,
+      dayOfWeekIndex: i,
+      weekdayUpper,
+      weekdayShort,
+      shortDate,
+      isToday: dateKey === todayKey,
+      isPastDay: dateKey < todayKey,
+    };
+  });
+
+  return {
+    mondayKey: days[0].dateKey,
+    sundayKey: days[6].dateKey,
+    days,
+  };
+}
+
+/**
+ * Formats an authentic Unix timestamp as compact local release time:
+ * "13h50" in French, "13:50" in other locales. Never fabricates unknown times.
+ */
+export function formatCompactAirTime(
+  unixSec: number,
+  timeZone?: string,
+  lang = "fr"
+): string {
+  if (!Number.isFinite(unixSec) || unixSec <= 0) return "--:--";
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone,
+    }).formatToParts(new Date(unixSec * 1000));
+    let hour = parts.find((p) => p.type === "hour")?.value ?? "00";
+    const minute = parts.find((p) => p.type === "minute")?.value ?? "00";
+    if (hour === "24") hour = "00";
+    return lang === "fr" ? `${hour}h${minute}` : `${hour}:${minute}`;
+  } catch {
+    const d = new Date(unixSec * 1000);
+    const hour = String(d.getHours()).padStart(2, "0");
+    const minute = String(d.getMinutes()).padStart(2, "0");
+    return lang === "fr" ? `${hour}h${minute}` : `${hour}:${minute}`;
+  }
+}
+
+/**
+ * Extracts an authentic season + episode label strictly when the official title
+ * explicitly states a season number (never invents "Saison 1" for unnumbered sequels).
+ */
+export function formatAuthenticEpisodeLabel(
+  titles: Array<string | null | undefined>,
+  episode: number,
+  labels: { seasonLabel: string; episodeLabel: string; epShortLabel: string }
+): string {
+  for (const raw of titles) {
+    if (!raw) continue;
+    const explicit =
+      /(?:season|saison)\s*(\d{1,2})\b/i.exec(raw) ??
+      /\b(\d{1,2})(?:nd|rd|th)\s+season\b/i.exec(raw);
+    if (explicit) {
+      const seasonNum = Number(explicit[1]);
+      if (Number.isFinite(seasonNum) && seasonNum >= 1 && seasonNum <= 30) {
+        return `${labels.seasonLabel} ${seasonNum} · ${labels.epShortLabel} ${episode}`;
+      }
+    }
+  }
+  return `${labels.episodeLabel} ${episode}`;
+}
+
 /**
  * Builds a Monday-first 6-week (or 5-week) month grid populated strictly from authentic
  * AniList airing timestamps and recorded seasonal premiere `startDate`s (zero invented times).

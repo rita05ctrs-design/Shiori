@@ -564,12 +564,9 @@ export function searchParamsToDiscoverState(
 /* -------------------------------------------------------------------------- */
 
 export interface PersistedCalendarState {
-  tzMode: "local" | "jst";
-  viewMode: "day" | "week" | "month";
-  scheduleOnlyMyList: boolean;
-  selectedSeasonId: string;
-  seasonFormat: "ALL" | "TV" | "MOVIE" | "ONA_OVA" | "MYLIST";
-  seasonSearch: string;
+  onlyMyList?: boolean;
+  search?: string;
+  weekOffset?: number;
 }
 
 export interface PersistedCommunityState {

@@ -24,6 +24,10 @@ import {
   formatDateKeyInTimezone,
   formatTimeInTimezone,
   buildMonthCalendarGrid,
+  getMondayDateKey,
+  buildMondayToSundayWeek,
+  formatCompactAirTime,
+  formatAuthenticEpisodeLabel,
 } from "../src/lib/calendar-utils.ts";
 import { computeProfileAffinity } from "../src/lib/affinity.ts";
 import {
@@ -379,6 +383,47 @@ test("calendar-utils: timezone conversion distinguishes UTC and JST across midni
   assert.equal(apr6?.airingCount, 1);
   assert.equal(apr6?.isToday, true);
   assert.equal(apr1?.premiereCount, 1);
+
+  // Monday -> Sunday weekly planning helpers
+  const sundayParis = new Date("2026-12-13T15:30:00Z"); // Sunday 13 Dec 2026 16:30 CET
+  assert.equal(getMondayDateKey(sundayParis, "Europe/Paris", 0), "2026-12-07");
+  assert.equal(getMondayDateKey(sundayParis, "Europe/Paris", -1), "2026-11-30");
+  assert.equal(getMondayDateKey(sundayParis, "Europe/Paris", 1), "2026-12-14");
+
+  const week = buildMondayToSundayWeek({
+    anchorDate: sundayParis,
+    weekOffset: 0,
+    timeZone: "Europe/Paris",
+    locale: "fr-FR",
+  });
+  assert.equal(week.days.length, 7);
+  assert.equal(week.mondayKey, "2026-12-07");
+  assert.equal(week.sundayKey, "2026-12-13");
+  assert.equal(week.days[0].weekdayUpper, "LUNDI");
+  assert.equal(week.days[0].shortDate, "07/12");
+  assert.equal(week.days[6].weekdayUpper, "DIMANCHE");
+  assert.equal(week.days[6].isToday, true);
+  assert.equal(week.days[5].isPastDay, true);
+
+  // Authentic compact air time formatting
+  const unixSample = Math.floor(new Date("2026-12-13T08:30:00Z").getTime() / 1000);
+  assert.equal(formatCompactAirTime(unixSample, "Europe/Paris", "fr"), "09h30");
+  assert.equal(formatCompactAirTime(unixSample, "Europe/Paris", "en"), "09:30");
+
+  // Authentic episode label never fabricates "Saison 1" on unnumbered sequels
+  const labels = { seasonLabel: "Saison", episodeLabel: "Épisode", epShortLabel: "Ép." };
+  assert.equal(
+    formatAuthenticEpisodeLabel(["Blue Box Season 2"], 10, labels),
+    "Saison 2 · Ép. 10"
+  );
+  assert.equal(
+    formatAuthenticEpisodeLabel(["The Apothecary Diaries 3rd Season"], 11, labels),
+    "Saison 3 · Ép. 11"
+  );
+  assert.equal(
+    formatAuthenticEpisodeLabel(["Tokyo Revengers: War of the Three Titans Arc"], 11, labels),
+    "Épisode 11"
+  );
 });
 
 test("affinity: computes common titles, shared favorites, and non-duplicate recommendations", () => {

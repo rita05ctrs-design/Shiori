@@ -19,8 +19,14 @@ export async function GET(request: NextRequest) {
     }
 
     if (action === "schedule") {
-      const items = await fetchWeeklySchedule();
-      return NextResponse.json({ items });
+      const weekOffsetRaw = searchParams.get("weekOffset");
+      const mondayKey = searchParams.get("monday") ?? undefined;
+      const weekOffsetNum = weekOffsetRaw !== null ? Number(weekOffsetRaw) : 0;
+      const weekOffset = Number.isFinite(weekOffsetNum)
+        ? Math.max(-4, Math.min(4, Math.trunc(weekOffsetNum)))
+        : 0;
+      const items = await fetchWeeklySchedule({ weekOffset, mondayKey });
+      return NextResponse.json({ items, weekOffset, mondayKey: mondayKey ?? null });
     }
 
     if (action === "detail") {
