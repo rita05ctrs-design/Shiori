@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -8,10 +8,13 @@ import {
   ArrowLeft,
   Star,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Users,
   Bookmark,
   ExternalLink,
+  Plus,
   Tv,
   BookOpen,
 } from "lucide-react";
@@ -29,6 +32,11 @@ import {
   WhereToWatchSection,
 } from "@/components/media/WhereToWatchSection";
 import { computeGenreIntensities } from "@/lib/genre-intensity";
+import {
+  buildQuickProgressRanges,
+  getDefaultQuickProgressRangeIndex,
+  QUICK_PROGRESS_PAGE_SIZE,
+} from "@/lib/library-utils";
 import {
   CINEMA_EASE,
   ParallaxBanner,
@@ -105,12 +113,74 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
     });
   };
 
-  // Interactive episode checklist (show up to 36 clean tiles, or current window)
-  const checklistCount = totalUnits
-    ? Math.min(totalUnits, 36)
-    : entry && entry.progress > 0
-      ? Math.min(24, entry.progress + 4)
-      : 12;
+  // Paginated Quick Progress (36 episodes/chapters per tab so EVERY episode is accessible cleanly)
+  const [extraProgressPages, setExtraProgressPages] = useState(0);
+  const { ranges: progressRanges, canExpandMore: canExpandProgress } = useMemo(
+    () =>
+      buildQuickProgressRanges({
+        totalUnits,
+        currentProgress: entry?.progress ?? 0,
+        nextAiringEpisode: media.type === "ANIME" ? media.nextAiringEpisode?.episode ?? null : null,
+        extraPages: extraProgressPages,
+        pageSize: QUICK_PROGRESS_PAGE_SIZE,
+      }),
+    [totalUnits, entry?.progress, media.type, media.nextAiringEpisode?.episode, extraProgressPages]
+  );
+
+  const [selectedProgressRangeIdx, setSelectedProgressRangeIdx] = useState<number>(() =>
+    getDefaultQuickProgressRangeIndex(progressRanges, entry?.progress ?? 0)
+  );
+  const hasAutoAlignedProgressRef = useRef(false);
+  const progressTabsRailRef = useRef<HTMLDivElement>(null);
+  const progressTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  // Reset pagination cleanly when navigating between different media pages
+  useEffect(() => {
+    setExtraProgressPages(0);
+    hasAutoAlignedProgressRef.current = false;
+  }, [media.id]);
+
+  // Auto-open the range tab containing the user's hydrated progress once (without fighting manual tab clicks)
+  useEffect(() => {
+    if (hasAutoAlignedProgressRef.current) return;
+    if ((entry?.progress ?? 0) > 0) {
+      const targetIdx = getDefaultQuickProgressRangeIndex(progressRanges, entry?.progress ?? 0);
+      setSelectedProgressRangeIdx(targetIdx);
+      hasAutoAlignedProgressRef.current = true;
+    }
+  }, [entry?.progress, progressRanges]);
+
+  // Clamp active range index safely if total ranges change
+  const activeRangeIdx = Math.min(
+    Math.max(0, selectedProgressRangeIdx),
+    Math.max(0, progressRanges.length - 1)
+  );
+  const activeProgressRange = progressRanges[activeRangeIdx] ?? {
+    index: 0,
+    start: 1,
+    end: 12,
+    label: "1–12",
+  };
+  const visibleEpisodeNumbers = useMemo(
+    () =>
+      Array.from(
+        { length: activeProgressRange.end - activeProgressRange.start + 1 },
+        (_, i) => activeProgressRange.start + i
+      ),
+    [activeProgressRange.start, activeProgressRange.end]
+  );
+
+  // Keep active range pill centered smoothly inside its horizontal strip (zero vertical scroll jump)
+  useEffect(() => {
+    const rail = progressTabsRailRef.current;
+    const activeBtn = progressTabRefs.current[activeRangeIdx];
+    if (!rail || !activeBtn || rail.scrollWidth <= rail.clientWidth + 4) return;
+    const targetLeft = Math.max(
+      0,
+      activeBtn.offsetLeft - (rail.clientWidth - activeBtn.offsetWidth) / 2
+    );
+    rail.scrollTo({ left: targetLeft, behavior: "smooth" });
+  }, [activeRangeIdx, progressRanges.length]);
 
   return (
     <div className="w-full min-w-0 overflow-x-clip pb-16">
@@ -427,8 +497,8 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
               links={media.streamingLinks}
             />
 
-            {/* Interactive Episode / Chapter Progress Tracker */}
-            <section className="rounded-2xl card-surface p-6">
+            {/* Interactive Episode / Chapter Progress Tracker (paginated in 36-unit tabs) */}
+            <section className="rounded-2xl card-surface p-5 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                 <div>
                   <h2 className="text-xs font-mono uppercase tracking-[0.18em] text-accent">
@@ -444,8 +514,115 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                 </span>
               </div>
 
-              <div className="grid grid-cols-6 sm:grid-cols-9 md:grid-cols-12 gap-2">
-                {Array.from({ length: checklistCount }, (_, i) => i + 1).map((num) => {
+              {/* Range Tabs (e.g. 1–36, 37–64, 73–108...) — shown whenever > 36 units or expandable */}
+              {(progressRanges.length > 1 || canExpandProgress) && (
+                <div className="flex items-center gap-1.5 mb-4">
+                  {progressRanges.length > 4 && (
+                    <button
+                      type="button"
+                      disabled={activeRangeIdx <= 0}
+                      onClick={() => {
+                        hasAutoAlignedProgressRef.current = true;
+                        setSelectedProgressRangeIdx(Math.max(0, activeRangeIdx - 1));
+                      }}
+                      aria-label={tr("Tranche précédente")}
+                      className="w-7 h-7 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.09] text-[#C6CAD8] hover:text-white flex items-center justify-center shrink-0 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+
+                  <div
+                    ref={progressTabsRailRef}
+                    role="tablist"
+                    aria-label={t("detail.quickProgress")}
+                    className="flex items-center gap-1.5 overflow-x-auto touch-rail no-scrollbar flex-1 py-0.5"
+                  >
+                    {progressRanges.map((range) => {
+                      const isActive = range.index === activeRangeIdx;
+                      const isRangeDone = Boolean(entry && entry.progress >= range.end);
+                      const hasCurrentInRange = Boolean(
+                        entry && entry.progress >= range.start && entry.progress <= range.end
+                      );
+
+                      return (
+                        <button
+                          key={range.label}
+                          ref={(el) => {
+                            progressTabRefs.current[range.index] = el;
+                          }}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => {
+                            hasAutoAlignedProgressRef.current = true;
+                            setSelectedProgressRangeIdx(range.index);
+                          }}
+                          className={cn(
+                            "h-7 px-2.5 rounded-lg font-mono text-[11px] font-bold border inline-flex items-center gap-1 shrink-0 whitespace-nowrap transition-[transform,background-color,border-color,color] duration-150 active:scale-95 cursor-pointer",
+                            isActive
+                              ? "bg-accent border-accent-hover text-accent-fg shadow-accent"
+                              : isRangeDone
+                                ? "bg-emerald-500/12 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20"
+                                : hasCurrentInRange
+                                  ? "bg-accent/14 border-accent/40 text-accent-soft hover:bg-accent/22"
+                                  : "bg-white/[0.04] border-white/[0.09] text-[#A4AAC0] hover:bg-white/[0.09] hover:text-white"
+                          )}
+                        >
+                          {isRangeDone && !isActive && (
+                            <Check className="w-2.5 h-2.5 stroke-[2.8]" />
+                          )}
+                          <span>{range.label}</span>
+                        </button>
+                      );
+                    })}
+
+                    {canExpandProgress && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          hasAutoAlignedProgressRef.current = true;
+                          const nextIndex = progressRanges.length;
+                          setExtraProgressPages((p) => p + 1);
+                          setSelectedProgressRangeIdx(nextIndex);
+                        }}
+                        title={tr("Afficher 36 de plus")}
+                        aria-label={tr("Afficher 36 de plus")}
+                        className="h-7 px-2.5 rounded-lg font-mono text-[11px] font-bold border border-dashed border-white/[0.16] bg-white/[0.03] hover:bg-white/[0.09] text-[#B4BACF] hover:text-white inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>{QUICK_PROGRESS_PAGE_SIZE}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {progressRanges.length > 4 && (
+                    <button
+                      type="button"
+                      disabled={activeRangeIdx >= progressRanges.length - 1}
+                      onClick={() => {
+                        hasAutoAlignedProgressRef.current = true;
+                        setSelectedProgressRangeIdx(
+                          Math.min(progressRanges.length - 1, activeRangeIdx + 1)
+                        );
+                      }}
+                      aria-label={tr("Tranche suivante")}
+                      className="w-7 h-7 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.09] text-[#C6CAD8] hover:text-white flex items-center justify-center shrink-0 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <motion.div
+                key={`${media.id}-${activeProgressRange.start}`}
+                initial={{ opacity: 0.4, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, ease: CINEMA_EASE }}
+                className="grid grid-cols-6 sm:grid-cols-9 md:grid-cols-12 gap-2"
+              >
+                {visibleEpisodeNumbers.map((num) => {
                   const watched = Boolean(entry && entry.progress >= num);
                   const isCurrent = entry?.progress === num;
                   return (
@@ -467,7 +644,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                     </button>
                   );
                 })}
-              </div>
+              </motion.div>
             </section>
 
             {/* Score Distribution & Tags Row */}

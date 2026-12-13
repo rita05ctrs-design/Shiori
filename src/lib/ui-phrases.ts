@@ -2805,6 +2805,30 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Próximo dia",
     ja: "次の日",
   },
+  "Tranche précédente": {
+    en: "Previous range",
+    es: "Rango anterior",
+    de: "Vorheriger Bereich",
+    it: "Intervallo precedente",
+    pt: "Faixa anterior",
+    ja: "前の範囲",
+  },
+  "Tranche suivante": {
+    en: "Next range",
+    es: "Siguiente rango",
+    de: "Nächster Bereich",
+    it: "Intervallo successivo",
+    pt: "Próxima faixa",
+    ja: "次の範囲",
+  },
+  "Afficher 36 de plus": {
+    en: "Show 36 more",
+    es: "Mostrar 36 más",
+    de: "36 weitere anzeigen",
+    it: "Mostra altri 36",
+    pt: "Mostrar mais 36",
+    ja: "さらに36件表示",
+  },
 };
 
 export const UI_PHRASES: Record<string, PhraseMap> = {

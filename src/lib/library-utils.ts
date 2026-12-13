@@ -341,3 +341,79 @@ export function mergeLibraryWithPendingMutations(
 
   return Array.from(byId.values());
 }
+
+export const QUICK_PROGRESS_PAGE_SIZE = 36;
+
+export interface QuickProgressRange {
+  index: number;
+  start: number;
+  end: number;
+  label: string;
+}
+
+/**
+ * Splits a media's complete episode/chapter list into compact 36-unit range tabs
+ * (e.g. 1–36, 37–64, 73–108...) so long series expose every unit without a giant wall of tiles.
+ */
+export function buildQuickProgressRanges(options: {
+  totalUnits: number | null;
+  currentProgress?: number;
+  nextAiringEpisode?: number | null;
+  extraPages?: number;
+  pageSize?: number;
+}): {
+  ranges: QuickProgressRange[];
+  effectiveTotal: number;
+  canExpandMore: boolean;
+} {
+  const pageSize = Math.max(1, Math.trunc(options.pageSize ?? QUICK_PROGRESS_PAGE_SIZE));
+  const progress = Math.max(0, Math.trunc(options.currentProgress ?? 0));
+  const extraPages = Math.max(0, Math.trunc(options.extraPages ?? 0));
+  const knownTotal =
+    typeof options.totalUnits === "number" && options.totalUnits > 0
+      ? Math.trunc(options.totalUnits)
+      : null;
+  const airedMax =
+    typeof options.nextAiringEpisode === "number" && options.nextAiringEpisode > 1
+      ? Math.trunc(options.nextAiringEpisode - 1)
+      : 0;
+
+  let effectiveTotal: number;
+  let canExpandMore = false;
+
+  if (knownTotal !== null) {
+    effectiveTotal = Math.max(knownTotal, progress);
+  } else {
+    const baseOpen = Math.max(airedMax, progress > 0 ? progress + 12 : pageSize);
+    effectiveTotal = baseOpen + extraPages * pageSize;
+    canExpandMore = true;
+  }
+
+  effectiveTotal = Math.min(Math.max(1, effectiveTotal), 5000);
+
+  const pageCount = Math.ceil(effectiveTotal / pageSize);
+  const ranges: QuickProgressRange[] = Array.from({ length: pageCount }, (_, index) => {
+    const start = index * pageSize + 1;
+    const end = Math.min((index + 1) * pageSize, effectiveTotal);
+    return {
+      index,
+      start,
+      end,
+      label: start === end ? `${start}` : `${start}–${end}`,
+    };
+  });
+
+  return { ranges, effectiveTotal, canExpandMore };
+}
+
+export function getDefaultQuickProgressRangeIndex(
+  ranges: readonly QuickProgressRange[],
+  currentProgress: number
+): number {
+  if (ranges.length <= 1) return 0;
+  const safeProgress = Math.max(0, Math.trunc(currentProgress));
+  if (safeProgress <= 0) return 0;
+  const match = ranges.findIndex((r) => safeProgress >= r.start && safeProgress <= r.end);
+  if (match !== -1) return match;
+  return ranges.length - 1;
+}

@@ -191,21 +191,21 @@ const ReleaseCard = memo(function ReleaseCard({
       {/* Subtle top sheen line on hover (pure opacity, zero reflow) */}
       <span className="pointer-events-none absolute top-0 inset-x-0 z-20 h-[2px] bg-gradient-to-r from-transparent via-accent/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
 
-      {/* Official Base Anime Cover Art (4:5 top-framed so every anime is instantly recognizable) */}
-      <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#0A0D15]">
+      {/* Official Base Anime Cover Art (compact 16:10 like before, top-centered on characters) */}
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0A0D15]">
         <Link href={`/media/${slot.media.id}`} className="block w-full h-full">
           <img
             src={coverSrc}
             alt={title}
             width={230}
-            height={288}
+            height={144}
             loading={cardIndex < 4 ? "eager" : "lazy"}
             decoding="async"
-            className="w-full h-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.05]"
+            className="w-full h-full object-cover object-[center_20%] transition-transform duration-300 ease-out group-hover:scale-[1.05]"
           />
           {/* Subtle top & bottom edge scrims only — keeps the official cover art crisp and vivid */}
-          <div className="absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/65 to-transparent pointer-events-none" />
-          <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#10131F]/85 to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 top-0 h-11 bg-gradient-to-b from-black/65 to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#10131F]/85 to-transparent pointer-events-none" />
         </Link>
 
         {/* Top-Left Compact Badges (solid translucent surface — zero GPU backdrop-blur readback) */}
@@ -1242,7 +1242,7 @@ export function CalendarClient({
                                 key={idx}
                                 className="rounded-xl overflow-hidden bg-[#10131F] border border-white/[0.06] animate-pulse"
                               >
-                                <div className="aspect-[4/5] bg-white/[0.05]" />
+                                <div className="aspect-[16/10] bg-white/[0.05]" />
                                 <div className="p-2.5 space-y-2">
                                   <div className="h-3 w-4/5 rounded bg-white/[0.07]" />
                                   <div className="flex justify-between">
@@ -1427,7 +1427,7 @@ export function CalendarClient({
                             key={idx}
                             className="rounded-xl overflow-hidden bg-[#10131F] border border-white/[0.06] animate-pulse"
                           >
-                            <div className="aspect-[4/5] bg-white/[0.05]" />
+                            <div className="aspect-[16/10] bg-white/[0.05]" />
                             <div className="p-2.5 space-y-2">
                               <div className="h-3 w-4/5 rounded bg-white/[0.07]" />
                               <div className="flex justify-between">

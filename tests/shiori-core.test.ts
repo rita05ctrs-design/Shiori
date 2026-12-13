@@ -18,6 +18,8 @@ import {
   filterAndSortLibrary,
   libraryToCsv,
   DEFAULT_LIBRARY_FILTERS,
+  buildQuickProgressRanges,
+  getDefaultQuickProgressRangeIndex,
 } from "../src/lib/library-utils.ts";
 import { computeLibraryAnalytics, computeShioriWrapped } from "../src/lib/stats.ts";
 import {
@@ -2372,4 +2374,52 @@ test("weekly-library: separates Anime, Weekly watched/unwatched by day, and Mang
   assert.equal(buckets[0].isToday, true, "Today's airing anime bucket appears first");
   assert.equal(buckets[0].unwatchedCount, 1);
   assert.equal(buckets[1].watchedCount, 1);
+});
+
+test("quick-progress: paginates all episodes into 36-unit range tabs and auto-focuses user progress", () => {
+  // Short series (<= 36): single page, zero extra tabs
+  const short12 = buildQuickProgressRanges({ totalUnits: 12 });
+  assert.equal(short12.ranges.length, 1);
+  assert.equal(short12.ranges[0].label, "1–12");
+  assert.equal(short12.canExpandMore, false);
+
+  const exact36 = buildQuickProgressRanges({ totalUnits: 36 });
+  assert.equal(exact36.ranges.length, 1);
+  assert.equal(exact36.ranges[0].label, "1–36");
+
+  // 64-episode series (e.g. FMAB): 2 clean tabs (1–36 and 37–64)
+  const fmab = buildQuickProgressRanges({ totalUnits: 64, currentProgress: 48 });
+  assert.equal(fmab.ranges.length, 2);
+  assert.equal(fmab.ranges[0].label, "1–36");
+  assert.equal(fmab.ranges[1].label, "37–64");
+  assert.equal(getDefaultQuickProgressRangeIndex(fmab.ranges, 48), 1);
+  assert.equal(getDefaultQuickProgressRangeIndex(fmab.ranges, 0), 0);
+
+  // 148-episode series (e.g. Hunter x Hunter): 5 tabs covering every episode 1..148
+  const hxh = buildQuickProgressRanges({ totalUnits: 148 });
+  assert.equal(hxh.ranges.length, 5);
+  assert.deepEqual(
+    hxh.ranges.map((r) => r.label),
+    ["1–36", "37–72", "73–108", "109–144", "145–148"]
+  );
+
+  // Long ongoing series with unknown total (e.g. Detective Conan ep 1224 airing next)
+  const ongoing = buildQuickProgressRanges({
+    totalUnits: null,
+    nextAiringEpisode: 1224,
+    currentProgress: 850,
+  });
+  assert.equal(ongoing.effectiveTotal, 1223);
+  assert.equal(ongoing.canExpandMore, true);
+  assert.equal(ongoing.ranges[ongoing.ranges.length - 1].end, 1223);
+  const idx850 = getDefaultQuickProgressRangeIndex(ongoing.ranges, 850);
+  assert.equal(ongoing.ranges[idx850].start <= 850 && ongoing.ranges[idx850].end >= 850, true);
+
+  // Ongoing unknown-total manga expansion (+36 on demand)
+  const mangaBase = buildQuickProgressRanges({ totalUnits: null, currentProgress: 0, extraPages: 0 });
+  assert.equal(mangaBase.ranges.length, 1);
+  assert.equal(mangaBase.ranges[0].label, "1–36");
+  const mangaExpanded = buildQuickProgressRanges({ totalUnits: null, currentProgress: 0, extraPages: 1 });
+  assert.equal(mangaExpanded.ranges.length, 2);
+  assert.equal(mangaExpanded.ranges[1].label, "37–72");
 });
