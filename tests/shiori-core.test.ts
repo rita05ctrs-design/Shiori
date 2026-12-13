@@ -2376,50 +2376,71 @@ test("weekly-library: separates Anime, Weekly watched/unwatched by day, and Mang
   assert.equal(buckets[1].watchedCount, 1);
 });
 
-test("quick-progress: paginates all episodes into 36-unit range tabs and auto-focuses user progress", () => {
-  // Short series (<= 36): single page, zero extra tabs
-  const short12 = buildQuickProgressRanges({ totalUnits: 12 });
+test("quick-progress: paginates strictly up to real-time aired or final episode (never infinite)", () => {
+  const nowMs = Date.UTC(2026, 11, 13, 12, 0, 0);
+  const futureSec = Math.floor(nowMs / 1000) + 3 * 86400;
+  const pastSec = Math.floor(nowMs / 1000) - 3600;
+
+  // Finished 12-ep or 36-ep series: stops strictly at 12 / 36, single page, no tabs
+  const short12 = buildQuickProgressRanges({ totalUnits: 12, status: "FINISHED" });
+  assert.equal(short12.effectiveTotal, 12);
   assert.equal(short12.ranges.length, 1);
   assert.equal(short12.ranges[0].label, "1–12");
-  assert.equal(short12.canExpandMore, false);
 
-  const exact36 = buildQuickProgressRanges({ totalUnits: 36 });
+  const exact36 = buildQuickProgressRanges({ totalUnits: 36, status: "FINISHED" });
+  assert.equal(exact36.effectiveTotal, 36);
   assert.equal(exact36.ranges.length, 1);
   assert.equal(exact36.ranges[0].label, "1–36");
 
-  // 64-episode series (e.g. FMAB): 2 clean tabs (1–36 and 37–64)
-  const fmab = buildQuickProgressRanges({ totalUnits: 64, currentProgress: 48 });
+  // Finished 64-ep series (e.g. FMAB): 2 clean tabs (1–36 and 37–64), stops strictly at 64
+  const fmab = buildQuickProgressRanges({ totalUnits: 64, status: "FINISHED", currentProgress: 48 });
+  assert.equal(fmab.effectiveTotal, 64);
   assert.equal(fmab.ranges.length, 2);
-  assert.equal(fmab.ranges[0].label, "1–36");
-  assert.equal(fmab.ranges[1].label, "37–64");
+  assert.deepEqual(fmab.ranges.map((r) => r.label), ["1–36", "37–64"]);
   assert.equal(getDefaultQuickProgressRangeIndex(fmab.ranges, 48), 1);
-  assert.equal(getDefaultQuickProgressRangeIndex(fmab.ranges, 0), 0);
 
-  // 148-episode series (e.g. Hunter x Hunter): 5 tabs covering every episode 1..148
-  const hxh = buildQuickProgressRanges({ totalUnits: 148 });
-  assert.equal(hxh.ranges.length, 5);
-  assert.deepEqual(
-    hxh.ranges.map((r) => r.label),
-    ["1–36", "37–72", "73–108", "109–144", "145–148"]
-  );
+  // Currently airing 24-ep series where ep 13 airs in the future -> stops strictly at 12 in real time!
+  const airing24 = buildQuickProgressRanges({
+    totalUnits: 24,
+    status: "RELEASING",
+    nextAiringEpisode: { episode: 13, airingAt: futureSec },
+    nowMs,
+  });
+  assert.equal(airing24.effectiveTotal, 12);
+  assert.equal(airing24.isAiringCapped, true);
+  assert.equal(airing24.ranges.length, 1);
+  assert.equal(airing24.ranges[0].label, "1–12");
 
-  // Long ongoing series with unknown total (e.g. Detective Conan ep 1224 airing next)
+  // Real-time flip: once ep 13's airingAt has passed, ep 13 unlocks automatically!
+  const airingJustDropped = buildQuickProgressRanges({
+    totalUnits: 24,
+    status: "RELEASING",
+    nextAiringEpisode: { episode: 13, airingAt: pastSec },
+    nowMs,
+  });
+  assert.equal(airingJustDropped.effectiveTotal, 13);
+  assert.equal(airingJustDropped.ranges[0].label, "1–13");
+
+  // Long ongoing series (e.g. Detective Conan ep 1224 airing next) -> stops strictly at 1223
   const ongoing = buildQuickProgressRanges({
     totalUnits: null,
-    nextAiringEpisode: 1224,
+    status: "RELEASING",
+    nextAiringEpisode: { episode: 1224, airingAt: futureSec },
     currentProgress: 850,
+    nowMs,
   });
   assert.equal(ongoing.effectiveTotal, 1223);
-  assert.equal(ongoing.canExpandMore, true);
   assert.equal(ongoing.ranges[ongoing.ranges.length - 1].end, 1223);
   const idx850 = getDefaultQuickProgressRangeIndex(ongoing.ranges, 850);
   assert.equal(ongoing.ranges[idx850].start <= 850 && ongoing.ranges[idx850].end >= 850, true);
 
-  // Ongoing unknown-total manga expansion (+36 on demand)
-  const mangaBase = buildQuickProgressRanges({ totalUnits: null, currentProgress: 0, extraPages: 0 });
-  assert.equal(mangaBase.ranges.length, 1);
-  assert.equal(mangaBase.ranges[0].label, "1–36");
-  const mangaExpanded = buildQuickProgressRanges({ totalUnits: null, currentProgress: 0, extraPages: 1 });
-  assert.equal(mangaExpanded.ranges.length, 2);
-  assert.equal(mangaExpanded.ranges[1].label, "37–72");
+  // Not yet released anime -> 0 tiles (never fabricates episodes)
+  const upcoming = buildQuickProgressRanges({ totalUnits: 12, status: "NOT_YET_RELEASED" });
+  assert.equal(upcoming.effectiveTotal, 0);
+  assert.equal(upcoming.ranges.length, 0);
+
+  // Unknown total with no airing info & 0 progress -> 0 fabricated tiles
+  const unknownManga = buildQuickProgressRanges({ totalUnits: null, status: "RELEASING", currentProgress: 0 });
+  assert.equal(unknownManga.effectiveTotal, 0);
+  assert.equal(unknownManga.ranges.length, 0);
 });

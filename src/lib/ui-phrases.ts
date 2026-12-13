@@ -2821,13 +2821,29 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Próxima faixa",
     ja: "次の範囲",
   },
-  "Afficher 36 de plus": {
-    en: "Show 36 more",
-    es: "Mostrar 36 más",
-    de: "36 weitere anzeigen",
-    it: "Mostra altri 36",
-    pt: "Mostrar mais 36",
-    ja: "さらに36件表示",
+  "Diffusion pas encore commencée.": {
+    en: "Airing has not started yet.",
+    es: "La emisión aún no ha comenzado.",
+    de: "Ausstrahlung hat noch nicht begonnen.",
+    it: "La messa in onda non è ancora iniziata.",
+    pt: "A exibição ainda não começou.",
+    ja: "放送はまだ開始されていません。",
+  },
+  "Aucun épisode disponible pour le moment.": {
+    en: "No episodes available yet.",
+    es: "Aún no hay episodios disponibles.",
+    de: "Noch keine Folgen verfügbar.",
+    it: "Nessun episodio ancora disponibile.",
+    pt: "Nenhum episódio disponível ainda.",
+    ja: "まだ視聴可能なエピソードはありません。",
+  },
+  "{n} total": {
+    en: "{n} total",
+    es: "{n} en total",
+    de: "{n} gesamt",
+    it: "{n} totali",
+    pt: "{n} no total",
+    ja: "全{n}話",
   },
 };
 

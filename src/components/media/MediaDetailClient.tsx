@@ -14,7 +14,6 @@ import {
   Users,
   Bookmark,
   ExternalLink,
-  Plus,
   Tv,
   BookOpen,
 } from "lucide-react";
@@ -113,18 +112,36 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
     });
   };
 
-  // Paginated Quick Progress (36 episodes/chapters per tab so EVERY episode is accessible cleanly)
-  const [extraProgressPages, setExtraProgressPages] = useState(0);
-  const { ranges: progressRanges, canExpandMore: canExpandProgress } = useMemo(
+  // Paginated Quick Progress (36 episodes/chapters per tab, strictly capped to real-time aired or final episode)
+  const [liveNowMs, setLiveNowMs] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    setLiveNowMs(Date.now());
+    const timer = window.setInterval(() => setLiveNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const {
+    ranges: progressRanges,
+    effectiveTotal: quickProgressTotal,
+    isAiringCapped: isQuickProgressAiringCapped,
+  } = useMemo(
     () =>
       buildQuickProgressRanges({
         totalUnits,
+        status: media.status,
         currentProgress: entry?.progress ?? 0,
-        nextAiringEpisode: media.type === "ANIME" ? media.nextAiringEpisode?.episode ?? null : null,
-        extraPages: extraProgressPages,
+        nextAiringEpisode: media.type === "ANIME" ? media.nextAiringEpisode ?? null : null,
+        nowMs: liveNowMs,
         pageSize: QUICK_PROGRESS_PAGE_SIZE,
       }),
-    [totalUnits, entry?.progress, media.type, media.nextAiringEpisode?.episode, extraProgressPages]
+    [
+      totalUnits,
+      media.status,
+      entry?.progress,
+      media.type,
+      media.nextAiringEpisode,
+      liveNowMs,
+    ]
   );
 
   const [selectedProgressRangeIdx, setSelectedProgressRangeIdx] = useState<number>(() =>
@@ -136,14 +153,13 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
 
   // Reset pagination cleanly when navigating between different media pages
   useEffect(() => {
-    setExtraProgressPages(0);
     hasAutoAlignedProgressRef.current = false;
   }, [media.id]);
 
   // Auto-open the range tab containing the user's hydrated progress once (without fighting manual tab clicks)
   useEffect(() => {
     if (hasAutoAlignedProgressRef.current) return;
-    if ((entry?.progress ?? 0) > 0) {
+    if ((entry?.progress ?? 0) > 0 && progressRanges.length > 0) {
       const targetIdx = getDefaultQuickProgressRangeIndex(progressRanges, entry?.progress ?? 0);
       setSelectedProgressRangeIdx(targetIdx);
       hasAutoAlignedProgressRef.current = true;
@@ -155,19 +171,16 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
     Math.max(0, selectedProgressRangeIdx),
     Math.max(0, progressRanges.length - 1)
   );
-  const activeProgressRange = progressRanges[activeRangeIdx] ?? {
-    index: 0,
-    start: 1,
-    end: 12,
-    label: "1–12",
-  };
+  const activeProgressRange = progressRanges[activeRangeIdx] ?? null;
   const visibleEpisodeNumbers = useMemo(
     () =>
-      Array.from(
-        { length: activeProgressRange.end - activeProgressRange.start + 1 },
-        (_, i) => activeProgressRange.start + i
-      ),
-    [activeProgressRange.start, activeProgressRange.end]
+      activeProgressRange
+        ? Array.from(
+            { length: activeProgressRange.end - activeProgressRange.start + 1 },
+            (_, i) => activeProgressRange.start + i
+          )
+        : [],
+    [activeProgressRange]
   );
 
   // Keep active range pill centered smoothly inside its horizontal strip (zero vertical scroll jump)
@@ -497,7 +510,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
               links={media.streamingLinks}
             />
 
-            {/* Interactive Episode / Chapter Progress Tracker (paginated in 36-unit tabs) */}
+            {/* Interactive Episode / Chapter Progress Tracker (paginated in 36-unit tabs, capped to real-time aired/final) */}
             <section className="rounded-2xl card-surface p-5 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                 <div>
@@ -509,13 +522,21 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                   </p>
                 </div>
                 <span className="font-mono text-xs text-[#C6CAD8]">
-                  {t("detail.current")}: <strong className="text-white">{entry?.progress ?? 0}</strong>
-                  {totalUnits ? ` / ${totalUnits}` : ""}
+                  {t("detail.current")}:{" "}
+                  <strong className="text-white">{entry?.progress ?? 0}</strong>
+                  {quickProgressTotal > 0 ? ` / ${quickProgressTotal}` : ""}
+                  {isQuickProgressAiringCapped &&
+                    totalUnits &&
+                    quickProgressTotal < totalUnits && (
+                      <span className="text-[#858A9E] ml-1.5">
+                        ({tr("{n} total", { n: totalUnits })})
+                      </span>
+                    )}
                 </span>
               </div>
 
-              {/* Range Tabs (e.g. 1–36, 37–64, 73–108...) — shown whenever > 36 units or expandable */}
-              {(progressRanges.length > 1 || canExpandProgress) && (
+              {/* Range Tabs (e.g. 1–36, 37–64...) — shown strictly when available episodes exceed 36 */}
+              {progressRanges.length > 1 && (
                 <div className="flex items-center gap-1.5 mb-4">
                   {progressRanges.length > 4 && (
                     <button
@@ -576,24 +597,6 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                         </button>
                       );
                     })}
-
-                    {canExpandProgress && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          hasAutoAlignedProgressRef.current = true;
-                          const nextIndex = progressRanges.length;
-                          setExtraProgressPages((p) => p + 1);
-                          setSelectedProgressRangeIdx(nextIndex);
-                        }}
-                        title={tr("Afficher 36 de plus")}
-                        aria-label={tr("Afficher 36 de plus")}
-                        className="h-7 px-2.5 rounded-lg font-mono text-[11px] font-bold border border-dashed border-white/[0.16] bg-white/[0.03] hover:bg-white/[0.09] text-[#B4BACF] hover:text-white inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap transition-colors cursor-pointer"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>{QUICK_PROGRESS_PAGE_SIZE}</span>
-                      </button>
-                    )}
                   </div>
 
                   {progressRanges.length > 4 && (
@@ -615,36 +618,44 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                 </div>
               )}
 
-              <motion.div
-                key={`${media.id}-${activeProgressRange.start}`}
-                initial={{ opacity: 0.4, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.16, ease: CINEMA_EASE }}
-                className="grid grid-cols-6 sm:grid-cols-9 md:grid-cols-12 gap-2"
-              >
-                {visibleEpisodeNumbers.map((num) => {
-                  const watched = Boolean(entry && entry.progress >= num);
-                  const isCurrent = entry?.progress === num;
-                  return (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => handleSetEpisode(num)}
-                      className={cn(
-                        "h-9 rounded-lg font-mono text-xs font-medium border transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-[1.06] active:scale-[0.92] flex items-center justify-center gap-1 cursor-pointer",
-                        isCurrent
-                          ? "bg-accent border-accent-hover text-accent-fg shadow-[0_0_16px_rgb(var(--shiori-accent-rgb)/0.45)]"
-                          : watched
-                            ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25"
-                            : "bg-white/[0.03] border-white/[0.07] text-[#9A9EAE] hover:bg-white/[0.09] hover:text-white"
-                      )}
-                    >
-                      {watched && !isCurrent && <Check className="w-2.5 h-2.5" />}
-                      <span>{num}</span>
-                    </button>
-                  );
-                })}
-              </motion.div>
+              {visibleEpisodeNumbers.length === 0 ? (
+                <p className="text-xs text-[#858A9E] py-3">
+                  {media.status === "NOT_YET_RELEASED"
+                    ? tr("Diffusion pas encore commencée.")
+                    : tr("Aucun épisode disponible pour le moment.")}
+                </p>
+              ) : (
+                <motion.div
+                  key={`${media.id}-${activeProgressRange?.start ?? 1}`}
+                  initial={{ opacity: 0.4, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.16, ease: CINEMA_EASE }}
+                  className="grid grid-cols-6 sm:grid-cols-9 md:grid-cols-12 gap-2"
+                >
+                  {visibleEpisodeNumbers.map((num) => {
+                    const watched = Boolean(entry && entry.progress >= num);
+                    const isCurrent = entry?.progress === num;
+                    return (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => handleSetEpisode(num)}
+                        className={cn(
+                          "h-9 rounded-lg font-mono text-xs font-medium border transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-[1.06] active:scale-[0.92] flex items-center justify-center gap-1 cursor-pointer",
+                          isCurrent
+                            ? "bg-accent border-accent-hover text-accent-fg shadow-[0_0_16px_rgb(var(--shiori-accent-rgb)/0.45)]"
+                            : watched
+                              ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25"
+                              : "bg-white/[0.03] border-white/[0.07] text-[#9A9EAE] hover:bg-white/[0.09] hover:text-white"
+                        )}
+                      >
+                        {watched && !isCurrent && <Check className="w-2.5 h-2.5" />}
+                        <span>{num}</span>
+                      </button>
+                    );
+                  })}
+                </motion.div>
+              )}
             </section>
 
             {/* Score Distribution & Tags Row */}

@@ -352,44 +352,80 @@ export interface QuickProgressRange {
 }
 
 /**
- * Splits a media's complete episode/chapter list into compact 36-unit range tabs
- * (e.g. 1–36, 37–64, 73–108...) so long series expose every unit without a giant wall of tiles.
+ * Splits a media's real-time available episode/chapter list into compact 36-unit range tabs
+ * (e.g. 1–36, 37–64, 73–108...) stopping strictly at the real end of the anime or
+ * at the latest episode aired right now (never adding infinite or unaired episodes).
  */
 export function buildQuickProgressRanges(options: {
   totalUnits: number | null;
+  status?: string | null;
   currentProgress?: number;
-  nextAiringEpisode?: number | null;
-  extraPages?: number;
+  nextAiringEpisode?: { episode: number; airingAt?: number | null } | null;
+  nowMs?: number;
   pageSize?: number;
 }): {
   ranges: QuickProgressRange[];
   effectiveTotal: number;
-  canExpandMore: boolean;
+  isAiringCapped: boolean;
 } {
   const pageSize = Math.max(1, Math.trunc(options.pageSize ?? QUICK_PROGRESS_PAGE_SIZE));
   const progress = Math.max(0, Math.trunc(options.currentProgress ?? 0));
-  const extraPages = Math.max(0, Math.trunc(options.extraPages ?? 0));
   const knownTotal =
     typeof options.totalUnits === "number" && options.totalUnits > 0
       ? Math.trunc(options.totalUnits)
       : null;
-  const airedMax =
-    typeof options.nextAiringEpisode === "number" && options.nextAiringEpisode > 1
-      ? Math.trunc(options.nextAiringEpisode - 1)
-      : 0;
 
-  let effectiveTotal: number;
-  let canExpandMore = false;
+  const status = (options.status ?? "").toUpperCase();
 
-  if (knownTotal !== null) {
-    effectiveTotal = Math.max(knownTotal, progress);
-  } else {
-    const baseOpen = Math.max(airedMax, progress > 0 ? progress + 12 : pageSize);
-    effectiveTotal = baseOpen + extraPages * pageSize;
-    canExpandMore = true;
+  // Compute exact real-time aired episode count when AniList provides nextAiringEpisode
+  let airedCount: number | null = null;
+  if (
+    options.nextAiringEpisode &&
+    typeof options.nextAiringEpisode.episode === "number" &&
+    options.nextAiringEpisode.episode > 0
+  ) {
+    const nextEp = Math.trunc(options.nextAiringEpisode.episode);
+    const airingAt = options.nextAiringEpisode.airingAt;
+    const nowMs = options.nowMs;
+    const hasAlreadyAired =
+      typeof airingAt === "number" &&
+      airingAt > 0 &&
+      typeof nowMs === "number" &&
+      airingAt * 1000 <= nowMs;
+    airedCount = hasAlreadyAired ? nextEp : Math.max(0, nextEp - 1);
   }
 
-  effectiveTotal = Math.min(Math.max(1, effectiveTotal), 5000);
+  let effectiveTotal = 0;
+  let isAiringCapped = false;
+
+  if (status === "NOT_YET_RELEASED") {
+    effectiveTotal = progress > 0 ? progress : 0;
+    isAiringCapped = true;
+  } else if (status === "RELEASING" && airedCount !== null) {
+    // Strictly stop at the latest real-time aired episode (never show unaired episodes)
+    const clampedAired = knownTotal !== null ? Math.min(airedCount, knownTotal) : airedCount;
+    effectiveTotal =
+      knownTotal !== null
+        ? Math.min(knownTotal, Math.max(clampedAired, progress))
+        : Math.max(clampedAired, progress);
+    isAiringCapped = knownTotal === null || effectiveTotal < knownTotal;
+  } else if (knownTotal !== null) {
+    // Finished / known total: strictly stop at the exact end of the anime/manga
+    effectiveTotal = knownTotal;
+  } else if (airedCount !== null) {
+    // Ongoing without known total, but real-time nextAiringEpisode is known (e.g. Detective Conan)
+    effectiveTotal = Math.max(airedCount, progress);
+    isAiringCapped = true;
+  } else {
+    // Unknown total and no airing schedule (e.g. ongoing manga): never fabricate extra units
+    effectiveTotal = progress;
+  }
+
+  effectiveTotal = Math.min(Math.max(0, effectiveTotal), 5000);
+
+  if (effectiveTotal === 0) {
+    return { ranges: [], effectiveTotal: 0, isAiringCapped };
+  }
 
   const pageCount = Math.ceil(effectiveTotal / pageSize);
   const ranges: QuickProgressRange[] = Array.from({ length: pageCount }, (_, index) => {
@@ -403,7 +439,7 @@ export function buildQuickProgressRanges(options: {
     };
   });
 
-  return { ranges, effectiveTotal, canExpandMore };
+  return { ranges, effectiveTotal, isAiringCapped };
 }
 
 export function getDefaultQuickProgressRangeIndex(
