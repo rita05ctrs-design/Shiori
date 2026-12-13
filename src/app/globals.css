@@ -126,7 +126,7 @@ select {
 /* Butter-smooth 60/120fps card containment & pure GPU reveal animations for Sorties */
 .shiori-release-card {
   content-visibility: auto;
-  contain-intrinsic-size: 174px 190px;
+  contain-intrinsic-size: 174px 290px;
   contain: layout style paint;
 }
 

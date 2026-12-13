@@ -2789,6 +2789,22 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Próxima",
     ja: "来季",
   },
+  "Jour précédent": {
+    en: "Previous day",
+    es: "Día anterior",
+    de: "Vorheriger Tag",
+    it: "Giorno precedente",
+    pt: "Dia anterior",
+    ja: "前の日",
+  },
+  "Jour suivant": {
+    en: "Next day",
+    es: "Día siguiente",
+    de: "Nächster Tag",
+    it: "Giorno successivo",
+    pt: "Próximo dia",
+    ja: "次の日",
+  },
 };
 
 export const UI_PHRASES: Record<string, PhraseMap> = {

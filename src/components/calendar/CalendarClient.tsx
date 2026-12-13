@@ -120,44 +120,7 @@ function formatSeasonStartDate(
 }
 
 /* -------------------------------------------------------------------------- */
-/* Memoized Banner Image (lightweight cover fallback + native lazy decoding)  */
-/* -------------------------------------------------------------------------- */
-
-const ReleaseBannerImage = memo(function ReleaseBannerImage({
-  bannerImage,
-  coverImage,
-  alt,
-  priority,
-}: {
-  bannerImage: string | null;
-  coverImage: string;
-  alt: string;
-  priority: boolean;
-}) {
-  const [useCoverFallback, setUseCoverFallback] = useState(!bannerImage);
-  const src = !useCoverFallback && bannerImage ? bannerImage : coverImage;
-
-  return (
-    <img
-      src={src}
-      alt={alt}
-      width={320}
-      height={200}
-      loading={priority ? "eager" : "lazy"}
-      decoding="async"
-      onError={() => {
-        if (!useCoverFallback) setUseCoverFallback(true);
-      }}
-      className={cn(
-        "w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.06]",
-        useCoverFallback && "object-[center_22%]"
-      )}
-    />
-  );
-});
-
-/* -------------------------------------------------------------------------- */
-/* Memoized Release Card (0 backdrop-blur, content-visibility:auto, 120fps)   */
+/* Memoized Release Card — Official Base Cover Art, 0 backdrop-blur, 120fps   */
 /* -------------------------------------------------------------------------- */
 
 interface ReleaseCardLabels {
@@ -205,7 +168,8 @@ const ReleaseCard = memo(function ReleaseCard({
     onLongPress: (pt) => onOpenContextMenu(slot.media, pt),
   });
 
-  const shouldStagger = cardIndex < 5;
+  const shouldStagger = cardIndex < 6;
+  const coverSrc = slot.media.coverImage.large || slot.media.coverImage.extraLarge;
 
   return (
     <div
@@ -213,30 +177,35 @@ const ReleaseCard = memo(function ReleaseCard({
       {...longPressHandlers}
       style={
         shouldStagger
-          ? { animationDelay: `${Math.min(cardIndex, 4) * 26}ms` }
+          ? { animationDelay: `${Math.min(cardIndex, 5) * 24}ms` }
           : undefined
       }
       className={cn(
         "shiori-touch-card shiori-release-card group relative rounded-xl overflow-hidden bg-[#10131F] border flex flex-col transition-[transform,border-color] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.985]",
         shouldStagger && "shiori-card-enter",
         isWatching
-          ? "border-accent/55 hover:border-accent"
+          ? "border-accent/60 hover:border-accent"
           : "border-white/[0.08] hover:border-white/[0.22]"
       )}
     >
       {/* Subtle top sheen line on hover (pure opacity, zero reflow) */}
       <span className="pointer-events-none absolute top-0 inset-x-0 z-20 h-[2px] bg-gradient-to-r from-transparent via-accent/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
 
-      {/* Landscape Banner Thumbnail */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0A0D15]">
+      {/* Official Base Anime Cover Art (4:5 top-framed so every anime is instantly recognizable) */}
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#0A0D15]">
         <Link href={`/media/${slot.media.id}`} className="block w-full h-full">
-          <ReleaseBannerImage
-            bannerImage={slot.media.bannerImage}
-            coverImage={slot.media.coverImage.large || slot.media.coverImage.extraLarge}
+          <img
+            src={coverSrc}
             alt={title}
-            priority={cardIndex < 2}
+            width={230}
+            height={288}
+            loading={cardIndex < 4 ? "eager" : "lazy"}
+            decoding="async"
+            className="w-full h-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.05]"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/75 pointer-events-none" />
+          {/* Subtle top & bottom edge scrims only — keeps the official cover art crisp and vivid */}
+          <div className="absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/65 to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#10131F]/85 to-transparent pointer-events-none" />
         </Link>
 
         {/* Top-Left Compact Badges (solid translucent surface — zero GPU backdrop-blur readback) */}
@@ -385,7 +354,7 @@ const SeasonCard = memo(function SeasonCard({
       {/* Top Hover Accent Sheen */}
       <span className="pointer-events-none absolute top-0 inset-x-0 z-20 h-[2px] bg-gradient-to-r from-transparent via-accent/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
 
-      {/* 2:3 Poster */}
+      {/* 2:3 Official Base Cover Poster */}
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#0A0D15]">
         <Link href={`/media/${media.id}`} className="block w-full h-full">
           <img
@@ -515,6 +484,7 @@ export function CalendarClient({
   const [nowMs, setNowMs] = useState<number>(renderedAtMs);
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const [weekDirection, setWeekDirection] = useState<number>(0);
+  const [mobileDayDirection, setMobileDayDirection] = useState<number>(0);
   const [search, setSearch] = useState<string>("");
   const [onlyMyList, setOnlyMyList] = useState<boolean>(false);
   const [filtersReady, setFiltersReady] = useState<boolean>(false);
@@ -533,11 +503,8 @@ export function CalendarClient({
   const [failedMondayKey, setFailedMondayKey] = useState<string | null>(null);
   const fetchedKeysRef = useRef<Set<string>>(new Set([initialMondayKey]));
 
-  // Horizontal weekly board refs for mobile/tablet snap-to-day synchronization
-  const boardRailRef = useRef<HTMLDivElement>(null);
-  const columnRefs = useRef<Record<string, HTMLElement | null>>({});
-  const scrollLockUntilRef = useRef<number>(0);
-  const scrollRafRef = useRef<number | null>(null);
+  // Intentional horizontal flick ref on mobile (never interferes with vertical scroll)
+  const mobileSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
   // Hydrate browser timezone & live clock after mount so SSR and client never diverge
   useEffect(() => {
@@ -553,10 +520,7 @@ export function CalendarClient({
     const timer = window.setInterval(() => {
       setNowMs(Date.now());
     }, 60_000);
-    return () => {
-      window.clearInterval(timer);
-      if (scrollRafRef.current !== null) window.cancelAnimationFrame(scrollRafRef.current);
-    };
+    return () => window.clearInterval(timer);
   }, []);
 
   // Restore filters from URL or sessionStorage
@@ -645,62 +609,31 @@ export function CalendarClient({
     [nowMs, weekOffset, localTimeZone, locale]
   );
 
-  // Active highlighted day pill on mobile/tablet (< lg)
-  const [activeMobileDayKey, setActiveMobileDayKey] = useState<string>(
+  // Active selected day on mobile/tablet (< lg): defaults to Today (or Monday on other weeks)
+  const [selectedMobileDayKey, setSelectedMobileDayKey] = useState<string>(
     () => week.days.find((d) => d.isToday)?.dateKey ?? week.days[0].dateKey
   );
-  const activeMobileDayKeyRef = useRef<string>(activeMobileDayKey);
-  activeMobileDayKeyRef.current = activeMobileDayKey;
 
-  const scrollToDayColumn = useCallback(
-    (dateKey: string, behavior: ScrollBehavior = "smooth") => {
-      const rail = boardRailRef.current;
-      const col = columnRefs.current[dateKey];
-      if (!rail || !col) return;
-      if (rail.scrollWidth <= rail.clientWidth + 4) return;
-
-      const dayIdx = week.days.findIndex((d) => d.dateKey === dateKey);
-      const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
-      let targetLeft: number;
-
-      if (dayIdx <= 0) {
-        targetLeft = 0;
-      } else if (dayIdx === week.days.length - 1) {
-        targetLeft = maxScroll;
-      } else {
-        targetLeft = Math.max(0, Math.min(maxScroll, col.offsetLeft - 12));
-      }
-
-      if (behavior === "smooth") {
-        scrollLockUntilRef.current = Date.now() + 420;
-      }
-      rail.scrollTo({ left: targetLeft, behavior });
-    },
-    [week.days]
-  );
-
-  const setBoardRailNode = useCallback(
-    (node: HTMLDivElement | null) => {
-      boardRailRef.current = node;
-      if (!node) return;
-      window.requestAnimationFrame(() => {
-        scrollToDayColumn(activeMobileDayKeyRef.current, "auto");
-      });
-    },
-    [scrollToDayColumn]
-  );
-
-  // Align horizontal rail cleanly to Today on mount or week change
+  // Reset mobile selected day cleanly when switching weeks
   useEffect(() => {
-    if (activeTab !== "planning") return;
     const targetDay = week.days.find((d) => d.isToday) ?? week.days[0];
-    setActiveMobileDayKey(targetDay.dateKey);
-    activeMobileDayKeyRef.current = targetDay.dateKey;
-    const raf = window.requestAnimationFrame(() => {
-      scrollToDayColumn(targetDay.dateKey, "auto");
-    });
-    return () => window.cancelAnimationFrame(raf);
-  }, [activeTab, week.mondayKey, week.days, scrollToDayColumn]);
+    setMobileDayDirection(0);
+    setSelectedMobileDayKey(targetDay.dateKey);
+  }, [week.mondayKey, week.days]);
+
+  const selectMobileDay = useCallback(
+    (nextKey: string, resetScrollIfDeep = true) => {
+      const curIdx = week.days.findIndex((d) => d.dateKey === selectedMobileDayKey);
+      const nextIdx = week.days.findIndex((d) => d.dateKey === nextKey);
+      if (nextIdx === -1) return;
+      setMobileDayDirection(nextIdx > curIdx ? 1 : nextIdx < curIdx ? -1 : 0);
+      setSelectedMobileDayKey(nextKey);
+      if (resetScrollIfDeep && typeof window !== "undefined" && window.scrollY > 200) {
+        window.scrollTo({ top: 145, behavior: "smooth" });
+      }
+    },
+    [week.days, selectedMobileDayKey]
+  );
 
   const loadWeekSchedule = useCallback(async (mondayKey: string, signal?: AbortSignal) => {
     setLoadingMondayKey(mondayKey);
@@ -843,51 +776,59 @@ export function CalendarClient({
     episodeLabelConfig,
   ]);
 
-  // Auto-scroll to first matching day when searching or toggling "Ma liste" on mobile
+  // Auto-select first matching day on mobile when searching or toggling "Ma liste"
   useEffect(() => {
     if (activeTab !== "planning") return;
     if (!normalizedQuery && !onlyMyList) return;
-    if ((byDay[activeMobileDayKeyRef.current]?.length ?? 0) > 0) return;
+    if ((byDay[selectedMobileDayKey]?.length ?? 0) > 0) return;
     const firstNonEmpty = week.days.find((d) => (byDay[d.dateKey]?.length ?? 0) > 0);
     if (!firstNonEmpty) return;
-    setActiveMobileDayKey(firstNonEmpty.dateKey);
-    scrollToDayColumn(firstNonEmpty.dateKey, "smooth");
-  }, [activeTab, normalizedQuery, onlyMyList, byDay, week.days, scrollToDayColumn]);
+    setMobileDayDirection(0);
+    setSelectedMobileDayKey(firstNonEmpty.dateKey);
+  }, [activeTab, normalizedQuery, onlyMyList, byDay, selectedMobileDayKey, week.days]);
 
-  // rAF-throttled scroll sync — fires zero React re-renders when active day hasn't changed
-  const handleBoardScroll = useCallback(() => {
-    if (Date.now() < scrollLockUntilRef.current) return;
-    if (scrollRafRef.current !== null) return;
+  const activeMobileDayIndex = Math.max(
+    0,
+    week.days.findIndex((d) => d.dateKey === selectedMobileDayKey)
+  );
+  const activeMobileDay = week.days[activeMobileDayIndex] ?? week.days[0];
+  const activeMobileItems = byDay[activeMobileDay.dateKey] ?? [];
 
-    scrollRafRef.current = window.requestAnimationFrame(() => {
-      scrollRafRef.current = null;
-      const rail = boardRailRef.current;
-      if (!rail || rail.scrollWidth <= rail.clientWidth + 4) return;
+  // Strict deliberate horizontal flick on mobile (never conflicts with vertical scrolling!)
+  const handleMobileTouchStart = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) {
+      mobileSwipeStartRef.current = null;
+      return;
+    }
+    const touch = e.touches[0];
+    // Ignore left-edge iOS back-swipe zone
+    if (touch.clientX <= 28) {
+      mobileSwipeStartRef.current = null;
+      return;
+    }
+    mobileSwipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+  }, []);
 
-      const maxScroll = rail.scrollWidth - rail.clientWidth;
-      let nextKey: string | undefined;
+  const handleMobileTouchEnd = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      const start = mobileSwipeStartRef.current;
+      mobileSwipeStartRef.current = null;
+      if (!start || e.changedTouches.length !== 1) return;
+      const touch = e.changedTouches[0];
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
 
-      if (rail.scrollLeft >= maxScroll - 16) {
-        nextKey = week.days[week.days.length - 1]?.dateKey;
-      } else {
-        let bestDist = Infinity;
-        const anchorLeft = rail.scrollLeft + 16;
-        for (const day of week.days) {
-          const col = columnRefs.current[day.dateKey];
-          if (!col) continue;
-          const dist = Math.abs(col.offsetLeft - anchorLeft);
-          if (dist < bestDist) {
-            bestDist = dist;
-            nextKey = day.dateKey;
-          }
-        }
+      // Require a clear horizontal flick (|dx| >= 64px and > 2x vertical drift)
+      if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 2) return;
+
+      if (dx < 0 && activeMobileDayIndex < week.days.length - 1) {
+        selectMobileDay(week.days[activeMobileDayIndex + 1].dateKey, false);
+      } else if (dx > 0 && activeMobileDayIndex > 0) {
+        selectMobileDay(week.days[activeMobileDayIndex - 1].dateKey, false);
       }
-
-      if (nextKey && nextKey !== activeMobileDayKeyRef.current) {
-        setActiveMobileDayKey(nextKey);
-      }
-    });
-  }, [week.days]);
+    },
+    [activeMobileDayIndex, week.days, selectMobileDay]
+  );
 
   const handleToggleWatched = useCallback(
     (slot: AiringScheduleItem, isWatched: boolean) => {
@@ -1107,10 +1048,7 @@ export function CalendarClient({
                   setWeekDirection(weekOffset > 0 ? -1 : weekOffset < 0 ? 1 : 0);
                   setWeekOffset(0);
                   const today = week.days.find((d) => d.isToday);
-                  if (today) {
-                    setActiveMobileDayKey(today.dateKey);
-                    scrollToDayColumn(today.dateKey, "smooth");
-                  }
+                  if (today) selectMobileDay(today.dateKey, false);
                 }}
                 title={tr("Revenir à cette semaine")}
                 className={cn(
@@ -1222,67 +1160,6 @@ export function CalendarClient({
               </span>
             </div>
 
-            {/* Mobile & Tablet (< lg): Compact All-7-Days Quick-Jump Strip */}
-            {!hasFetchError && (
-              <div
-                role="tablist"
-                aria-label={tr("Planning des sorties")}
-                className="lg:hidden grid grid-cols-7 gap-1"
-              >
-                {week.days.map((day) => {
-                  const isSelected = activeMobileDayKey === day.dateKey;
-                  const dayNum = day.dateKey.slice(8, 10);
-                  return (
-                    <button
-                      key={day.dateKey}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      onClick={() => {
-                        setActiveMobileDayKey(day.dateKey);
-                        scrollToDayColumn(day.dateKey, "smooth");
-                      }}
-                      className={cn(
-                        "relative py-1.5 px-0.5 rounded-xl border text-center transition-colors cursor-pointer flex flex-col items-center justify-center overflow-hidden",
-                        isSelected
-                          ? "border-accent text-white"
-                          : day.isToday
-                            ? "bg-surface/95 border-accent/40 text-white"
-                            : "bg-surface/70 border-white/[0.07] text-[#9EA4BA]"
-                      )}
-                    >
-                      {isSelected && (
-                        <motion.span
-                          layoutId="sorties-mobile-day-pill"
-                          transition={SPRING_PILL}
-                          className="absolute inset-0 bg-accent/22 pointer-events-none"
-                        />
-                      )}
-                      <span
-                        className={cn(
-                          "relative z-10 text-[10.5px] font-black uppercase tracking-tight leading-none",
-                          isSelected || day.isToday ? "text-white" : "text-[#E4E8F5]"
-                        )}
-                      >
-                        {day.weekdayShort.slice(0, 3)}
-                      </span>
-                      <span
-                        className={cn(
-                          "relative z-10 text-[11px] font-mono font-bold mt-1 leading-none tabular-nums",
-                          isSelected || day.isToday ? "text-white" : "text-[#B8C0D6]"
-                        )}
-                      >
-                        {dayNum}
-                      </span>
-                      {day.isToday && (
-                        <span className="relative z-10 w-1 h-1 rounded-full bg-accent mt-1" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
             {/* Fetch Error Banner (never shows fabricated data) */}
             {hasFetchError && !isLoadingWeek && (
               <div className="rounded-2xl card-surface border border-rose-500/30 p-6 text-center space-y-3">
@@ -1300,7 +1177,9 @@ export function CalendarClient({
               </div>
             )}
 
-            {/* Unified 7-Column Weekly Board with directional week transition */}
+            {/* ============================================================== */}
+            {/* DESKTOP (>= lg): Iconic 7-Column Side-by-Side Weekly Board     */}
+            {/* ============================================================== */}
             {!hasFetchError && (
               <motion.div
                 key={week.mondayKey}
@@ -1311,34 +1190,30 @@ export function CalendarClient({
                 }
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.24, ease: CINEMA_EASE }}
-                ref={setBoardRailNode}
-                onScroll={handleBoardScroll}
-                className="overflow-x-auto touch-rail no-scrollbar snap-x snap-proximity lg:snap-none -mx-3 px-3 sm:-mx-5 sm:px-5 lg:mx-0 lg:px-0 pb-2"
+                className="hidden lg:block overflow-x-auto no-scrollbar pb-2"
               >
-                <div className="flex gap-2.5 lg:grid lg:grid-cols-7 xl:gap-3 lg:min-w-[1080px] items-start">
+                <div className="grid grid-cols-7 gap-2.5 xl:gap-3 min-w-[1080px] items-start">
                   {week.days.map((day, dayIdx) => {
                     const items = byDay[day.dateKey] ?? [];
                     return (
                       <section
                         key={day.dateKey}
-                        ref={(el) => {
-                          columnRefs.current[day.dateKey] = el;
-                        }}
                         aria-label={`${day.weekdayUpper} ${day.shortDate}`}
                         style={{ animationDelay: `${dayIdx * 24}ms` }}
                         className={cn(
-                          "shiori-col-enter w-[174px] sm:w-[202px] lg:w-auto shrink-0 snap-start rounded-2xl flex flex-col",
+                          "shiori-col-enter rounded-2xl flex flex-col",
                           day.isToday
                             ? "bg-gradient-to-b from-accent/[0.11] via-accent/[0.03] to-transparent border border-accent/35 px-2 pb-3 pt-2.5"
                             : "px-1 pb-3 pt-2.5"
                         )}
                       >
-                        {/* Day Column Header: LUNDI + Divider + 07/12 */}
+                        {/* Bold Day Column Header: LUNDI + Divider + 07/12 */}
                         <div className="text-center px-1">
                           <h2
                             className={cn(
                               "text-[14.5px] xl:text-[15.5px] font-black tracking-[0.08em] uppercase truncate text-white",
-                              day.isToday && "drop-shadow-[0_1px_10px_rgb(var(--shiori-accent-rgb)/0.45)]"
+                              day.isToday &&
+                                "drop-shadow-[0_1px_10px_rgb(var(--shiori-accent-rgb)/0.45)]"
                             )}
                           >
                             {day.weekdayUpper}
@@ -1359,7 +1234,7 @@ export function CalendarClient({
                           </p>
                         </div>
 
-                        {/* Cards Stack */}
+                        {/* Official Base Cover Cards Stack */}
                         <div className="mt-3 flex flex-col gap-2.5">
                           {isLoadingWeek ? (
                             Array.from({ length: 4 }).map((_, idx) => (
@@ -1367,7 +1242,7 @@ export function CalendarClient({
                                 key={idx}
                                 className="rounded-xl overflow-hidden bg-[#10131F] border border-white/[0.06] animate-pulse"
                               >
-                                <div className="aspect-[16/10] bg-white/[0.05]" />
+                                <div className="aspect-[4/5] bg-white/[0.05]" />
                                 <div className="p-2.5 space-y-2">
                                   <div className="h-3 w-4/5 rounded bg-white/[0.07]" />
                                   <div className="flex justify-between">
@@ -1417,9 +1292,217 @@ export function CalendarClient({
               </motion.div>
             )}
 
-            {/* Empty state if active filter hides every day */}
+            {/* ============================================================== */}
+            {/* MOBILE & TABLET (< lg): Pure Vertical Scroll + Sticky Day Bar  */}
+            {/* ============================================================== */}
+            {!hasFetchError && (
+              <div className="lg:hidden space-y-3">
+                {/* Sticky 7-Day Selector + Bold Active Day Header (0 backdrop-blur for 120fps) */}
+                <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-[calc(4rem+env(safe-area-inset-top))] z-30 -mx-3 px-3 sm:-mx-5 sm:px-5 pt-1.5 pb-2.5 bg-obsidian/96 border-b border-white/[0.08] space-y-2">
+                  {/* All 7 Days Across Full Width (1-tap day switching anywhere while scrolling) */}
+                  <div
+                    role="tablist"
+                    aria-label={tr("Planning des sorties")}
+                    className="grid grid-cols-7 gap-1"
+                  >
+                    {week.days.map((day) => {
+                      const isSelected = activeMobileDay.dateKey === day.dateKey;
+                      const dayCount = (byDay[day.dateKey] ?? []).length;
+                      const isFilteredEmpty =
+                        (Boolean(normalizedQuery) || onlyMyList) && dayCount === 0;
+                      const dayNum = day.dateKey.slice(8, 10);
+
+                      return (
+                        <button
+                          key={day.dateKey}
+                          type="button"
+                          role="tab"
+                          aria-selected={isSelected}
+                          onClick={() => selectMobileDay(day.dateKey, true)}
+                          className={cn(
+                            "relative py-1.5 px-0.5 rounded-xl border text-center transition-colors cursor-pointer flex flex-col items-center justify-center overflow-hidden",
+                            isSelected
+                              ? "border-accent text-white"
+                              : day.isToday
+                                ? "bg-surface/95 border-accent/45 text-white"
+                                : "bg-surface/75 border-white/[0.08] text-[#B4BACF]",
+                            isFilteredEmpty && !isSelected && "opacity-40"
+                          )}
+                        >
+                          {isSelected && (
+                            <motion.span
+                              layoutId="sorties-mobile-day-pill"
+                              transition={SPRING_PILL}
+                              className="absolute inset-0 bg-accent/24 pointer-events-none"
+                            />
+                          )}
+                          <span
+                            className={cn(
+                              "relative z-10 text-[10.5px] font-black uppercase tracking-tight leading-none",
+                              isSelected || day.isToday ? "text-white" : "text-[#E4E8F5]"
+                            )}
+                          >
+                            {day.weekdayShort.slice(0, 3)}
+                          </span>
+                          <span
+                            className={cn(
+                              "relative z-10 text-[11px] font-mono font-bold mt-1 leading-none tabular-nums",
+                              isSelected || day.isToday ? "text-white" : "text-[#BCC4DA]"
+                            )}
+                          >
+                            {dayNum}
+                          </span>
+                          {day.isToday && (
+                            <span className="relative z-10 w-1 h-1 rounded-full bg-accent mt-1" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Active Bold Day Banner with 1-Tap Prev/Next Day Arrows */}
+                  <div className="flex items-center justify-between gap-2 px-0.5">
+                    <button
+                      type="button"
+                      disabled={activeMobileDayIndex <= 0}
+                      onClick={() =>
+                        selectMobileDay(week.days[activeMobileDayIndex - 1].dateKey, true)
+                      }
+                      aria-label={tr("Jour précédent")}
+                      className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.09] flex items-center justify-center text-white disabled:opacity-30 disabled:cursor-not-allowed active:scale-90 transition-[transform,background-color] cursor-pointer shrink-0"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+
+                    <div className="flex items-center justify-center gap-2 min-w-0">
+                      <h2 className="text-[15px] font-black uppercase tracking-[0.07em] text-white truncate">
+                        {activeMobileDay.weekdayUpper}
+                      </h2>
+                      <span className="text-[12.5px] font-mono font-bold text-[#CBD1E4] tabular-nums shrink-0">
+                        {activeMobileDay.shortDate}
+                      </span>
+                      {activeMobileDay.isToday && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-accent/22 border border-accent/45 text-[9.5px] font-extrabold uppercase tracking-wider text-accent-soft shrink-0">
+                          {tr("Aujourd'hui")}
+                        </span>
+                      )}
+                      <span className="text-[11px] font-mono font-semibold text-[#8E95AC] shrink-0">
+                        · {activeMobileItems.length}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={activeMobileDayIndex >= week.days.length - 1}
+                      onClick={() =>
+                        selectMobileDay(week.days[activeMobileDayIndex + 1].dateKey, true)
+                      }
+                      aria-label={tr("Jour suivant")}
+                      className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.09] flex items-center justify-center text-white disabled:opacity-30 disabled:cursor-not-allowed active:scale-90 transition-[transform,background-color] cursor-pointer shrink-0"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Pure Vertical 2-Col / Tablet 3-Col Grid (supports deliberate horizontal day flick without vertical scroll fight) */}
+                <div
+                  onTouchStart={handleMobileTouchStart}
+                  onTouchEnd={handleMobileTouchEnd}
+                >
+                  <motion.div
+                    key={`${week.mondayKey}-${activeMobileDay.dateKey}`}
+                    initial={
+                      mobileDayDirection !== 0
+                        ? { opacity: 0.35, x: mobileDayDirection * 22 }
+                        : false
+                    }
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.2, ease: CINEMA_EASE }}
+                  >
+                    {isLoadingWeek ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                        {Array.from({ length: 6 }).map((_, idx) => (
+                          <div
+                            key={idx}
+                            className="rounded-xl overflow-hidden bg-[#10131F] border border-white/[0.06] animate-pulse"
+                          >
+                            <div className="aspect-[4/5] bg-white/[0.05]" />
+                            <div className="p-2.5 space-y-2">
+                              <div className="h-3 w-4/5 rounded bg-white/[0.07]" />
+                              <div className="flex justify-between">
+                                <div className="h-2.5 w-16 rounded bg-white/[0.05]" />
+                                <div className="h-2.5 w-10 rounded bg-white/[0.06]" />
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : activeMobileItems.length === 0 ? (
+                      <div className="rounded-2xl card-surface py-12 px-5 text-center space-y-2.5">
+                        <Sparkles className="w-6 h-6 text-[#5B6178] mx-auto" />
+                        <p className="text-sm font-semibold text-white">
+                          {tr("Aucune sortie")}
+                        </p>
+                        <div className="flex items-center justify-center gap-2 pt-1">
+                          {onlyMyList && (
+                            <button
+                              type="button"
+                              onClick={() => setOnlyMyList(false)}
+                              className="px-4 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-medium text-white cursor-pointer"
+                            >
+                              {tr("Afficher toutes les sorties")}
+                            </button>
+                          )}
+                          {search && (
+                            <button
+                              type="button"
+                              onClick={() => setSearch("")}
+                              className="px-4 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-medium text-white cursor-pointer"
+                            >
+                              {tr("Effacer")}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                        {activeMobileItems.map((item, cardIndex) => {
+                          const entry = getEntry(item.slot.media.id);
+                          const isWatching = isWeeklyTrackedEntry(entry);
+                          const isPast = item.slot.airingAt * 1000 <= nowMs;
+                          const isWatched = Boolean(
+                            entry && entry.progress >= item.slot.episode
+                          );
+                          return (
+                            <ReleaseCard
+                              key={`${item.slot.media.id}-${item.slot.episode}`}
+                              slot={item.slot}
+                              title={item.title}
+                              formatPill={item.formatPill}
+                              airTime={item.airTime}
+                              episodeLabel={item.episodeLabel}
+                              isWatching={isWatching}
+                              isPast={isPast}
+                              isWatched={isWatched}
+                              cardIndex={cardIndex}
+                              labels={releaseCardLabels}
+                              onToggleWatched={handleToggleWatched}
+                              onOpenQuickEdit={openQuickEdit}
+                              onOpenContextMenu={openContextMenu}
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
+                  </motion.div>
+                </div>
+              </div>
+            )}
+
+            {/* Empty state if active filter hides every day on Desktop */}
             {!hasFetchError && !isLoadingWeek && totalVisible === 0 && (
-              <div className="rounded-2xl card-surface py-10 px-6 text-center space-y-3">
+              <div className="hidden lg:block rounded-2xl card-surface py-10 px-6 text-center space-y-3">
                 <Sparkles className="w-6 h-6 text-[#5B6178] mx-auto" />
                 <p className="text-sm font-semibold text-white">
                   {tr("Aucune sortie trouvée pour ce filtre.")}
