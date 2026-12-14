@@ -2845,6 +2845,46 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "{n} no total",
     ja: "全{n}話",
   },
+  "Prochaine sortie": {
+    en: "Next release",
+    es: "Próximo estreno",
+    de: "Nächstes Release",
+    it: "Prossima uscita",
+    pt: "Próximo lançamento",
+    ja: "次の放送",
+  },
+  "Bientôt": {
+    en: "Soon",
+    es: "Pronto",
+    de: "Bald",
+    it: "Presto",
+    pt: "Em breve",
+    ja: "まもなく",
+  },
+  "Dans {m}m": {
+    en: "In {m}m",
+    es: "En {m}m",
+    de: "In {m}m",
+    it: "Tra {m}m",
+    pt: "Em {m}m",
+    ja: "あと{m}分",
+  },
+  "Dans {h}h": {
+    en: "In {h}h",
+    es: "En {h}h",
+    de: "In {h}h",
+    it: "Tra {h}h",
+    pt: "Em {h}h",
+    ja: "あと{h}時間",
+  },
+  "Dans {h}h{m}": {
+    en: "In {h}h{m}",
+    es: "En {h}h{m}",
+    de: "In {h}h{m}",
+    it: "Tra {h}h{m}",
+    pt: "Em {h}h{m}",
+    ja: "あと{h}時間{m}分",
+  },
 };
 
 export const UI_PHRASES: Record<string, PhraseMap> = {

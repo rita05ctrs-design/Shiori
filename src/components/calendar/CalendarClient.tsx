@@ -18,6 +18,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Loader2,
   MoreHorizontal,
   Play,
@@ -37,6 +38,7 @@ import {
   buildMondayToSundayWeek,
   formatAuthenticEpisodeLabel,
   formatCompactAirTime,
+  formatCompactCountdown,
   formatDateKeyInTimezone,
 } from "@/lib/calendar-utils";
 import {
@@ -139,6 +141,8 @@ interface ReleaseCardProps {
   formatPill: string;
   airTime: string;
   episodeLabel: string;
+  countdownLabel: string | null;
+  isSoon: boolean;
   isWatching: boolean;
   isPast: boolean;
   isWatched: boolean;
@@ -155,6 +159,8 @@ const ReleaseCard = memo(function ReleaseCard({
   formatPill,
   airTime,
   episodeLabel,
+  countdownLabel,
+  isSoon,
   isWatching,
   isPast,
   isWatched,
@@ -184,8 +190,12 @@ const ReleaseCard = memo(function ReleaseCard({
         "shiori-touch-card shiori-release-card group relative rounded-xl overflow-hidden bg-[#10131F] border flex flex-col transition-[transform,border-color] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.985]",
         shouldStagger && "shiori-card-enter",
         isWatching
-          ? "border-accent/60 hover:border-accent"
-          : "border-white/[0.08] hover:border-white/[0.22]"
+          ? "border-accent/65 hover:border-accent"
+          : !isPast && isSoon
+            ? "border-amber-400/45 hover:border-amber-400/80"
+            : !isPast
+              ? "border-amber-400/20 hover:border-amber-400/45"
+              : "border-white/[0.08] hover:border-white/[0.22]"
       )}
     >
       {/* Subtle top sheen line on hover (pure opacity, zero reflow) */}
@@ -208,7 +218,7 @@ const ReleaseCard = memo(function ReleaseCard({
           <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#10131F]/85 to-transparent pointer-events-none" />
         </Link>
 
-        {/* Top-Left Compact Badges (solid translucent surface — zero GPU backdrop-blur readback) */}
+        {/* Top-Left Compact Status + Live Countdown Badges */}
         <div className="absolute top-1.5 left-1.5 flex items-center gap-1 max-w-[calc(100%-34px)] pointer-events-none">
           <span className="px-1.5 py-[2px] rounded bg-[#0B0E18]/88 border border-white/15 text-[8.5px] font-bold uppercase tracking-wider text-[#DCE1F0] leading-tight shrink-0">
             {formatPill}
@@ -222,8 +232,11 @@ const ReleaseCard = memo(function ReleaseCard({
               {labels.aired}
             </span>
           ) : (
-            <span className="px-1.5 py-[2px] rounded bg-amber-400/95 text-[#1A1002] text-[8.5px] font-extrabold uppercase tracking-wider leading-tight shrink-0">
-              {labels.upcoming}
+            <span
+              suppressHydrationWarning
+              className="px-1.5 py-[2px] rounded bg-amber-400 text-[#150C00] text-[8.5px] font-extrabold uppercase tracking-wider leading-tight shrink-0 truncate"
+            >
+              {countdownLabel ?? labels.upcoming}
             </span>
           )}
         </div>
@@ -272,24 +285,35 @@ const ReleaseCard = memo(function ReleaseCard({
         )}
       </div>
 
-      {/* Clean Title + Episode & Exact Local Time Footer */}
+      {/* Clean Title + High-Impact Release Time Bar */}
       <Link
         href={`/media/${slot.media.id}`}
-        className="px-2.5 py-2 flex flex-col justify-between gap-1.5 flex-1"
+        className="px-2.5 pt-2 pb-2.5 flex flex-col justify-between gap-2 flex-1"
       >
         <p className="text-[11px] xl:text-[11.5px] font-bold uppercase tracking-[0.015em] leading-[1.3] text-[#F1F3F9] group-hover:text-white line-clamp-2 min-h-[2.6em]">
           {title}
         </p>
 
-        <div className="flex items-center justify-between gap-1.5 pt-0.5">
+        <div className="pt-1.5 border-t border-white/[0.08] flex items-center justify-between gap-1.5">
           <span className="text-[10.5px] font-semibold text-accent-soft truncate">
             {episodeLabel}
           </span>
           <span
             suppressHydrationWarning
-            className="text-[11px] font-mono font-bold text-white/95 shrink-0 tabular-nums"
+            className={cn(
+              "inline-flex items-center gap-1 px-2 py-[3px] rounded-md font-mono text-[12.5px] xl:text-[13px] font-bold tracking-tight shrink-0 tabular-nums leading-none",
+              !isPast
+                ? "bg-amber-400 text-[#150C00] shadow-[0_2px_10px_rgba(251,191,36,0.32)]"
+                : "bg-white/[0.12] border border-white/[0.2] text-white"
+            )}
           >
-            {airTime}
+            <Clock
+              className={cn(
+                "w-3 h-3 shrink-0",
+                !isPast ? "text-[#150C00] stroke-[2.6]" : "text-emerald-300 stroke-[2.3]"
+              )}
+            />
+            <span>{airTime}</span>
           </span>
         </div>
       </Link>
@@ -700,9 +724,26 @@ export function CalendarClient({
     [tr]
   );
 
+  const countdownLabels = useMemo(
+    () => ({
+      soon: tr("Bientôt"),
+      tomorrow: tr("Demain"),
+      inMinutes: (m: number) => tr("Dans {m}m", { m }),
+      inHours: (h: number) => tr("Dans {h}h", { h }),
+      inHoursMinutes: (h: number, m: string) => tr("Dans {h}h{m}", { h, m }),
+      inDays: (d: number) => tr("Dans {n}j", { n: d }),
+    }),
+    [tr]
+  );
+
+  const nowTimeLabel = useMemo(
+    () => formatCompactAirTime(Math.floor(nowMs / 1000), localTimeZone, lang),
+    [nowMs, localTimeZone, lang]
+  );
+
   const filmLabel = tr("Film");
 
-  const { byDay, totalVisible, trackedInWeekCount } = useMemo(() => {
+  const { byDay, totalVisible, trackedInWeekCount, nextUpcoming } = useMemo(() => {
     const map: Record<
       string,
       Array<{
@@ -713,10 +754,19 @@ export function CalendarClient({
         episodeLabel: string;
       }>
     > = {};
+    const dayMetaByKey = new Map(week.days.map((d) => [d.dateKey, d]));
     for (const d of week.days) map[d.dateKey] = [];
 
     let visible = 0;
     let tracked = 0;
+    let earliestUpcoming: {
+      slot: AiringScheduleItem;
+      title: string;
+      airTime: string;
+      episodeLabel: string;
+      dayShort: string;
+      isToday: boolean;
+    } | null = null;
 
     for (const slot of activeSchedule) {
       const dateKey = formatDateKeyInTimezone(
@@ -745,25 +795,48 @@ export function CalendarClient({
         }
       }
 
+      const airTime = formatCompactAirTime(slot.airingAt, localTimeZone, lang);
+      const episodeLabel = formatAuthenticEpisodeLabel(
+        [slot.media.title.english, slot.media.title.romaji, slot.media.title.native],
+        slot.episode,
+        episodeLabelConfig
+      );
+
       map[dateKey].push({
         slot,
         title,
         formatPill: getFormatPillLabel(slot.media.format, filmLabel),
-        airTime: formatCompactAirTime(slot.airingAt, localTimeZone, lang),
-        episodeLabel: formatAuthenticEpisodeLabel(
-          [slot.media.title.english, slot.media.title.romaji, slot.media.title.native],
-          slot.episode,
-          episodeLabelConfig
-        ),
+        airTime,
+        episodeLabel,
       });
       visible += 1;
+
+      if (
+        slot.airingAt * 1000 > nowMs &&
+        (!earliestUpcoming || slot.airingAt < earliestUpcoming.slot.airingAt)
+      ) {
+        const meta = dayMetaByKey.get(dateKey);
+        earliestUpcoming = {
+          slot,
+          title,
+          airTime,
+          episodeLabel,
+          dayShort: meta?.weekdayShort ?? "",
+          isToday: Boolean(meta?.isToday),
+        };
+      }
     }
 
     for (const k of Object.keys(map)) {
       map[k].sort((a, b) => a.slot.airingAt - b.slot.airingAt);
     }
 
-    return { byDay: map, totalVisible: visible, trackedInWeekCount: tracked };
+    return {
+      byDay: map,
+      totalVisible: visible,
+      trackedInWeekCount: tracked,
+      nextUpcoming: earliestUpcoming,
+    };
   }, [
     activeSchedule,
     week.days,
@@ -774,6 +847,7 @@ export function CalendarClient({
     filmLabel,
     lang,
     episodeLabelConfig,
+    nowMs,
   ]);
 
   // Auto-select first matching day on mobile when searching or toggling "Ma liste"
@@ -1160,6 +1234,62 @@ export function CalendarClient({
               </span>
             </div>
 
+            {/* Live "Prochaine sortie" High-Impact Spotlight Strip (current week) */}
+            {!hasFetchError && !isLoadingWeek && weekOffset === 0 && nextUpcoming && (
+              <Link
+                href={`/media/${nextUpcoming.slot.media.id}`}
+                className="group flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 sm:px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400/[0.12] via-[#131624] to-[#10131F] border border-amber-400/35 hover:border-amber-400/65 transition-[border-color,background-color] duration-200"
+              >
+                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 sm:flex-1">
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-400 text-[#150C00] text-[9.5px] sm:text-[10px] font-black uppercase tracking-wider shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#150C00] animate-pulse" />
+                    <span>{tr("Prochaine sortie")}</span>
+                  </span>
+                  <span className="text-xs sm:text-[13px] font-extrabold text-white group-hover:text-amber-200 transition-colors truncate min-w-0">
+                    {nextUpcoming.title}
+                  </span>
+                  <span className="hidden md:inline text-[11px] font-semibold text-accent-soft shrink-0">
+                    {nextUpcoming.episodeLabel}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                  <span className="sm:hidden text-[11px] font-semibold text-accent-soft truncate">
+                    {nextUpcoming.episodeLabel}
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span
+                      suppressHydrationWarning
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-400 text-[#150C00] font-mono text-xs font-extrabold tabular-nums leading-none shadow-[0_2px_10px_rgba(251,191,36,0.28)]"
+                    >
+                      <Clock className="w-3.5 h-3.5 stroke-[2.6]" />
+                      <span>
+                        {nextUpcoming.isToday
+                          ? `${tr("Aujourd'hui")} · ${nextUpcoming.airTime}`
+                          : `${nextUpcoming.dayShort} · ${nextUpcoming.airTime}`}
+                      </span>
+                    </span>
+                    {(() => {
+                      const nextCd = formatCompactCountdown(
+                        nextUpcoming.slot.airingAt,
+                        nowMs,
+                        countdownLabels
+                      );
+                      if (!nextCd) return null;
+                      return (
+                        <span
+                          suppressHydrationWarning
+                          className="px-2 py-1 rounded-lg bg-[#0B0E18] border border-amber-400/45 font-mono text-[11px] font-bold text-amber-300 tabular-nums leading-none"
+                        >
+                          {nextCd}
+                        </span>
+                      );
+                    })()}
+                  </div>
+                </div>
+              </Link>
+            )}
+
             {/* Fetch Error Banner (never shows fabricated data) */}
             {hasFetchError && !isLoadingWeek && (
               <div className="rounded-2xl card-surface border border-rose-500/30 p-6 text-center space-y-3">
@@ -1224,14 +1354,21 @@ export function CalendarClient({
                               day.isToday ? "bg-accent" : "bg-white/[0.22]"
                             )}
                           />
-                          <p
-                            className={cn(
-                              "text-[12.5px] font-mono font-bold tabular-nums",
-                              day.isToday ? "text-white" : "text-[#CBD1E4]"
+                          <div className="flex items-center justify-center gap-1.5">
+                            <p
+                              className={cn(
+                                "text-[12.5px] font-mono font-bold tabular-nums",
+                                day.isToday ? "text-white" : "text-[#CBD1E4]"
+                              )}
+                            >
+                              {day.shortDate}
+                            </p>
+                            {day.isToday && (
+                              <span className="px-1.5 py-[1px] rounded bg-accent text-accent-fg text-[8.5px] font-black uppercase tracking-wider leading-tight">
+                                {tr("Aujourd'hui")}
+                              </span>
                             )}
-                          >
-                            {day.shortDate}
-                          </p>
+                          </div>
                         </div>
 
                         {/* Official Base Cover Cards Stack */}
@@ -1257,32 +1394,69 @@ export function CalendarClient({
                               {tr("Aucune sortie")}
                             </p>
                           ) : (
-                            items.map((item, cardIndex) => {
-                              const entry = getEntry(item.slot.media.id);
-                              const isWatching = isWeeklyTrackedEntry(entry);
-                              const isPast = item.slot.airingAt * 1000 <= nowMs;
-                              const isWatched = Boolean(
-                                entry && entry.progress >= item.slot.episode
-                              );
-                              return (
-                                <ReleaseCard
-                                  key={`${item.slot.media.id}-${item.slot.episode}`}
-                                  slot={item.slot}
-                                  title={item.title}
-                                  formatPill={item.formatPill}
-                                  airTime={item.airTime}
-                                  episodeLabel={item.episodeLabel}
-                                  isWatching={isWatching}
-                                  isPast={isPast}
-                                  isWatched={isWatched}
-                                  cardIndex={cardIndex}
-                                  labels={releaseCardLabels}
-                                  onToggleWatched={handleToggleWatched}
-                                  onOpenQuickEdit={openQuickEdit}
-                                  onOpenContextMenu={openContextMenu}
-                                />
-                              );
-                            })
+                            (() => {
+                              const firstUpcomingIdx = day.isToday
+                                ? items.findIndex((it) => it.slot.airingAt * 1000 > nowMs)
+                                : -1;
+                              const showNowDivider = firstUpcomingIdx > 0;
+
+                              return items.map((item, cardIndex) => {
+                                const entry = getEntry(item.slot.media.id);
+                                const isWatching = isWeeklyTrackedEntry(entry);
+                                const isPast = item.slot.airingAt * 1000 <= nowMs;
+                                const isWatched = Boolean(
+                                  entry && entry.progress >= item.slot.episode
+                                );
+                                const countdownLabel = !isPast
+                                  ? formatCompactCountdown(
+                                      item.slot.airingAt,
+                                      nowMs,
+                                      countdownLabels
+                                    )
+                                  : null;
+                                const isSoon =
+                                  !isPast && item.slot.airingAt * 1000 - nowMs <= 24 * 3600 * 1000;
+
+                                return (
+                                  <React.Fragment
+                                    key={`${item.slot.media.id}-${item.slot.episode}`}
+                                  >
+                                    {showNowDivider && cardIndex === firstUpcomingIdx && (
+                                      <div className="flex items-center gap-1.5 py-0.5">
+                                        <span className="h-[1.5px] flex-1 bg-amber-400/50 rounded-full" />
+                                        <span
+                                          suppressHydrationWarning
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/18 border border-amber-400/55 font-mono text-[9.5px] font-extrabold text-amber-300 uppercase tracking-wider shrink-0"
+                                        >
+                                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                                          <span>
+                                            {tr("Maintenant")} · {nowTimeLabel}
+                                          </span>
+                                        </span>
+                                        <span className="h-[1.5px] flex-1 bg-amber-400/50 rounded-full" />
+                                      </div>
+                                    )}
+                                    <ReleaseCard
+                                      slot={item.slot}
+                                      title={item.title}
+                                      formatPill={item.formatPill}
+                                      airTime={item.airTime}
+                                      episodeLabel={item.episodeLabel}
+                                      countdownLabel={countdownLabel}
+                                      isSoon={isSoon}
+                                      isWatching={isWatching}
+                                      isPast={isPast}
+                                      isWatched={isWatched}
+                                      cardIndex={cardIndex}
+                                      labels={releaseCardLabels}
+                                      onToggleWatched={handleToggleWatched}
+                                      onOpenQuickEdit={openQuickEdit}
+                                      onOpenContextMenu={openContextMenu}
+                                    />
+                                  </React.Fragment>
+                                );
+                              });
+                            })()
                           )}
                         </div>
                       </section>
@@ -1466,34 +1640,89 @@ export function CalendarClient({
                         </div>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-                        {activeMobileItems.map((item, cardIndex) => {
-                          const entry = getEntry(item.slot.media.id);
-                          const isWatching = isWeeklyTrackedEntry(entry);
-                          const isPast = item.slot.airingAt * 1000 <= nowMs;
-                          const isWatched = Boolean(
-                            entry && entry.progress >= item.slot.episode
-                          );
-                          return (
-                            <ReleaseCard
-                              key={`${item.slot.media.id}-${item.slot.episode}`}
-                              slot={item.slot}
-                              title={item.title}
-                              formatPill={item.formatPill}
-                              airTime={item.airTime}
-                              episodeLabel={item.episodeLabel}
-                              isWatching={isWatching}
-                              isPast={isPast}
-                              isWatched={isWatched}
-                              cardIndex={cardIndex}
-                              labels={releaseCardLabels}
-                              onToggleWatched={handleToggleWatched}
-                              onOpenQuickEdit={openQuickEdit}
-                              onOpenContextMenu={openContextMenu}
-                            />
-                          );
-                        })}
-                      </div>
+                      (() => {
+                        const firstUpcomingIdx = activeMobileDay.isToday
+                          ? activeMobileItems.findIndex((it) => it.slot.airingAt * 1000 > nowMs)
+                          : -1;
+                        const showNowDivider = firstUpcomingIdx > 0;
+                        const mobileAired = showNowDivider
+                          ? activeMobileItems.slice(0, firstUpcomingIdx)
+                          : activeMobileItems;
+                        const mobileUpcoming = showNowDivider
+                          ? activeMobileItems.slice(firstUpcomingIdx)
+                          : [];
+
+                        const renderMobileGrid = (
+                          list: typeof activeMobileItems,
+                          offset: number
+                        ) => (
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                            {list.map((item, idx) => {
+                              const cardIndex = offset + idx;
+                              const entry = getEntry(item.slot.media.id);
+                              const isWatching = isWeeklyTrackedEntry(entry);
+                              const isPast = item.slot.airingAt * 1000 <= nowMs;
+                              const isWatched = Boolean(
+                                entry && entry.progress >= item.slot.episode
+                              );
+                              const countdownLabel = !isPast
+                                ? formatCompactCountdown(
+                                    item.slot.airingAt,
+                                    nowMs,
+                                    countdownLabels
+                                  )
+                                : null;
+                              const isSoon =
+                                !isPast && item.slot.airingAt * 1000 - nowMs <= 24 * 3600 * 1000;
+
+                              return (
+                                <ReleaseCard
+                                  key={`${item.slot.media.id}-${item.slot.episode}`}
+                                  slot={item.slot}
+                                  title={item.title}
+                                  formatPill={item.formatPill}
+                                  airTime={item.airTime}
+                                  episodeLabel={item.episodeLabel}
+                                  countdownLabel={countdownLabel}
+                                  isSoon={isSoon}
+                                  isWatching={isWatching}
+                                  isPast={isPast}
+                                  isWatched={isWatched}
+                                  cardIndex={cardIndex}
+                                  labels={releaseCardLabels}
+                                  onToggleWatched={handleToggleWatched}
+                                  onOpenQuickEdit={openQuickEdit}
+                                  onOpenContextMenu={openContextMenu}
+                                />
+                              );
+                            })}
+                          </div>
+                        );
+
+                        return (
+                          <div className="space-y-3">
+                            {renderMobileGrid(mobileAired, 0)}
+                            {showNowDivider && (
+                              <>
+                                <div className="flex items-center gap-2 py-1">
+                                  <span className="h-[1.5px] flex-1 bg-gradient-to-r from-transparent to-amber-400/60" />
+                                  <span
+                                    suppressHydrationWarning
+                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/18 border border-amber-400/55 font-mono text-[10.5px] font-extrabold text-amber-300 uppercase tracking-wider shrink-0"
+                                  >
+                                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                                    <span>
+                                      {tr("Maintenant")} · {nowTimeLabel}
+                                    </span>
+                                  </span>
+                                  <span className="h-[1.5px] flex-1 bg-gradient-to-l from-transparent to-amber-400/60" />
+                                </div>
+                                {renderMobileGrid(mobileUpcoming, firstUpcomingIdx)}
+                              </>
+                            )}
+                          </div>
+                        );
+                      })()
                     )}
                   </motion.div>
                 </div>

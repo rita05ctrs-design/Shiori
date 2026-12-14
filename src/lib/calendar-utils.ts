@@ -226,6 +226,39 @@ export function formatAuthenticEpisodeLabel(
 }
 
 /**
+ * Computes a super-compact, high-impact relative countdown label for an upcoming
+ * release timestamp ("Bientôt", "Dans 45m", "Dans 2h15", "Demain", "Dans 3j", or null if past).
+ */
+export function formatCompactCountdown(
+  airingAtSec: number,
+  nowMs: number,
+  labels: {
+    soon: string;
+    tomorrow: string;
+    inMinutes: (m: number) => string;
+    inHours: (h: number) => string;
+    inHoursMinutes: (h: number, m: string) => string;
+    inDays: (d: number) => string;
+  }
+): string | null {
+  if (!Number.isFinite(airingAtSec) || !Number.isFinite(nowMs)) return null;
+  const diffSec = Math.floor(airingAtSec - nowMs / 1000);
+  if (diffSec <= 0) return null;
+  if (diffSec < 60) return labels.soon;
+  const totalMin = Math.floor(diffSec / 60);
+  if (totalMin < 60) return labels.inMinutes(totalMin);
+  const totalHours = Math.floor(totalMin / 60);
+  const remMin = totalMin % 60;
+  if (totalHours < 24) {
+    if (remMin === 0) return labels.inHours(totalHours);
+    return labels.inHoursMinutes(totalHours, String(remMin).padStart(2, "0"));
+  }
+  const days = Math.floor(totalHours / 24);
+  if (days === 1) return labels.tomorrow;
+  return labels.inDays(days);
+}
+
+/**
  * Builds a Monday-first 6-week (or 5-week) month grid populated strictly from authentic
  * AniList airing timestamps and recorded seasonal premiere `startDate`s (zero invented times).
  */

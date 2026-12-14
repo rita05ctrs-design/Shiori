@@ -30,6 +30,7 @@ import {
   buildMondayToSundayWeek,
   formatCompactAirTime,
   formatAuthenticEpisodeLabel,
+  formatCompactCountdown,
 } from "../src/lib/calendar-utils.ts";
 import { computeProfileAffinity } from "../src/lib/affinity.ts";
 import {
@@ -426,6 +427,25 @@ test("calendar-utils: timezone conversion distinguishes UTC and JST across midni
     formatAuthenticEpisodeLabel(["Tokyo Revengers: War of the Three Titans Arc"], 11, labels),
     "Épisode 11"
   );
+
+  // Compact live countdown labels
+  const cdLabels = {
+    soon: "Bientôt",
+    tomorrow: "Demain",
+    inMinutes: (m: number) => `Dans ${m}m`,
+    inHours: (h: number) => `Dans ${h}h`,
+    inHoursMinutes: (h: number, m: string) => `Dans ${h}h${m}`,
+    inDays: (d: number) => `Dans ${d}j`,
+  };
+  const baseMs = Date.UTC(2026, 11, 14, 17, 0, 0);
+  const baseSec = Math.floor(baseMs / 1000);
+  assert.equal(formatCompactCountdown(baseSec - 10, baseMs, cdLabels), null);
+  assert.equal(formatCompactCountdown(baseSec + 30, baseMs, cdLabels), "Bientôt");
+  assert.equal(formatCompactCountdown(baseSec + 45 * 60, baseMs, cdLabels), "Dans 45m");
+  assert.equal(formatCompactCountdown(baseSec + 2 * 3600 + 15 * 60, baseMs, cdLabels), "Dans 2h15");
+  assert.equal(formatCompactCountdown(baseSec + 3 * 3600, baseMs, cdLabels), "Dans 3h");
+  assert.equal(formatCompactCountdown(baseSec + 30 * 3600, baseMs, cdLabels), "Demain");
+  assert.equal(formatCompactCountdown(baseSec + 72 * 3600, baseMs, cdLabels), "Dans 3j");
 });
 
 test("affinity: computes common titles, shared favorites, and non-duplicate recommendations", () => {
