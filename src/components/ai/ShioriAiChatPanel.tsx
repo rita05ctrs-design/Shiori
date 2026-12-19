@@ -14,6 +14,7 @@ import {
   User as UserIcon,
   Loader2,
   Tv,
+  BookOpen,
   ExternalLink,
   Maximize2,
   X,
@@ -180,7 +181,7 @@ export function ShioriAiChatPanel({
   onNavigate,
 }: ShioriAiChatPanelProps) {
   const { library, orderedFavorites, getEntry, quickAdd, toast, contentLanguage } = useShiori();
-  const { t, tr, tRelativeTime } = useTranslation();
+  const { t, tr, tStatus, tRelativeTime } = useTranslation();
   const starterPrompts = useMemo(
     () => [t("ai.starter1"), t("ai.starter2"), t("ai.starter3"), t("ai.starter4")],
     [t]
@@ -1483,6 +1484,21 @@ export function ShioriAiChatPanel({
                           const title = getDisplayTitle(m);
                           const entry = getEntry(m.id);
                           const primaryStream = m.streamingLinks?.[0] ?? null;
+                          const isManga = m.type === "MANGA";
+                          const mediaKindLabel = isManga
+                            ? m.format === "NOVEL"
+                              ? "Light Novel"
+                              : m.countryOfOrigin === "KR"
+                                ? "Manhwa"
+                                : m.countryOfOrigin === "CN"
+                                  ? "Manhua"
+                                  : "Manga"
+                            : null;
+                          const showKindBadge =
+                            Boolean(mediaKindLabel) &&
+                            !(rec.matchTag ?? "")
+                              .toLowerCase()
+                              .includes((mediaKindLabel ?? "").toLowerCase());
 
                           return (
                             <div
@@ -1526,6 +1542,12 @@ export function ShioriAiChatPanel({
 
                                 <div className="flex items-center justify-between gap-1.5 pt-1 flex-wrap">
                                   <div className="flex items-center gap-1.5 flex-wrap">
+                                    {showKindBadge && mediaKindLabel && (
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-accent/14 border border-accent/30 text-[10px] font-semibold text-accent-soft">
+                                        <BookOpen className="w-2.5 h-2.5" />
+                                        {mediaKindLabel}
+                                      </span>
+                                    )}
                                     {rec.matchTag && (
                                       <span className="px-1.5 py-0.5 rounded bg-kinpaku/12 border border-kinpaku/30 text-[10px] font-medium text-kinpaku">
                                         {rec.matchTag}
@@ -1533,7 +1555,11 @@ export function ShioriAiChatPanel({
                                     )}
                                     {primaryStream && (
                                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.09] text-[10px] text-[#CFD3E2]">
-                                        <Tv className="w-2.5 h-2.5 text-accent-soft" />
+                                        {isManga ? (
+                                          <BookOpen className="w-2.5 h-2.5 text-accent-soft" />
+                                        ) : (
+                                          <Tv className="w-2.5 h-2.5 text-accent-soft" />
+                                        )}
                                         {formatStreamingDisplayName(primaryStream.site)}
                                       </span>
                                     )}
@@ -1560,7 +1586,7 @@ export function ShioriAiChatPanel({
                                       ) : (
                                         <>
                                           <Plus className="w-3 h-3" />
-                                          <span>{t("ai.toWatchBtn")}</span>
+                                          <span>{tStatus("PLAN_TO_WATCH", m.type)}</span>
                                         </>
                                       )}
                                     </button>

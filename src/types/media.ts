@@ -39,6 +39,7 @@ export interface StreamingLink {
 export interface MediaItem {
   id: number;
   type: MediaType;
+  countryOfOrigin?: string | null;
   title: MediaTitle;
   synonyms?: string[];
   coverImage: MediaCoverImage;

@@ -97,9 +97,12 @@ import {
   AI_RECS_START,
   buildShioriSystemPrompt,
   buildUserTasteSummary,
+  detectRequestedMediaIntent,
   extractAiRecommendationsBlock,
+  extractPreviouslySuggestedTitles,
   filterUnseenResolvedRecommendations,
   inferGenresFromPrompt,
+  inferVerifiedAniListTagsFromPrompt,
   stripRecommendationsMarkerForDisplay,
 } from "../src/lib/ai-recommend.ts";
 import {
@@ -2463,4 +2466,90 @@ test("quick-progress: paginates strictly up to real-time aired or final episode 
   const unknownManga = buildQuickProgressRanges({ totalUnits: null, status: "RELEASING", currentProgress: 0 });
   assert.equal(unknownManga.effectiveTotal, 0);
   assert.equal(unknownManga.ranges.length, 0);
+});
+
+test("ai-recommend: detects manhwa/manga intent across turns, verified AniList tags, multi-type recs & RAG grounding", () => {
+  // 1. Typo-tolerant manhwa + reincarnation + combat + enemies-to-lovers prompt
+  const exactUserPrompt =
+    "je veux un manwha ou 2 perosnnes se reincarnent a chque fois et se combattent mais que ca devient du enemie to lover";
+  const intent1 = detectRequestedMediaIntent(
+    [{ role: "user", content: exactUserPrompt }],
+    ["Comedy", "Action"]
+  );
+  assert.equal(intent1.medium, "MANHWA");
+  assert.equal(intent1.anilistType, "MANGA");
+  assert.equal(intent1.countryOfOrigin, "KR");
+  assert.equal(intent1.excludeNovels, true);
+  assert.ok(intent1.genres.includes("Romance"), `Expected Romance in ${intent1.genres}`);
+  assert.ok(intent1.genres.includes("Action"), `Expected Action in ${intent1.genres}`);
+  assert.ok(intent1.genres.includes("Fantasy"), `Expected Fantasy in ${intent1.genres}`);
+  assert.deepEqual(inferVerifiedAniListTagsFromPrompt(exactUserPrompt), ["Reincarnation"]);
+
+  // 2. Follow-up turn without repeating "manhwa" inherits MANHWA & extracts prior suggestions
+  const multiTurn = [
+    { role: "user", content: exactUserPrompt },
+    {
+      role: "assistant",
+      content: "Je te recommande **Ending Maker** et **Dear Nemesis** pour ce trope !",
+    },
+    { role: "user", content: "propose m'en 2 autres encore plus sombres" },
+  ];
+  const intent2 = detectRequestedMediaIntent(multiTurn, ["Comedy"]);
+  assert.equal(intent2.medium, "MANHWA");
+  assert.equal(intent2.countryOfOrigin, "KR");
+
+  const prevSuggested = extractPreviouslySuggestedTitles(multiTurn);
+  assert.ok(prevSuggested.has("ending maker"));
+  assert.ok(prevSuggested.has("dear nemesis"));
+
+  // 3. Explicit medium switch in latest turn wins cleanly
+  const intentSwitch = detectRequestedMediaIntent(
+    [...multiTurn, { role: "user", content: "et maintenant plutôt un animé psychologique court ?" }],
+    ["Comedy"]
+  );
+  assert.equal(intentSwitch.medium, "ANIME");
+  assert.equal(intentSwitch.anilistType, "ANIME");
+  assert.equal(intentSwitch.countryOfOrigin, null);
+  assert.equal(intentSwitch.wantsShort, true);
+
+  // 4. Multi-type structured recommendation block normalizes MANHWA/WEBTOON -> MANGA & preserves altTitle
+  const parsed = extractAiRecommendationsBlock(
+    `Voici deux pépites !\n${AI_RECS_START}[{"title":"Ending Maker","altTitle":"Ending Meikeo","type":"MANHWA","reason":"Rivalité en duo réincarné","matchTag":"Manhwa · Enemies to Lovers"},{"title":"Trapped","altTitle":"Olgami","type":"MANGA","reason":"Tension enemies-to-lovers intense","matchTag":"Manhwa · Thriller"}]${AI_RECS_END}`
+  );
+  assert.equal(parsed.cleanText, "Voici deux pépites !");
+  assert.equal(parsed.recommendations.length, 2);
+  assert.equal(parsed.recommendations[0].type, "MANGA");
+  assert.equal(parsed.recommendations[0].altTitle, "Ending Meikeo");
+  assert.equal(parsed.recommendations[1].altTitle, "Olgami");
+
+  // 5. System prompt includes strict MANHWA directive & grounded AniList RAG candidates
+  const summary = buildUserTasteSummary([
+    {
+      mediaId: 150170,
+      type: "MANGA",
+      title: "Solo Leveling",
+      status: "COMPLETED",
+      score: 9,
+      isFavorite: true,
+      genres: ["Action", "Fantasy"],
+    },
+  ]);
+  const prompt = buildShioriSystemPrompt(summary, "Rita", "fr", {
+    intent: intent1,
+    groundedCandidates: [
+      {
+        id: 150832,
+        type: "MANGA",
+        countryOfOrigin: "KR",
+        title: "Dear Nemesis",
+        averageScore: 76,
+        genres: ["Romance", "Fantasy"],
+        topTags: ["Reincarnation", "Time Manipulation"],
+        synopsisSnippet: "Two rivals regress in time and must confront each other again.",
+      },
+    ],
+  });
+  assert.ok(prompt.includes("MANHWA CORÉEN"), "System prompt must enforce Korean manhwa support");
+  assert.ok(prompt.includes("Dear Nemesis"), "System prompt must inject grounded AniList candidates");
+  assert.ok(prompt.includes("ZÉRO HALLUCINATION DE SYNOPSIS"));
 });
