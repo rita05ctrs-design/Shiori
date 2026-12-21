@@ -2766,7 +2766,8 @@ test("content-warnings: uses real MAL ratings to distinguish bare-breast R+/Erot
   assert.equal(dxd.level, "NUDITY");
   assert.equal(dxd.hasExplicitBreastsOrNudity, true);
   assert.equal(dxd.badgeKey, "Poitrine R+");
-  assert.equal(dxd.labelKey, "Poitrine / Nudité visible (R+)");
+  assert.equal(dxd.labelKey, "Poitrine visible (R+)");
+  assert.equal(dxd.detailKey, "Poitrine et nudité visibles à l'écran (R+).");
   assert.equal(dxd.malRatingBadge, "MAL : R+ · Nudité");
   assert.deepEqual(dxd.highlights, ["Bondage", "Exhibitionism"]);
 
@@ -2793,7 +2794,10 @@ test("content-warnings: uses real MAL ratings to distinguish bare-breast R+/Erot
   assert.equal(killLaKill.level, "ECCHI");
   assert.equal(killLaKill.hasExplicitBreastsOrNudity, false);
   assert.equal(killLaKill.badgeKey, "Ecchi");
-  assert.equal(killLaKill.labelKey, "Ecchi · Sans nudité R+");
+  assert.equal(killLaKill.labelKey, "Ecchi · Fanservice (PG-13)");
+  assert.equal(killLaKill.detailKey, "Tenues osées et blagues suggestives uniquement.");
+  assert.equal(/poitrine|nudit/i.test(killLaKill.labelKey), false);
+  assert.equal(/poitrine|nudit/i.test(killLaKill.detailKey), false);
   assert.equal(killLaKill.malRatingBadge, "MAL : PG-13");
 
   // 6. Ecchi R-17+ (e.g. Mushoku Tensei) must NOT claim R+ bare breasts
@@ -2807,6 +2811,8 @@ test("content-warnings: uses real MAL ratings to distinguish bare-breast R+/Erot
   assert.equal(mushoku.level, "ECCHI");
   assert.equal(mushoku.hasExplicitBreastsOrNudity, false);
   assert.equal(mushoku.labelKey, "Ecchi · Fanservice (R-17+)");
+  assert.equal(mushoku.detailKey, "Tenues osées et situations suggestives uniquement.");
+  assert.equal(/poitrine|nudit/i.test(mushoku.detailKey), false);
 
   // 7. Manga with strong AniList nudity + Ecchi (no MAL rating exists for manga)
   const ecchiManga = resolveContentWarning({

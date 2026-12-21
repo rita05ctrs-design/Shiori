@@ -211,8 +211,7 @@ export function resolveContentWarning(
       level: "ADULT",
       badgeKey: "18+ Hentai",
       labelKey: "18+ · Hentai",
-      detailKey:
-        "Classé Rx (Hentai) sur MyAnimeList : contenu pornographique explicite (nudité totale et scènes sexuelles).",
+      detailKey: "Pornographie explicite (18+).",
       malRatingBadge,
       isAdult: true,
       isHentai: true,
@@ -229,9 +228,8 @@ export function resolveContentWarning(
     return {
       level: "ADULT",
       badgeKey: "18+ Poitrine",
-      labelKey: "18+ · Érotique (nudité explicite)",
-      detailKey:
-        "Classé Érotique (18+) : nudité explicite à l'écran (poitrine et corps nus visibles) et scènes très osées.",
+      labelKey: "18+ · Poitrine / nudité explicite",
+      detailKey: "Poitrine et corps nus visibles · scènes érotiques.",
       malRatingBadge,
       isAdult: true,
       isHentai: false,
@@ -255,9 +253,8 @@ export function resolveContentWarning(
     return {
       level: "NUDITY",
       badgeKey: "Poitrine R+",
-      labelKey: "Poitrine / Nudité visible (R+)",
-      detailKey:
-        "Classé R+ (Mild Nudity) sur MyAnimeList : nudité visible à l'écran (poitrine / haut du corps non censuré).",
+      labelKey: "Poitrine visible (R+)",
+      detailKey: "Poitrine et nudité visibles à l'écran (R+).",
       malRatingBadge,
       isAdult: false,
       isHentai: false,
@@ -281,9 +278,8 @@ export function resolveContentWarning(
     return {
       level: "NUDITY",
       badgeKey: "Nudité",
-      labelKey: "Nudité signalée (AniList)",
-      detailKey:
-        "Nudité signalée par la communauté AniList (vérifiez le contenu selon les chapitres).",
+      labelKey: "Nudité signalée",
+      detailKey: "Nudité signalée par la communauté AniList.",
       malRatingBadge: null,
       isAdult: false,
       isHentai: false,
@@ -297,7 +293,7 @@ export function resolveContentWarning(
 
   // 5. Ecchi WITHOUT R+ / Erotica / Hentai (e.g. Kill la Kill, KonoSuba, Food Wars, No Game No Life,
   //    My Dress-Up Darling, Mushoku Tensei, Magical Explorer).
-  // Strictly avoids claiming bare breasts!
+  // Intentionally NEVER mentions "poitrine" or "nudité" so it's unmistakable at a glance!
   if (isEcchi) {
     const isR17 = malRating === "r";
     const isPg13 = malRating === "pg_13" || malRating === "pg" || malRating === "g";
@@ -307,13 +303,13 @@ export function resolveContentWarning(
       labelKey: isR17
         ? "Ecchi · Fanservice (R-17+)"
         : isPg13
-          ? "Ecchi · Sans nudité R+"
+          ? "Ecchi · Fanservice (PG-13)"
           : "Ecchi · Fanservice",
       detailKey: isR17
-        ? "Fanservice et situations suggestives (classé R-17+ sur MyAnimeList — pas classé R+ / nudité explicite)."
+        ? "Tenues osées et situations suggestives uniquement."
         : isPg13
-          ? "Fanservice, tenues osées ou blagues suggestives (classé PG-13 sur MyAnimeList — sans nudité explicite / poitrine non censurée)."
-          : "Fanservice, tenues osées ou humour suggestif (sans classement R+ confirmant de la nudité explicite).",
+          ? "Tenues osées et blagues suggestives uniquement."
+          : "Tenues osées et fanservice uniquement.",
       malRatingBadge,
       isAdult: false,
       isHentai: false,
