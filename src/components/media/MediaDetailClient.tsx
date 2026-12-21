@@ -12,7 +12,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  ShieldAlert,
   Users,
   Bookmark,
   ExternalLink,
@@ -580,11 +579,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                       warningTone.pill
                     )}
                   >
-                    {contentWarning.level === "ADULT" ? (
-                      <ShieldAlert className={cn("w-3.5 h-3.5 shrink-0", warningTone.icon)} />
-                    ) : (
-                      <AlertTriangle className={cn("w-3.5 h-3.5 shrink-0", warningTone.icon)} />
-                    )}
+                    <AlertTriangle className={cn("w-3.5 h-3.5 shrink-0", warningTone.icon)} />
                     <span>{tr(contentWarning.labelKey)}</span>
                   </span>
                 )}
@@ -647,70 +642,29 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                 ))}
               </div>
 
-              {/* Clear Content Notice Banner (Hentai / 18+ / Nudity / Ecchi) */}
+              {/* Simple binary Poitrine banner */}
               {contentWarning && warningTone && (
                 <div
                   role="note"
                   className={cn(
-                    "mt-4 flex items-start gap-3 rounded-xl border px-3.5 py-2.5 sm:px-4 sm:py-3",
+                    "mt-4 inline-flex flex-wrap items-center gap-2.5 rounded-xl border px-3.5 py-2",
                     warningTone.banner
                   )}
                 >
-                  {contentWarning.level === "ADULT" ? (
-                    <ShieldAlert className={cn("w-4 h-4 sm:w-5 sm:h-5 mt-0.5 shrink-0", warningTone.icon)} />
-                  ) : (
-                    <AlertTriangle className={cn("w-4 h-4 sm:w-5 sm:h-5 mt-0.5 shrink-0", warningTone.icon)} />
+                  <AlertTriangle className={cn("w-4 h-4 shrink-0", warningTone.icon)} />
+                  <span className="text-xs sm:text-[13px] font-bold">
+                    {tr(contentWarning.detailKey)}
+                  </span>
+                  {contentWarning.malRatingBadge && (
+                    <span
+                      className={cn(
+                        "px-1.5 py-0.5 rounded border text-[10px] font-mono font-bold leading-none",
+                        warningTone.tag
+                      )}
+                    >
+                      {contentWarning.malRatingBadge}
+                    </span>
                   )}
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[10px] font-mono uppercase tracking-[0.14em] opacity-80">
-                        {tr("Avertissement contenu")}
-                      </span>
-                      <span className="text-xs sm:text-[13px] font-bold">
-                        {tr(contentWarning.labelKey)}
-                      </span>
-                      {contentWarning.malRatingBadge && (
-                        <span
-                          className={cn(
-                            "px-1.5 py-0.5 rounded border text-[10px] font-mono font-bold leading-none",
-                            warningTone.tag
-                          )}
-                        >
-                          {contentWarning.malRatingBadge}
-                        </span>
-                      )}
-                      {contentWarning.nudityRank !== null && (
-                        <span
-                          className={cn(
-                            "px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold leading-none",
-                            warningTone.tag
-                          )}
-                        >
-                          {tr("Intensité nudité AniList : {pct}%", {
-                            pct: contentWarning.nudityRank,
-                          })}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs leading-relaxed opacity-90">
-                      {tr(contentWarning.detailKey)}
-                    </p>
-                    {contentWarning.highlights.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        {contentWarning.highlights.map((tagName) => (
-                          <span
-                            key={tagName}
-                            className={cn(
-                              "px-2 py-0.5 rounded-md border text-[10.5px] font-medium",
-                              warningTone.tag
-                            )}
-                          >
-                            {tagName}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
                 </div>
               )}
 

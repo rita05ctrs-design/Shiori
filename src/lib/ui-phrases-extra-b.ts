@@ -5111,4 +5111,20 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Apenas roupas ousadas e fanservice.",
     ja: "際どい衣装・ファンサービスのみ。",
   },
+  "Poitrine": {
+    en: "Nudity",
+    es: "Pecho",
+    de: "Nacktheit",
+    it: "Seno",
+    pt: "Seios",
+    ja: "露出あり",
+  },
+  "Poitrine visible dans cet animé.": {
+    en: "Bare breasts visible in this title.",
+    es: "Pecho visible en este título.",
+    de: "Sichtbare Brüste in diesem Titel.",
+    it: "Seno visibile in questo titolo.",
+    pt: "Seios visíveis neste título.",
+    ja: "胸の露出シーンあり。",
+  },
 };

@@ -15,7 +15,6 @@ import {
   Play,
   Plus,
   Check,
-  ShieldAlert,
   Star,
   Info,
   Sparkles,
@@ -366,11 +365,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                         activeWarningTone.pill
                       )}
                     >
-                      {activeContentWarning.level === "ADULT" ? (
-                        <ShieldAlert className={cn("w-3 h-3 shrink-0", activeWarningTone.icon)} />
-                      ) : (
-                        <AlertTriangle className={cn("w-3 h-3 shrink-0", activeWarningTone.icon)} />
-                      )}
+                      <AlertTriangle className={cn("w-3 h-3 shrink-0", activeWarningTone.icon)} />
                       <span>{tr(activeContentWarning.badgeKey)}</span>
                     </span>
                   )}

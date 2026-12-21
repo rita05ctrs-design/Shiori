@@ -2719,8 +2719,8 @@ test("community-ratings: applies objective MyAnimeList scores safely with separa
   assert.equal(buildMyAnimeListUrl("ANIME", -5), null);
 });
 
-test("content-warnings: uses real MAL ratings to distinguish bare-breast R+/Erotica/Hentai from light Ecchi", () => {
-  // 1. Explicit Hentai (Rx)
+test("content-warnings: simple binary Poitrine badge (shown ONLY when bare breasts confirmed, hidden otherwise)", () => {
+  // 1. Explicit Hentai (Rx) -> Poitrine
   const hentai = resolveContentWarning({
     type: "ANIME",
     isAdult: true,
@@ -2729,13 +2729,13 @@ test("content-warnings: uses real MAL ratings to distinguish bare-breast R+/Erot
     genres: ["Hentai", "Romance"],
   });
   assert.ok(hentai);
-  assert.equal(hentai.level, "ADULT");
-  assert.equal(hentai.isHentai, true);
-  assert.equal(hentai.hasExplicitBreastsOrNudity, true);
-  assert.equal(hentai.badgeKey, "18+ Hentai");
-  assert.equal(hentai.malRatingBadge, "MAL : Rx · Hentai");
+  assert.equal(hentai.level, "POITRINE");
+  assert.equal(hentai.badgeKey, "Poitrine");
+  assert.equal(hentai.labelKey, "Poitrine");
+  assert.equal(hentai.detailKey, "Poitrine visible dans cet animé.");
+  assert.equal(hentai.malRatingBadge, "MAL : Rx");
 
-  // 2. Erotica / AniList isAdult (e.g. Redo of Healer, Dark Summoner)
+  // 2. Erotica / AniList isAdult (e.g. Redo of Healer, Dark Summoner) -> Poitrine
   const erotica = resolveContentWarning({
     type: "ANIME",
     isAdult: false,
@@ -2744,77 +2744,26 @@ test("content-warnings: uses real MAL ratings to distinguish bare-breast R+/Erot
     genres: ["Comedy", "Ecchi", "Romance"],
   });
   assert.ok(erotica);
-  assert.equal(erotica.level, "ADULT");
-  assert.equal(erotica.isErotica, true);
+  assert.equal(erotica.level, "POITRINE");
+  assert.equal(erotica.badgeKey, "Poitrine");
   assert.equal(erotica.hasExplicitBreastsOrNudity, true);
-  assert.equal(erotica.badgeKey, "18+ Poitrine");
 
-  // 3. Confirmed MAL R+ + Ecchi (e.g. High School DxD, Prison School, To LOVE-Ru)
-  const dxdFlags = extractContentWarningFlags([
-    { name: "Nudity", rank: 93, category: "Cast-Traits", isAdult: false, isMediaSpoiler: false },
-    { name: "Exhibitionism", rank: 67, category: "Sexual Content", isAdult: true, isMediaSpoiler: false },
-    { name: "Bondage", rank: 86, category: "Sexual Content", isAdult: true, isMediaSpoiler: false },
-  ]);
+  // 3. Confirmed MAL R+ + Ecchi (e.g. High School DxD, Prison School, To LOVE-Ru) -> Poitrine
   const dxd = resolveContentWarning({
     type: "ANIME",
     malRating: "r_plus",
     malSensitiveGenres: ["Ecchi"],
     genres: ["Action", "Ecchi"],
-    contentWarningFlags: dxdFlags,
-  });
-  assert.ok(dxd);
-  assert.equal(dxd.level, "NUDITY");
-  assert.equal(dxd.hasExplicitBreastsOrNudity, true);
-  assert.equal(dxd.badgeKey, "Poitrine R+");
-  assert.equal(dxd.labelKey, "Poitrine visible (R+)");
-  assert.equal(dxd.detailKey, "Poitrine et nudité visibles à l'écran (R+).");
-  assert.equal(dxd.malRatingBadge, "MAL : R+ · Nudité");
-  assert.deepEqual(dxd.highlights, ["Bondage", "Exhibitionism"]);
-
-  // 4. Pure gore R+ anime (e.g. Baki Hanma) must NOT be flagged for bare breasts / nudity
-  const baki = resolveContentWarning({
-    type: "ANIME",
-    malRating: "r_plus",
-    genres: ["Action", "Sports"],
-  });
-  assert.equal(baki, null);
-
-  // 5. Ecchi PG-13 (e.g. Kill la Kill, KonoSuba, Food Wars, No Game No Life, My Dress-Up Darling)
-  // MUST NOT claim bare breasts / explicit nudity!
-  const killLaKill = resolveContentWarning({
-    type: "ANIME",
-    malRating: "pg_13",
-    malSensitiveGenres: ["Ecchi"],
-    genres: ["Action", "Comedy", "Ecchi"],
     contentWarningFlags: extractContentWarningFlags([
-      { name: "Nudity", rank: 85, category: "Cast-Traits", isAdult: false },
+      { name: "Nudity", rank: 93, category: "Cast-Traits", isAdult: false, isMediaSpoiler: false },
     ]),
   });
-  assert.ok(killLaKill);
-  assert.equal(killLaKill.level, "ECCHI");
-  assert.equal(killLaKill.hasExplicitBreastsOrNudity, false);
-  assert.equal(killLaKill.badgeKey, "Ecchi");
-  assert.equal(killLaKill.labelKey, "Ecchi · Fanservice (PG-13)");
-  assert.equal(killLaKill.detailKey, "Tenues osées et blagues suggestives uniquement.");
-  assert.equal(/poitrine|nudit/i.test(killLaKill.labelKey), false);
-  assert.equal(/poitrine|nudit/i.test(killLaKill.detailKey), false);
-  assert.equal(killLaKill.malRatingBadge, "MAL : PG-13");
+  assert.ok(dxd);
+  assert.equal(dxd.level, "POITRINE");
+  assert.equal(dxd.badgeKey, "Poitrine");
+  assert.equal(dxd.malRatingBadge, "MAL : R+");
 
-  // 6. Ecchi R-17+ (e.g. Mushoku Tensei) must NOT claim R+ bare breasts
-  const mushoku = resolveContentWarning({
-    type: "ANIME",
-    malRating: "r",
-    malSensitiveGenres: ["Ecchi"],
-    genres: ["Adventure", "Drama", "Ecchi", "Fantasy"],
-  });
-  assert.ok(mushoku);
-  assert.equal(mushoku.level, "ECCHI");
-  assert.equal(mushoku.hasExplicitBreastsOrNudity, false);
-  assert.equal(mushoku.labelKey, "Ecchi · Fanservice (R-17+)");
-  assert.equal(mushoku.detailKey, "Tenues osées et situations suggestives uniquement.");
-  assert.equal(/poitrine|nudit/i.test(mushoku.detailKey), false);
-
-  // 7. Manga with strong AniList nudity + Ecchi (no MAL rating exists for manga)
+  // 4. Manga with strong AniList nudity + Ecchi (no MAL age rating) -> Poitrine
   const ecchiManga = resolveContentWarning({
     type: "MANGA",
     genres: ["Comedy", "Ecchi"],
@@ -2823,26 +2772,50 @@ test("content-warnings: uses real MAL ratings to distinguish bare-breast R+/Erot
     ]),
   });
   assert.ok(ecchiManga);
-  assert.equal(ecchiManga.level, "NUDITY");
-  assert.equal(ecchiManga.badgeKey, "Nudité");
-  assert.equal(ecchiManga.hasExplicitBreastsOrNudity, false);
+  assert.equal(ecchiManga.level, "POITRINE");
+  assert.equal(ecchiManga.badgeKey, "Poitrine");
 
-  // 8. False-positive guards: Apothecary Diaries, Chainsaw Man, Black Clover, Frieren, spoilers
+  // 5. Everything else -> NULL (shows NOTHING at all!):
+  // - Ecchi PG-13 (Kill la Kill, KonoSuba, Food Wars, My Dress-Up Darling, Magical Explorer)
+  assert.equal(
+    resolveContentWarning({
+      type: "ANIME",
+      malRating: "pg_13",
+      malSensitiveGenres: ["Ecchi"],
+      genres: ["Action", "Comedy", "Ecchi"],
+      contentWarningFlags: extractContentWarningFlags([
+        { name: "Nudity", rank: 85, category: "Cast-Traits", isAdult: false },
+      ]),
+    }),
+    null
+  );
+  // - Ecchi R-17+ (Mushoku Tensei)
+  assert.equal(
+    resolveContentWarning({
+      type: "ANIME",
+      malRating: "r",
+      malSensitiveGenres: ["Ecchi"],
+      genres: ["Adventure", "Drama", "Ecchi", "Fantasy"],
+    }),
+    null
+  );
+  // - Pure gore R+ (Baki Hanma)
+  assert.equal(
+    resolveContentWarning({
+      type: "ANIME",
+      malRating: "r_plus",
+      genres: ["Action", "Sports"],
+    }),
+    null
+  );
+  // - Apothecary Diaries (historical Prostitution tag)
   assert.equal(
     extractContentWarningFlags([
       { name: "Prostitution", rank: 80, category: "Sexual Content", isAdult: false },
     ]),
     undefined
   );
-  assert.equal(
-    resolveContentWarning({
-      type: "ANIME",
-      malRating: "pg_13",
-      genres: ["Drama", "Mystery"],
-      tags: [{ name: "Prostitution", rank: 80, category: "Sexual Content" }],
-    }),
-    null
-  );
+  // - Chainsaw Man (R-17+ Gore)
   assert.equal(
     resolveContentWarning({
       type: "ANIME",
@@ -2854,6 +2827,7 @@ test("content-warnings: uses real MAL ratings to distinguish bare-breast R+/Erot
     }),
     null
   );
+  // - Spoilers ignored
   assert.equal(
     extractContentWarningFlags([
       { name: "Nudity", rank: 90, isMediaSpoiler: true },
