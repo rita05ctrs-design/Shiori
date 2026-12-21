@@ -1,5 +1,7 @@
 export type MediaType = "ANIME" | "MANGA";
 
+export type ScoreSource = "MAL" | "ANILIST";
+
 export type LibraryStatus =
   | "WATCHING"
   | "COMPLETED"
@@ -38,6 +40,7 @@ export interface StreamingLink {
 
 export interface MediaItem {
   id: number;
+  idMal?: number | null;
   type: MediaType;
   countryOfOrigin?: string | null;
   title: MediaTitle;
@@ -61,6 +64,9 @@ export interface MediaItem {
   } | null;
   averageScore: number | null;
   meanScore: number | null;
+  scoreSource?: ScoreSource;
+  malScore?: number | null;
+  anilistScore?: number | null;
   popularity: number | null;
   favourites: number | null;
   genres: string[];

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Bookmark,
@@ -23,6 +23,7 @@ import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
 import { cn, STATUS_CONFIG } from "@/lib/utils";
+import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
 import type { LibraryStatus, MediaDetail } from "@/types/media";
 
 const STATUS_META: {
@@ -118,9 +119,33 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
   const [heartBurstKey, setHeartBurstKey] = useState<number>(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const [liveNowMs, setLiveNowMs] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    setLiveNowMs(Date.now());
+    const timer = window.setInterval(() => setLiveNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const totalUnits = media.type === "MANGA" ? media.chapters : media.episodes;
   const unitLabel = media.type === "MANGA" ? tr("chapitre") : tr("épisode");
   const unitShort = media.type === "MANGA" ? tr("Ch.") : tr("Ép.");
+
+  const epStatus = useMemo(
+    () =>
+      resolveRealtimeEpisodeStatus({
+        type: media.type,
+        episodes: media.episodes,
+        status: media.status,
+        nextAiringEpisode: media.nextAiringEpisode,
+        nowMs: liveNowMs,
+      }),
+    [media.type, media.episodes, media.status, media.nextAiringEpisode, liveNowMs]
+  );
+
+  const isLiveAiringAnime =
+    media.type === "ANIME" &&
+    epStatus.isReleasing &&
+    epStatus.currentAiredEpisode !== null;
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
@@ -162,14 +187,30 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
     : null;
   const ActiveIcon = activeMeta?.icon ?? Bookmark;
 
+  const pctDenominator = isLiveAiringAnime
+    ? Math.max(
+        epStatus.totalEpisodes ?? 0,
+        epStatus.currentAiredEpisode ?? 0,
+        entry?.progress ?? 0,
+        1
+      )
+    : totalUnits ?? 0;
+
   const pct =
-    entry && totalUnits
-      ? Math.min(100, Math.round((entry.progress / totalUnits) * 100))
+    entry && pctDenominator > 0
+      ? Math.min(100, Math.round((entry.progress / pctDenominator) * 100))
       : entry?.status === "COMPLETED"
         ? 100
         : entry && entry.progress > 0
           ? Math.min(82, 16 + entry.progress * 3)
           : 0;
+
+  const airedPct =
+    isLiveAiringAnime &&
+    epStatus.currentAiredEpisode !== null &&
+    pctDenominator > 0
+      ? Math.min(100, Math.max(pct, Math.round((epStatus.currentAiredEpisode / pctDenominator) * 100)))
+      : null;
 
   const activeScorePreview = hoverScore ?? (entry?.score ? Math.round(entry.score) : null);
 
@@ -451,6 +492,21 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
             exit={{ opacity: 0, y: -6, transition: { duration: 0.16 } }}
             className="space-y-2"
           >
+            {isLiveAiringAnime && epStatus.currentAiredEpisode !== null && (
+              <div className="px-2.5 py-1.5 rounded-xl bg-amber-500/12 border border-amber-400/30 text-[10.5px] font-mono text-[#FDE68A] flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#F0B95B] animate-pulse shrink-0" />
+                <span className="leading-snug">
+                  {epStatus.totalEpisodes
+                    ? tr("Actuellement à l'ép. {aired} · Se termine à {total} ép.", {
+                        aired: epStatus.currentAiredEpisode,
+                        total: epStatus.totalEpisodes,
+                      })
+                    : tr("Actuellement à l'ép. {aired} (en diffusion)", {
+                        aired: epStatus.currentAiredEpisode,
+                      })}
+                </span>
+              </div>
+            )}
             <p className="text-[10.5px] font-mono uppercase tracking-wider text-[#7A7F94] flex items-center gap-1.5">
               <Sparkles className="w-3 h-3 text-[#F0B95B]" />
               <span>{tr("Ajout rapide en 1 clic")}</span>
@@ -494,7 +550,7 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
             <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-2.5">
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="text-[#8E93A6]">{t("detail.progress")}</span>
-                <span className="text-white font-semibold flex items-center gap-1.5">
+                <span className="text-white font-semibold flex items-center gap-1 flex-wrap justify-end">
                   <span>{unitShort}</span>
                   <motion.span
                     key={entry.progress}
@@ -504,19 +560,53 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
                   >
                     {entry.progress}
                   </motion.span>
-                  {totalUnits ? (
+                  {isLiveAiringAnime && epStatus.currentAiredEpisode !== null ? (
+                    <>
+                      <span className="text-[#F0B95B]/90">
+                        / {epStatus.currentAiredEpisode}
+                      </span>
+                      {epStatus.totalEpisodes &&
+                        epStatus.totalEpisodes > epStatus.currentAiredEpisode && (
+                          <span className="text-[10px] font-normal text-[#8E93A6]">
+                            ({tr("fin à {n} ép.", { n: epStatus.totalEpisodes })})
+                          </span>
+                        )}
+                    </>
+                  ) : totalUnits ? (
                     <span className="text-[#787D91]">/ {totalUnits}</span>
                   ) : null}
                 </span>
               </div>
 
-              {/* Luminous Spring Progress Bar */}
-              <div className="h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+              {isLiveAiringAnime && epStatus.currentAiredEpisode !== null && (
+                <div className="px-2 py-1 rounded-lg bg-amber-500/12 border border-amber-400/28 text-[10px] font-mono text-[#FDE68A] flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#F0B95B] animate-pulse shrink-0" />
+                  <span className="leading-snug">
+                    {epStatus.totalEpisodes
+                      ? tr("Actuellement à l'ép. {aired} · Se termine à {total} ép.", {
+                          aired: epStatus.currentAiredEpisode,
+                          total: epStatus.totalEpisodes,
+                        })
+                      : tr("Actuellement à l'ép. {aired} (en diffusion)", {
+                          aired: epStatus.currentAiredEpisode,
+                        })}
+                  </span>
+                </div>
+              )}
+
+              {/* Luminous Spring Progress Bar (dual track for airing anime) */}
+              <div className="relative h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                {airedPct !== null && airedPct > pct && (
+                  <div
+                    style={{ width: `${airedPct}%` }}
+                    className="absolute inset-y-0 left-0 rounded-full bg-[#F0B95B]/35 transition-all duration-300"
+                  />
+                )}
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${pct}%` }}
                   transition={{ type: "spring", stiffness: 200, damping: 24 }}
-                  className="h-full rounded-full bg-gradient-to-r from-accent via-accent-hover to-[#F0B95B] shadow-[0_0_12px_rgb(var(--shiori-accent-rgb)/0.7)]"
+                  className="relative z-10 h-full rounded-full bg-gradient-to-r from-accent via-accent-hover to-[#F0B95B] shadow-[0_0_12px_rgb(var(--shiori-accent-rgb)/0.7)]"
                 />
               </div>
 

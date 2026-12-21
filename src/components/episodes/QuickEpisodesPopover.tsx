@@ -425,7 +425,7 @@ export function QuickEpisodesPopover() {
                                 {`/${row.latestAiredEpisode}`}
                                 {row.plannedTotal && row.plannedTotal > row.latestAiredEpisode && (
                                   <span className="ml-1 text-[10px] text-[#7E8398]">
-                                    ({tr("{n} total", { n: row.plannedTotal })})
+                                    ({tr("fin à {n} ép.", { n: row.plannedTotal })})
                                   </span>
                                 )}
                               </>

@@ -26,6 +26,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { TranslatedSynopsis } from "@/components/media/TranslatedSynopsis";
 import { StreamingPillsInline } from "@/components/media/WhereToWatchSection";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
+import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
 import {
   cn,
   formatScore,
@@ -86,6 +87,16 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
 
   const entry = getEntry(active.id);
   const title = getDisplayTitle(active);
+  const activeEpStatus = resolveRealtimeEpisodeStatus({
+    type: active.type,
+    episodes: active.episodes,
+    status: active.status,
+    nextAiringEpisode: active.nextAiringEpisode,
+  });
+  const activeIsLiveAiring =
+    active.type === "ANIME" &&
+    activeEpStatus.isReleasing &&
+    activeEpStatus.currentAiredEpisode !== null;
 
   const prevSlide = () => setIndex((i) => (i - 1 + slides.length) % slides.length);
   const nextSlide = () => setIndex((i) => (i + 1) % slides.length);
@@ -287,15 +298,48 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                     </span>
                   )}
                   {active.averageScore && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/[0.12] text-xs font-mono font-semibold text-[#F0B95B]">
+                    <span
+                      title={
+                        active.scoreSource === "MAL"
+                          ? tr("Note MyAnimeList (plus grande communauté active)")
+                          : tr("Note AniList")
+                      }
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/[0.12] text-xs font-mono font-semibold text-[#F0B95B]"
+                    >
                       <Star className="w-3.5 h-3.5 fill-current" />
-                      {formatScore(active.averageScore)}
+                      <span>
+                        {active.scoreSource === "MAL" && active.malScore
+                          ? active.malScore.toFixed(2)
+                          : formatScore(active.averageScore)}
+                      </span>
+                      {active.scoreSource === "MAL" && (
+                        <span className="px-1 py-[1px] rounded bg-[#2E51A2]/45 border border-[#4F77D6]/45 text-[9px] font-bold tracking-wider text-[#B6CCFF] leading-none">
+                          MAL
+                        </span>
+                      )}
                     </span>
                   )}
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] backdrop-blur-md border border-white/[0.08] text-xs text-[#CFD3E0]">
                     <Tv className="w-3 h-3 text-[#9A9EAE]" />
-                    {tFormat(active.format)}
-                    {active.episodes ? ` · ${active.episodes} ${t("common.epShort")}` : ""}
+                    <span>{tFormat(active.format)}</span>
+                    {activeIsLiveAiring ? (
+                      <>
+                        <span>·</span>
+                        <span className="inline-flex items-center gap-1.5 text-[#FDE68A] font-medium">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#F0B95B] animate-pulse shrink-0" />
+                          {activeEpStatus.totalEpisodes
+                            ? tr("Ép. {aired}/{total} en cours", {
+                                aired: activeEpStatus.currentAiredEpisode ?? 0,
+                                total: activeEpStatus.totalEpisodes,
+                              })
+                            : tr("Ép. {aired} en cours", {
+                                aired: activeEpStatus.currentAiredEpisode ?? 0,
+                              })}
+                        </span>
+                      </>
+                    ) : active.episodes ? (
+                      <span>{` · ${active.episodes} ${t("common.epShort")}`}</span>
+                    ) : null}
                   </span>
                   {active.seasonYear && (
                     <span className="text-xs font-mono text-[#A6AAB8] px-1">

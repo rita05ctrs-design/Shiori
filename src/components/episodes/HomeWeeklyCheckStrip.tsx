@@ -761,7 +761,8 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
                                   : "bg-accent/18 text-accent-soft border-accent/35"
                               )}
                             >
-                              {t("common.epShort")} {targetEp}{" "}
+                              {t("common.epShort")} {targetEp}
+                              {slot.media.episodes ? `/${slot.media.episodes}` : ""}{" "}
                               {isWatched
                                 ? `${copy.watched} ✓`
                                 : isAired

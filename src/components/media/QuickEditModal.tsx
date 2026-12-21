@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
-import { clampProgress } from "@/lib/library-utils";
+import { clampProgress, resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
 import {
   cn,
@@ -64,6 +64,8 @@ function extractInfo(item: MediaItem | LibraryEntry) {
       bannerImage: item.bannerImage,
       totalUnits: item.totalUnits,
       totalVolumes: item.totalVolumes ?? null,
+      mediaStatus: null as string | null,
+      nextAiringEpisode: null as MediaItem["nextAiringEpisode"],
     };
   }
   return {
@@ -74,6 +76,8 @@ function extractInfo(item: MediaItem | LibraryEntry) {
     bannerImage: item.bannerImage,
     totalUnits: item.type === "MANGA" ? item.chapters : item.episodes,
     totalVolumes: item.type === "MANGA" ? item.volumes : null,
+    mediaStatus: item.status ?? null,
+    nextAiringEpisode: item.nextAiringEpisode ?? null,
   };
 }
 
@@ -183,6 +187,15 @@ export function QuickEditModal() {
         : progress > 0
           ? Math.min(85, 15 + progress * 3)
           : 0;
+  const epStatus =
+    info && info.type === "ANIME"
+      ? resolveRealtimeEpisodeStatus({
+          type: info.type,
+          episodes: info.totalUnits,
+          status: info.mediaStatus,
+          nextAiringEpisode: info.nextAiringEpisode,
+        })
+      : null;
 
   const previewInt = hoverScore ?? (score !== null ? Math.floor(score) : null);
   const hasHalf = score !== null && score % 1 !== 0;
@@ -388,6 +401,24 @@ export function QuickEditModal() {
                     )}
                   </div>
                 </div>
+
+                {epStatus &&
+                  epStatus.isReleasing &&
+                  epStatus.currentAiredEpisode !== null && (
+                    <div className="px-2.5 py-1.5 rounded-lg bg-amber-500/12 border border-amber-400/30 text-[10.5px] font-mono text-[#FDE68A] flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#F0B95B] animate-pulse shrink-0" />
+                      <span>
+                        {epStatus.totalEpisodes
+                          ? tr("En temps réel : Ép. {aired} · Fin à {total} ép.", {
+                              aired: epStatus.currentAiredEpisode,
+                              total: epStatus.totalEpisodes,
+                            })
+                          : tr("En temps réel : Ép. {aired} diffusés", {
+                              aired: epStatus.currentAiredEpisode,
+                            })}
+                      </span>
+                    </div>
+                  )}
 
                 {/* Live Glowing Progress Fill */}
                 <div className="h-1.5 rounded-full bg-white/[0.07] overflow-hidden">

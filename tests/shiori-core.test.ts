@@ -12,6 +12,12 @@ import {
 } from "../src/lib/utils.ts";
 
 import {
+  applyMalScoresToMedia,
+  buildMyAnimeListUrl,
+  makeMalScoreKey,
+  type MalCommunityScore,
+} from "../src/lib/community-ratings.ts";
+import {
   clampProgress,
   computeProgressStep,
   getProgressPercent,
@@ -20,6 +26,7 @@ import {
   DEFAULT_LIBRARY_FILTERS,
   buildQuickProgressRanges,
   getDefaultQuickProgressRangeIndex,
+  resolveRealtimeEpisodeStatus,
 } from "../src/lib/library-utils.ts";
 import { computeLibraryAnalytics, computeShioriWrapped } from "../src/lib/stats.ts";
 import {
@@ -2552,4 +2559,158 @@ test("ai-recommend: detects manhwa/manga intent across turns, verified AniList t
   assert.ok(prompt.includes("MANHWA CORÉEN"), "System prompt must enforce Korean manhwa support");
   assert.ok(prompt.includes("Dear Nemesis"), "System prompt must inject grounded AniList candidates");
   assert.ok(prompt.includes("ZÉRO HALLUCINATION DE SYNOPSIS"));
+});
+
+test("resolveRealtimeEpisodeStatus & formatAuthenticEpisodeLabel: explicit aired vs final episode count", () => {
+  const nowMs = Date.UTC(2026, 11, 21, 17, 0, 0);
+  const futureSec = Math.floor(nowMs / 1000) + 3 * 86400;
+  const pastSec = Math.floor(nowMs / 1000) - 3600;
+
+  // Airing 12-ep anime BEFORE ep 10 airs -> currently at ep 9, ends at 12
+  const airingBefore = resolveRealtimeEpisodeStatus({
+    type: "ANIME",
+    episodes: 12,
+    status: "RELEASING",
+    nextAiringEpisode: { episode: 10, airingAt: futureSec },
+    nowMs,
+  });
+  assert.equal(airingBefore.isReleasing, true);
+  assert.equal(airingBefore.isFinished, false);
+  assert.equal(airingBefore.currentAiredEpisode, 9);
+  assert.equal(airingBefore.totalEpisodes, 12);
+
+  // Real-time flip AFTER ep 10 airingAt has passed -> currently at ep 10, ends at 12
+  const airingAfter = resolveRealtimeEpisodeStatus({
+    type: "ANIME",
+    episodes: 12,
+    status: "RELEASING",
+    nextAiringEpisode: { episode: 10, airingAt: pastSec },
+    nowMs,
+  });
+  assert.equal(airingAfter.isReleasing, true);
+  assert.equal(airingAfter.currentAiredEpisode, 10);
+  assert.equal(airingAfter.totalEpisodes, 12);
+
+  // Ongoing anime with unknown total (e.g. Detective Conan)
+  const ongoingUnknown = resolveRealtimeEpisodeStatus({
+    type: "ANIME",
+    episodes: null,
+    status: "RELEASING",
+    nextAiringEpisode: { episode: 1224, airingAt: futureSec },
+    nowMs,
+  });
+  assert.equal(ongoingUnknown.isReleasing, true);
+  assert.equal(ongoingUnknown.currentAiredEpisode, 1223);
+  assert.equal(ongoingUnknown.totalEpisodes, null);
+
+  // Finished 24-ep anime
+  const finished = resolveRealtimeEpisodeStatus({
+    type: "ANIME",
+    episodes: 24,
+    status: "FINISHED",
+    nowMs,
+  });
+  assert.equal(finished.isFinished, true);
+  assert.equal(finished.isReleasing, false);
+  assert.equal(finished.currentAiredEpisode, 24);
+  assert.equal(finished.totalEpisodes, 24);
+
+  // Upcoming 12-ep anime
+  const upcoming = resolveRealtimeEpisodeStatus({
+    type: "ANIME",
+    episodes: 12,
+    status: "NOT_YET_RELEASED",
+    nextAiringEpisode: { episode: 1, airingAt: futureSec },
+    nowMs,
+  });
+  assert.equal(upcoming.isUpcoming, true);
+  assert.equal(upcoming.currentAiredEpisode, 0);
+  assert.equal(upcoming.totalEpisodes, 12);
+
+  // latestAiredEpisodeOverride merges with Math.max and clamps to totalEpisodes
+  const merged = resolveRealtimeEpisodeStatus({
+    type: "ANIME",
+    episodes: 12,
+    status: "RELEASING",
+    nextAiringEpisode: { episode: 10, airingAt: futureSec },
+    latestAiredEpisodeOverride: 11,
+    nowMs,
+  });
+  assert.equal(merged.currentAiredEpisode, 11);
+  assert.equal(merged.totalEpisodes, 12);
+
+  // MANGA returns all nulls/false
+  const manga = resolveRealtimeEpisodeStatus({
+    type: "MANGA",
+    episodes: 12,
+    status: "RELEASING",
+    nowMs,
+  });
+  assert.equal(manga.totalEpisodes, null);
+  assert.equal(manga.currentAiredEpisode, null);
+  assert.equal(manga.isReleasing, false);
+
+  // Calendar episode label formatting with and without totalEpisodes
+  const labels = { seasonLabel: "Saison", episodeLabel: "Épisode", epShortLabel: "Ép." };
+  assert.equal(
+    formatAuthenticEpisodeLabel(["Fool Night"], 9, labels, 12),
+    "Épisode 9/12"
+  );
+  assert.equal(
+    formatAuthenticEpisodeLabel(["Blue Box Season 2"], 9, labels, 12),
+    "Saison 2 · Ép. 9/12"
+  );
+  assert.equal(
+    formatAuthenticEpisodeLabel(["One Piece"], 1150, labels, null),
+    "Épisode 1150"
+  );
+});
+
+test("community-ratings: applies objective MyAnimeList scores safely with separate Anime/Manga namespaces", () => {
+  const malMap = new Map<string, MalCommunityScore>([
+    [makeMalScoreKey("ANIME", 52991), { malId: 52991, type: "ANIME", score: 9.24 }],
+    [makeMalScoreKey("ANIME", 1), { malId: 1, type: "ANIME", score: 8.75 }],
+    [makeMalScoreKey("MANGA", 1), { malId: 1, type: "MANGA", score: 7.42 }],
+    // Invalid / unrated 0 must never overwrite AniList score
+    [makeMalScoreKey("ANIME", 65794), { malId: 65794, type: "ANIME", score: 0 }],
+  ]);
+
+  const enriched = applyMalScoresToMedia(
+    [
+      { type: "ANIME" as const, idMal: 52991, averageScore: 90, scoreSource: undefined, malScore: undefined, anilistScore: undefined },
+      { type: "ANIME" as const, idMal: 1, averageScore: 86, scoreSource: undefined, malScore: undefined, anilistScore: undefined },
+      { type: "MANGA" as const, idMal: 1, averageScore: 71, scoreSource: undefined, malScore: undefined, anilistScore: undefined },
+      { type: "ANIME" as const, idMal: 65794, averageScore: 81, scoreSource: undefined, malScore: undefined, anilistScore: undefined },
+      { type: "ANIME" as const, idMal: null, averageScore: 77, scoreSource: undefined, malScore: undefined, anilistScore: undefined },
+    ],
+    malMap
+  );
+
+  // Frieren: MAL 9.24 -> averageScore 92.4, preserves anilistScore 90
+  assert.equal(enriched[0].scoreSource, "MAL");
+  assert.equal(enriched[0].malScore, 9.24);
+  assert.equal(enriched[0].averageScore, 92.4);
+  assert.equal(enriched[0].anilistScore, 90);
+
+  // Separate ANIME vs MANGA namespaces (MAL ID 1 must never collide)
+  assert.equal(enriched[1].malScore, 8.75);
+  assert.equal(enriched[1].averageScore, 87.5);
+  assert.equal(enriched[2].malScore, 7.42);
+  assert.equal(enriched[2].averageScore, 74.2);
+
+  // Unrated MAL 0 safely falls back to AniList
+  assert.equal(enriched[3].scoreSource, "ANILIST");
+  assert.equal(enriched[3].malScore, null);
+  assert.equal(enriched[3].averageScore, 81);
+
+  // Missing MAL ID safely falls back to AniList
+  assert.equal(enriched[4].scoreSource, "ANILIST");
+  assert.equal(enriched[4].malScore, null);
+  assert.equal(enriched[4].averageScore, 77);
+
+  // Safe MyAnimeList URL builder
+  assert.equal(buildMyAnimeListUrl("ANIME", 52991), "https://myanimelist.net/anime/52991");
+  assert.equal(buildMyAnimeListUrl("MANGA", 2), "https://myanimelist.net/manga/2");
+  assert.equal(buildMyAnimeListUrl("ANIME", null), null);
+  assert.equal(buildMyAnimeListUrl("ANIME", -5), null);
 });

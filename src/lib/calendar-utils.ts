@@ -208,8 +208,13 @@ export function formatCompactAirTime(
 export function formatAuthenticEpisodeLabel(
   titles: Array<string | null | undefined>,
   episode: number,
-  labels: { seasonLabel: string; episodeLabel: string; epShortLabel: string }
+  labels: { seasonLabel: string; episodeLabel: string; epShortLabel: string },
+  totalEpisodes?: number | null
 ): string {
+  const epCount =
+    typeof totalEpisodes === "number" && Number.isFinite(totalEpisodes) && totalEpisodes > 0
+      ? `${episode}/${Math.trunc(totalEpisodes)}`
+      : `${episode}`;
   for (const raw of titles) {
     if (!raw) continue;
     const explicit =
@@ -218,11 +223,11 @@ export function formatAuthenticEpisodeLabel(
     if (explicit) {
       const seasonNum = Number(explicit[1]);
       if (Number.isFinite(seasonNum) && seasonNum >= 1 && seasonNum <= 30) {
-        return `${labels.seasonLabel} ${seasonNum} · ${labels.epShortLabel} ${episode}`;
+        return `${labels.seasonLabel} ${seasonNum} · ${labels.epShortLabel} ${epCount}`;
       }
     }
   }
-  return `${labels.episodeLabel} ${episode}`;
+  return `${labels.episodeLabel} ${epCount}`;
 }
 
 /**

@@ -187,7 +187,10 @@ function LibraryPageInner() {
     toast,
   } = useShiori();
   const { t, tr, tStatus, tFormat, tGenre, tSeason, locale } = useTranslation();
-  const { airingMap, loading: airingLoading } = useWatchingAiring(library);
+  const { airingMap, loading: airingLoading } = useWatchingAiring(library, {
+    includePlanToWatch: true,
+    includeOnHold: true,
+  });
   const yearCopy = useMemo(() => getYearFilterCopy(contentLanguage), [contentLanguage]);
   const yearEraOptions = useMemo(() => getYearEraOptions(contentLanguage), [contentLanguage]);
 
@@ -1601,9 +1604,14 @@ function LibraryPageInner() {
                               <span className="inline-flex items-center gap-1.5 truncate">
                                 <Radio className="w-3 h-3 text-[#F0B95B] shrink-0 animate-pulse" />
                                 <span className="truncate">
-                                  {tr("Ép. {aired} sorti", {
-                                    aired: liveAiring.latestAiredEpisode,
-                                  })}
+                                  {displayTotalUnits
+                                    ? tr("Ép. {aired}/{total} sorti", {
+                                        aired: liveAiring.latestAiredEpisode,
+                                        total: displayTotalUnits,
+                                      })
+                                    : tr("Ép. {aired} sorti", {
+                                        aired: liveAiring.latestAiredEpisode,
+                                      })}
                                 </span>
                               </span>
                               <span className="font-mono text-[#F0B95B] shrink-0">
@@ -1615,9 +1623,14 @@ function LibraryPageInner() {
                               <span className="inline-flex items-center gap-1.5 truncate">
                                 <CheckCircle2 className="w-3 h-3 shrink-0" />
                                 <span className="truncate">
-                                  {tr("À jour · Ép. {aired}", {
-                                    aired: liveAiring.latestAiredEpisode,
-                                  })}
+                                  {displayTotalUnits
+                                    ? tr("À jour · Ép. {aired}/{total}", {
+                                        aired: liveAiring.latestAiredEpisode,
+                                        total: displayTotalUnits,
+                                      })
+                                    : tr("À jour · Ép. {aired}", {
+                                        aired: liveAiring.latestAiredEpisode,
+                                      })}
                                 </span>
                               </span>
                             </div>
@@ -1632,7 +1645,7 @@ function LibraryPageInner() {
                                 {`/${liveAiring.latestAiredEpisode}`}
                                 {displayTotalUnits && displayTotalUnits > liveAiring.latestAiredEpisode && (
                                   <span className="ml-1 text-[10.5px] text-[#7D8296]">
-                                    ({tr("{n} total", { n: displayTotalUnits })})
+                                    ({tr("fin à {n} ép.", { n: displayTotalUnits })})
                                   </span>
                                 )}
                               </>
@@ -1767,17 +1780,28 @@ function LibraryPageInner() {
                         liveAiring.behindCount > 0 ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F0B95B]/16 border border-[#F0B95B]/45 text-[10px] font-semibold text-[#FDE68A]">
                             <Radio className="w-2.5 h-2.5 text-[#F0B95B]" />
-                            {tr("Ép. {aired} sorti · +{behind}", {
-                              aired: liveAiring.latestAiredEpisode,
-                              behind: liveAiring.behindCount,
-                            })}
+                            {displayTotalUnits
+                              ? tr("Ép. {aired}/{total} sorti · +{behind}", {
+                                  aired: liveAiring.latestAiredEpisode,
+                                  total: displayTotalUnits,
+                                  behind: liveAiring.behindCount,
+                                })
+                              : tr("Ép. {aired} sorti · +{behind}", {
+                                  aired: liveAiring.latestAiredEpisode,
+                                  behind: liveAiring.behindCount,
+                                })}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/14 border border-emerald-400/35 text-[10px] font-semibold text-emerald-300">
                             <CheckCircle2 className="w-2.5 h-2.5" />
-                            {tr("À jour · Ép. {aired}", {
-                              aired: liveAiring.latestAiredEpisode,
-                            })}
+                            {displayTotalUnits
+                              ? tr("À jour · Ép. {aired}/{total}", {
+                                  aired: liveAiring.latestAiredEpisode,
+                                  total: displayTotalUnits,
+                                })
+                              : tr("À jour · Ép. {aired}", {
+                                  aired: liveAiring.latestAiredEpisode,
+                                })}
                           </span>
                         )
                       )}
@@ -1819,7 +1843,7 @@ function LibraryPageInner() {
                           {`/${liveAiring.latestAiredEpisode}`}
                           {displayTotalUnits && displayTotalUnits > liveAiring.latestAiredEpisode && (
                             <span className="ml-1 text-[10px] text-[#7D8296]">
-                              ({tr("{n} total", { n: displayTotalUnits })})
+                              ({tr("fin à {n} ép.", { n: displayTotalUnits })})
                             </span>
                           )}
                         </>
@@ -1960,7 +1984,7 @@ function LibraryPageInner() {
                                   {displayTotalUnits &&
                                     displayTotalUnits > liveAiring.latestAiredEpisode && (
                                       <span className="ml-1 text-[10px] text-[#7D8296]">
-                                        ({tr("{n} total", { n: displayTotalUnits })})
+                                        ({tr("fin à {n} ép.", { n: displayTotalUnits })})
                                       </span>
                                     )}
                                 </>
@@ -1989,13 +2013,24 @@ function LibraryPageInner() {
                               )}
                             >
                               {liveAiring.behindCount > 0
-                                ? tr("Ép. {aired} sorti · +{behind}", {
-                                    aired: liveAiring.latestAiredEpisode,
-                                    behind: liveAiring.behindCount,
-                                  })
-                                : tr("À jour · Ép. {aired}", {
-                                    aired: liveAiring.latestAiredEpisode,
-                                  })}
+                                ? displayTotalUnits
+                                  ? tr("Ép. {aired}/{total} sorti · +{behind}", {
+                                      aired: liveAiring.latestAiredEpisode,
+                                      total: displayTotalUnits,
+                                      behind: liveAiring.behindCount,
+                                    })
+                                  : tr("Ép. {aired} sorti · +{behind}", {
+                                      aired: liveAiring.latestAiredEpisode,
+                                      behind: liveAiring.behindCount,
+                                    })
+                                : displayTotalUnits
+                                  ? tr("À jour · Ép. {aired}/{total}", {
+                                      aired: liveAiring.latestAiredEpisode,
+                                      total: displayTotalUnits,
+                                    })
+                                  : tr("À jour · Ép. {aired}", {
+                                      aired: liveAiring.latestAiredEpisode,
+                                    })}
                             </span>
                           )}
                         </div>

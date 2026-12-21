@@ -342,6 +342,163 @@ export function mergeLibraryWithPendingMutations(
   return Array.from(byId.values());
 }
 
+export interface RealtimeEpisodeStatus {
+  totalEpisodes: number | null;
+  currentAiredEpisode: number | null;
+  nextEpisode: number | null;
+  nextAiringAt: number | null;
+  isReleasing: boolean;
+  isFinished: boolean;
+  isUpcoming: boolean;
+}
+
+/**
+ * Resolves an anime's explicit real-time aired episode and final episode count.
+ * Hydration-safe: never calls `Date.now()` when `nowMs` is undefined.
+ */
+export function resolveRealtimeEpisodeStatus(options: {
+  type?: MediaType | null;
+  episodes?: number | null;
+  status?: string | null;
+  nextAiringEpisode?: { episode: number; airingAt?: number | null } | null;
+  latestAiredEpisodeOverride?: number | null;
+  nowMs?: number;
+}): RealtimeEpisodeStatus {
+  if (options.type === "MANGA") {
+    return {
+      totalEpisodes: null,
+      currentAiredEpisode: null,
+      nextEpisode: null,
+      nextAiringAt: null,
+      isReleasing: false,
+      isFinished: false,
+      isUpcoming: false,
+    };
+  }
+
+  const totalEpisodes =
+    typeof options.episodes === "number" &&
+    Number.isFinite(options.episodes) &&
+    options.episodes > 0
+      ? Math.trunc(options.episodes)
+      : null;
+
+  const status = (options.status ?? "").toUpperCase();
+  const nextEpObj =
+    options.nextAiringEpisode &&
+    typeof options.nextAiringEpisode.episode === "number" &&
+    Number.isFinite(options.nextAiringEpisode.episode) &&
+    options.nextAiringEpisode.episode > 0
+      ? options.nextAiringEpisode
+      : null;
+
+  const nextEpisode = nextEpObj ? Math.trunc(nextEpObj.episode) : null;
+  const nextAiringAt =
+    nextEpObj &&
+    typeof nextEpObj.airingAt === "number" &&
+    Number.isFinite(nextEpObj.airingAt) &&
+    nextEpObj.airingAt > 0
+      ? Math.trunc(nextEpObj.airingAt)
+      : null;
+
+  const nowMs =
+    typeof options.nowMs === "number" && Number.isFinite(options.nowMs)
+      ? options.nowMs
+      : undefined;
+
+  let airedFromNext: number | null = null;
+  if (nextEpisode !== null) {
+    const hasAlreadyAired =
+      nextAiringAt !== null && nowMs !== undefined && nextAiringAt * 1000 <= nowMs;
+    airedFromNext = hasAlreadyAired ? nextEpisode : Math.max(0, nextEpisode - 1);
+  }
+
+  const overrideAired =
+    typeof options.latestAiredEpisodeOverride === "number" &&
+    Number.isFinite(options.latestAiredEpisodeOverride) &&
+    options.latestAiredEpisodeOverride >= 0
+      ? Math.trunc(options.latestAiredEpisodeOverride)
+      : null;
+
+  let aired: number | null = null;
+  if (airedFromNext !== null && overrideAired !== null) {
+    aired = Math.max(airedFromNext, overrideAired);
+  } else if (airedFromNext !== null) {
+    aired = airedFromNext;
+  } else if (overrideAired !== null) {
+    aired = overrideAired;
+  }
+
+  if (aired !== null && totalEpisodes !== null) {
+    aired = Math.min(aired, totalEpisodes);
+  }
+
+  if (status === "FINISHED") {
+    return {
+      totalEpisodes,
+      currentAiredEpisode: totalEpisodes ?? aired,
+      nextEpisode: null,
+      nextAiringAt: null,
+      isReleasing: false,
+      isFinished: true,
+      isUpcoming: false,
+    };
+  }
+
+  if (status === "NOT_YET_RELEASED") {
+    return {
+      totalEpisodes,
+      currentAiredEpisode: 0,
+      nextEpisode,
+      nextAiringAt,
+      isReleasing: false,
+      isFinished: false,
+      isUpcoming: true,
+    };
+  }
+
+  if (status === "RELEASING" || nextEpObj !== null) {
+    const nextIsStrictlyFuture =
+      nextAiringAt !== null && nowMs !== undefined && nextAiringAt * 1000 > nowMs;
+    if (
+      totalEpisodes !== null &&
+      aired !== null &&
+      aired >= totalEpisodes &&
+      !nextIsStrictlyFuture
+    ) {
+      return {
+        totalEpisodes,
+        currentAiredEpisode: totalEpisodes,
+        nextEpisode: null,
+        nextAiringAt: null,
+        isReleasing: false,
+        isFinished: true,
+        isUpcoming: false,
+      };
+    }
+
+    return {
+      totalEpisodes,
+      currentAiredEpisode: aired,
+      nextEpisode,
+      nextAiringAt,
+      isReleasing: true,
+      isFinished: false,
+      isUpcoming: false,
+    };
+  }
+
+  return {
+    totalEpisodes,
+    currentAiredEpisode: totalEpisodes ?? aired,
+    nextEpisode,
+    nextAiringAt,
+    isReleasing: false,
+    isFinished: false,
+    isUpcoming: false,
+  };
+}
+
 export const QUICK_PROGRESS_PAGE_SIZE = 36;
 
 export interface QuickProgressRange {

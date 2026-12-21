@@ -35,7 +35,9 @@ import {
   buildQuickProgressRanges,
   getDefaultQuickProgressRangeIndex,
   QUICK_PROGRESS_PAGE_SIZE,
+  resolveRealtimeEpisodeStatus,
 } from "@/lib/library-utils";
+import { buildMyAnimeListUrl } from "@/lib/community-ratings";
 import {
   CINEMA_EASE,
   ParallaxBanner,
@@ -119,6 +121,23 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
     const timer = window.setInterval(() => setLiveNowMs(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
+
+  const epStatus = useMemo(
+    () =>
+      resolveRealtimeEpisodeStatus({
+        type: media.type,
+        episodes: media.episodes,
+        status: media.status,
+        nextAiringEpisode: media.nextAiringEpisode,
+        nowMs: liveNowMs,
+      }),
+    [media.type, media.episodes, media.status, media.nextAiringEpisode, liveNowMs]
+  );
+
+  const hasFutureNextEpisode = Boolean(
+    media.nextAiringEpisode &&
+      (liveNowMs === undefined || media.nextAiringEpisode.airingAt * 1000 > liveNowMs)
+  );
 
   const {
     ranges: progressRanges,
@@ -287,12 +306,40 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                 </div>
                 {media.type === "ANIME" ? (
                   <>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-[#7E8397]">{t("common.episodes")}</dt>
-                      <dd className="text-[#ECEBE6] font-mono">
-                        {media.episodes ?? "—"}
-                      </dd>
-                    </div>
+                    {epStatus.isReleasing ? (
+                      <>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-[#7E8397]">{tr("Épisode actuel")}</dt>
+                          <dd className="text-[#F0B95B] font-mono font-semibold text-right">
+                            {t("common.epShort")} {epStatus.currentAiredEpisode ?? 0}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-[#7E8397]">{tr("Fin prévue")}</dt>
+                          <dd className="text-[#ECEBE6] font-mono text-right">
+                            {epStatus.totalEpisodes
+                              ? tr("Fin à {n} ép.", { n: epStatus.totalEpisodes })
+                              : tr("En cours (fin inconnue)")}
+                          </dd>
+                        </div>
+                      </>
+                    ) : epStatus.isUpcoming ? (
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-[#7E8397]">{tr("Fin prévue")}</dt>
+                        <dd className="text-[#ECEBE6] font-mono text-right">
+                          {epStatus.totalEpisodes
+                            ? `${epStatus.totalEpisodes} ${t("common.epShort")}`
+                            : "—"}
+                        </dd>
+                      </div>
+                    ) : (
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-[#7E8397]">{t("common.episodes")}</dt>
+                        <dd className="text-[#ECEBE6] font-mono">
+                          {media.episodes ?? "—"}
+                        </dd>
+                      </div>
+                    )}
                     {media.duration && (
                       <div className="flex justify-between gap-2">
                         <dt className="text-[#7E8397]">{tr("Durée")}</dt>
@@ -354,16 +401,78 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                 )}
               </dl>
 
-              {media.siteUrl && (
-                <a
-                  href={media.siteUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-2 pt-3 border-t border-white/[0.06] flex items-center justify-between text-[#9A9EAE] hover:text-white transition-colors"
-                >
-                  <span>{tr("Fiche AniList")}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+              {(media.malScore || media.anilistScore) && (
+                <div className="mt-2 pt-3 border-t border-white/[0.06] space-y-2">
+                  <p className="text-[10.5px] font-mono uppercase tracking-[0.14em] text-[#858A9E]">
+                    {tr("Notes communautés")}
+                  </p>
+                  <div className="space-y-1.5">
+                    {media.malScore && (
+                      <div className="flex items-center justify-between gap-2">
+                        {buildMyAnimeListUrl(media.type, media.idMal) ? (
+                          <a
+                            href={buildMyAnimeListUrl(media.type, media.idMal)!}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[#CFD3E2] hover:text-white transition-colors"
+                          >
+                            <span className="px-1 py-0.5 rounded bg-[#2E51A2]/35 border border-[#4F77D6]/40 font-mono text-[9.5px] font-bold text-[#9DBBFF] leading-none">
+                              MAL
+                            </span>
+                            <span>MyAnimeList</span>
+                          </a>
+                        ) : (
+                          <span className="text-[#CFD3E2]">MyAnimeList</span>
+                        )}
+                        <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#F0B95B]">
+                          <Star className="w-3 h-3 fill-current" />
+                          {media.malScore.toFixed(2)}/10
+                        </span>
+                      </div>
+                    )}
+                    {media.anilistScore && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#8E93A6]">AniList</span>
+                        <span className="inline-flex items-center gap-1 font-mono text-[#CFD3E2]">
+                          <Star className="w-3 h-3 text-[#3DB4F2] fill-[#3DB4F2]" />
+                          {formatScore(media.anilistScore)}/10
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  {media.scoreSource === "MAL" && (
+                    <p className="text-[10px] text-[#7E8397] leading-snug">
+                      {tr("Basé sur MyAnimeList (plus grande communauté)")}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {(buildMyAnimeListUrl(media.type, media.idMal) || media.siteUrl) && (
+                <div className="mt-2 pt-3 border-t border-white/[0.06] space-y-2">
+                  {buildMyAnimeListUrl(media.type, media.idMal) && (
+                    <a
+                      href={buildMyAnimeListUrl(media.type, media.idMal)!}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between text-[#9A9EAE] hover:text-white transition-colors"
+                    >
+                      <span>{tr("Fiche MyAnimeList")}</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                  {media.siteUrl && (
+                    <a
+                      href={media.siteUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between text-[#9A9EAE] hover:text-white transition-colors"
+                    >
+                      <span>{tr("Fiche AniList")}</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -382,12 +491,70 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                   {media.type} · {tFormat(media.format)}
                 </span>
                 {media.averageScore && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F0B95B]/15 border border-[#F0B95B]/35 text-xs font-mono font-semibold text-[#F0B95B]">
+                  <span
+                    title={
+                      media.scoreSource === "MAL"
+                        ? tr("Note MyAnimeList (plus grande communauté active)")
+                        : tr("Note AniList")
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F0B95B]/15 border border-[#F0B95B]/35 text-xs font-mono font-semibold text-[#F0B95B]"
+                  >
                     <Star className="w-3.5 h-3.5 fill-current" />
-                    {formatScore(media.averageScore)} / 10
+                    <span>
+                      {media.scoreSource === "MAL" && media.malScore
+                        ? media.malScore.toFixed(2)
+                        : formatScore(media.averageScore)}{" "}
+                      / 10
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded bg-black/35 border border-white/15 text-[9.5px] font-bold uppercase tracking-wider text-white/90 leading-none">
+                      {media.scoreSource === "MAL" ? "MAL" : "AniList"}
+                    </span>
                   </span>
                 )}
-                {media.nextAiringEpisode && (
+                {media.type === "ANIME" &&
+                  epStatus.isReleasing &&
+                  epStatus.currentAiredEpisode !== null && (
+                    <span
+                      title={
+                        epStatus.totalEpisodes
+                          ? tr("Actuellement à l'ép. {aired} · Se termine à {total} ép.", {
+                              aired: epStatus.currentAiredEpisode,
+                              total: epStatus.totalEpisodes,
+                            })
+                          : tr("Actuellement à l'ép. {aired} (en diffusion)", {
+                              aired: epStatus.currentAiredEpisode,
+                            })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-xs font-mono font-semibold text-[#FDE68A]"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#F0B95B] animate-pulse shrink-0" />
+                      {epStatus.totalEpisodes
+                        ? tr("Ép. {aired}/{total} en cours", {
+                            aired: epStatus.currentAiredEpisode,
+                            total: epStatus.totalEpisodes,
+                          })
+                        : tr("Ép. {aired} en cours", {
+                            aired: epStatus.currentAiredEpisode,
+                          })}
+                    </span>
+                  )}
+                {media.type === "ANIME" &&
+                  epStatus.isFinished &&
+                  epStatus.totalEpisodes && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-xs font-mono font-medium text-emerald-300">
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      {tr("Série terminée · {n} ép.", { n: epStatus.totalEpisodes })}
+                    </span>
+                  )}
+                {media.type === "ANIME" &&
+                  epStatus.isUpcoming &&
+                  epStatus.totalEpisodes && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/12 border border-sky-400/30 text-xs font-mono font-medium text-sky-300">
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                      {tr("À venir · {n} ép.", { n: epStatus.totalEpisodes })}
+                    </span>
+                  )}
+                {media.nextAiringEpisode && hasFutureNextEpisode && (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/18 border border-accent/35 text-xs font-mono text-accent-soft">
                     <Clock className="w-3.5 h-3.5" />
                     {t("common.epShort")} {media.nextAiringEpisode.episode} ·{" "}
@@ -521,18 +688,43 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                     {t("library.resumeSub")}
                   </p>
                 </div>
-                <span className="font-mono text-xs text-[#C6CAD8]">
-                  {t("detail.current")}:{" "}
-                  <strong className="text-white">{entry?.progress ?? 0}</strong>
-                  {quickProgressTotal > 0 ? ` / ${quickProgressTotal}` : ""}
-                  {isQuickProgressAiringCapped &&
-                    totalUnits &&
-                    quickProgressTotal < totalUnits && (
-                      <span className="text-[#858A9E] ml-1.5">
-                        ({tr("{n} total", { n: totalUnits })})
+                <div className="flex flex-col sm:items-end gap-1.5">
+                  <span className="font-mono text-xs text-[#C6CAD8]">
+                    {t("detail.current")}:{" "}
+                    <strong className="text-white">{entry?.progress ?? 0}</strong>
+                    {quickProgressTotal > 0 ? ` / ${quickProgressTotal}` : ""}
+                    {isQuickProgressAiringCapped &&
+                      totalUnits &&
+                      quickProgressTotal < totalUnits && (
+                        <span className="text-[#858A9E] ml-1.5">
+                          ({tr("fin à {n} ép.", { n: totalUnits })})
+                        </span>
+                      )}
+                  </span>
+                  {media.type === "ANIME" &&
+                    epStatus.isReleasing &&
+                    epStatus.currentAiredEpisode !== null && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/14 border border-amber-400/35 font-mono text-[10.5px] font-semibold text-[#FDE68A]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#F0B95B] animate-pulse shrink-0" />
+                        {epStatus.totalEpisodes
+                          ? tr("En temps réel : Ép. {aired} · Fin à {total} ép.", {
+                              aired: epStatus.currentAiredEpisode,
+                              total: epStatus.totalEpisodes,
+                            })
+                          : tr("En temps réel : Ép. {aired} diffusés", {
+                              aired: epStatus.currentAiredEpisode,
+                            })}
                       </span>
                     )}
-                </span>
+                  {media.type === "ANIME" &&
+                    epStatus.isFinished &&
+                    epStatus.totalEpisodes && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 font-mono text-[10.5px] font-medium text-emerald-300">
+                        <Check className="w-3 h-3 shrink-0" />
+                        {tr("Série terminée · {n} ép.", { n: epStatus.totalEpisodes })}
+                      </span>
+                    )}
+                </div>
               </div>
 
               {/* Range Tabs (e.g. 1–36, 37–64...) — shown strictly when available episodes exceed 36 */}

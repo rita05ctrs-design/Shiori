@@ -127,9 +127,10 @@ export function formatShortAiringCountdown(seconds: number | null | undefined): 
  */
 export function useWatchingAiring(
   library: LibraryEntry[],
-  options?: { includePlanToWatch?: boolean }
+  options?: { includePlanToWatch?: boolean; includeOnHold?: boolean }
 ) {
   const includePlanToWatch = Boolean(options?.includePlanToWatch);
+  const includeOnHold = Boolean(options?.includeOnHold);
 
   const watchingAnimeIds = useMemo(() => {
     const watchingIds = library
@@ -142,10 +143,19 @@ export function useWatchingAiring(
           .map((e) => e.mediaId)
           .filter((id) => Number.isInteger(id) && id > 0)
       : [];
-    // Prioritize active WATCHING anime first so they always fit within the 50-item batch
-    const orderedUnique = Array.from(new Set([...watchingIds, ...planIds])).slice(0, 50);
+    const onHoldIds = includeOnHold
+      ? library
+          .filter((e) => e.type === "ANIME" && e.status === "ON_HOLD")
+          .map((e) => e.mediaId)
+          .filter((id) => Number.isInteger(id) && id > 0)
+      : [];
+    // Prioritize active WATCHING anime first, then PLAN_TO_WATCH, then ON_HOLD inside the 50-item batch
+    const orderedUnique = Array.from(new Set([...watchingIds, ...planIds, ...onHoldIds])).slice(
+      0,
+      50
+    );
     return orderedUnique.sort((a, b) => a - b);
-  }, [library, includePlanToWatch]);
+  }, [library, includePlanToWatch, includeOnHold]);
 
   const idsKey = useMemo(() => watchingAnimeIds.join(","), [watchingAnimeIds]);
 

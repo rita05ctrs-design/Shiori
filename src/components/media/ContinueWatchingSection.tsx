@@ -266,19 +266,30 @@ export function ContinueWatchingSection({
                         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-gradient-to-r from-accent/24 to-[#F0B95B]/22 border border-[#F0B95B]/50 text-[10.5px] font-semibold text-[#FDE68A] truncate">
                           <Radio className="w-2.5 h-2.5 text-[#F0B95B] shrink-0 animate-pulse" />
                           <span className="truncate">
-                            {tr("Ép. {aired} sorti · +{behind}", {
-                              aired: live.latestAiredEpisode,
-                              behind: live.behindCount,
-                            })}
+                            {totalKnown
+                              ? tr("Ép. {aired}/{total} sorti · +{behind}", {
+                                  aired: live.latestAiredEpisode,
+                                  total: totalKnown,
+                                  behind: live.behindCount,
+                                })
+                              : tr("Ép. {aired} sorti · +{behind}", {
+                                  aired: live.latestAiredEpisode,
+                                  behind: live.behindCount,
+                                })}
                           </span>
                         </span>
                       ) : live && live.isCaughtUp ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[10.5px] font-semibold text-emerald-300 truncate">
                           <CheckCircle2 className="w-2.5 h-2.5 shrink-0" />
                           <span className="truncate">
-                            {tr("À jour · Ép. {aired}", {
-                              aired: live.latestAiredEpisode,
-                            })}
+                            {totalKnown
+                              ? tr("À jour · Ép. {aired}/{total}", {
+                                  aired: live.latestAiredEpisode,
+                                  total: totalKnown,
+                                })
+                              : tr("À jour · Ép. {aired}", {
+                                  aired: live.latestAiredEpisode,
+                                })}
                           </span>
                         </span>
                       ) : (
@@ -326,7 +337,7 @@ export function ContinueWatchingSection({
                             </span>
                             {totalKnown && totalKnown > live.latestAiredEpisode && (
                               <span className="ml-1 text-[10px] text-[#7E8398]">
-                                ({tr("{n} total", { n: totalKnown })})
+                                ({tr("fin à {n} ép.", { n: totalKnown })})
                               </span>
                             )}
                           </>

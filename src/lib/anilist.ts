@@ -12,6 +12,7 @@ import {
   buildSeasonChronology,
   type RawRelationMediaNode,
 } from "@/lib/season-timeline";
+import { enrichMediaWithMalScores } from "@/lib/community-ratings";
 import {
   matchesYearFilter,
   parseYearFilter,
@@ -64,6 +65,7 @@ export function normalizeMedia(raw: any): MediaItem {
 
   return {
     id: Number(raw.id),
+    idMal: typeof raw?.idMal === "number" && raw.idMal > 0 ? raw.idMal : null,
     type: (raw.type === "MANGA" ? "MANGA" : "ANIME") as MediaType,
     title: {
       romaji: raw?.title?.romaji || raw?.title?.english || "Untitled",
@@ -104,6 +106,8 @@ export function normalizeMedia(raw: any): MediaItem {
       : null,
     averageScore: raw?.averageScore ?? null,
     meanScore: raw?.meanScore ?? null,
+    anilistScore: raw?.averageScore ?? null,
+    scoreSource: raw?.averageScore ? "ANILIST" : undefined,
     popularity: raw?.popularity ?? null,
     favourites: raw?.favourites ?? null,
     genres: Array.isArray(raw?.genres) ? raw.genres : [],
@@ -307,6 +311,7 @@ async function queryAniList<T = any>(
 
 const MEDIA_FRAGMENT = `
   id
+  idMal
   type
   title { romaji english native }
   synonyms
@@ -441,15 +446,15 @@ export async function fetchHomeData(): Promise<HomeData> {
 
     const data = { ...coreData, ...curatedRes };
 
-    const trending: MediaItem[] = (data.trending?.media ?? []).map(normalizeMedia);
-    const popular: MediaItem[] = (data.popular?.media ?? []).map(normalizeMedia);
-    const topAnime: MediaItem[] = (data.topAnime?.media ?? []).map(normalizeMedia);
-    const manga: MediaItem[] = (data.manga?.media ?? []).map(normalizeMedia);
-    const movies: MediaItem[] = (data.movies?.media ?? []).map(normalizeMedia);
-    const upcoming: MediaItem[] = (data.upcoming?.media ?? []).map(normalizeMedia);
-    const hiddenGems: MediaItem[] = (data.hiddenGems?.media ?? []).map(normalizeMedia);
-    const shortBinge: MediaItem[] = (data.shortBinge?.media ?? []).map(normalizeMedia);
-    const airingToday: AiringScheduleItem[] = (data.airing?.airingSchedules ?? [])
+    const rawTrending: MediaItem[] = (data.trending?.media ?? []).map(normalizeMedia);
+    const rawPopular: MediaItem[] = (data.popular?.media ?? []).map(normalizeMedia);
+    const rawTopAnime: MediaItem[] = (data.topAnime?.media ?? []).map(normalizeMedia);
+    const rawManga: MediaItem[] = (data.manga?.media ?? []).map(normalizeMedia);
+    const rawMovies: MediaItem[] = (data.movies?.media ?? []).map(normalizeMedia);
+    const rawUpcoming: MediaItem[] = (data.upcoming?.media ?? []).map(normalizeMedia);
+    const rawHiddenGems: MediaItem[] = (data.hiddenGems?.media ?? []).map(normalizeMedia);
+    const rawShortBinge: MediaItem[] = (data.shortBinge?.media ?? []).map(normalizeMedia);
+    const rawAiringToday: AiringScheduleItem[] = (data.airing?.airingSchedules ?? [])
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       .filter((s: any) => s.media && !s.media.isAdult && (s.media.popularity ?? 0) > 1500)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -460,6 +465,42 @@ export async function fetchHomeData(): Promise<HomeData> {
         timeUntilAiring: s.timeUntilAiring,
         media: normalizeMedia(s.media),
       }));
+
+    // Single deduplicated batch enrichment with objective MyAnimeList community scores
+    const combinedHomeMedia: MediaItem[] = [
+      ...rawTrending,
+      ...rawPopular,
+      ...rawTopAnime,
+      ...rawManga,
+      ...rawMovies,
+      ...rawUpcoming,
+      ...rawHiddenGems,
+      ...rawShortBinge,
+      ...rawAiringToday.map((s) => s.media),
+    ];
+    const enrichedHomeMedia = await enrichMediaWithMalScores(combinedHomeMedia);
+    let cursor = 0;
+    const takeSlice = (len: number) => {
+      const slice = enrichedHomeMedia.slice(cursor, cursor + len);
+      cursor += len;
+      return slice;
+    };
+    const byObjScore = (a: MediaItem, b: MediaItem) =>
+      (b.averageScore ?? 0) - (a.averageScore ?? 0);
+
+    const trending = takeSlice(rawTrending.length);
+    const popular = takeSlice(rawPopular.length);
+    const topAnime = takeSlice(rawTopAnime.length).sort(byObjScore);
+    const manga = takeSlice(rawManga.length).sort(byObjScore);
+    const movies = takeSlice(rawMovies.length).sort(byObjScore);
+    const upcoming = takeSlice(rawUpcoming.length);
+    const hiddenGems = takeSlice(rawHiddenGems.length).sort(byObjScore);
+    const shortBinge = takeSlice(rawShortBinge.length);
+    const airingMedia = takeSlice(rawAiringToday.length);
+    const airingToday: AiringScheduleItem[] = rawAiringToday.map((slot, idx) => ({
+      ...slot,
+      media: airingMedia[idx] ?? slot.media,
+    }));
 
     // Curate cinematic hero slides prioritizing high-score iconic titles with wide banners
     const heroCandidates = [
@@ -776,7 +817,12 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
             : [];
     }
 
-    const slicedItems = items.slice(0, perPage);
+    let slicedItems = await enrichMediaWithMalScores(items.slice(0, perPage));
+    if (!rawSearch && sort === "SCORE_DESC") {
+      slicedItems = [...slicedItems].sort(
+        (a, b) => (b.averageScore ?? 0) - (a.averageScore ?? 0)
+      );
+    }
     return {
       items: slicedItems,
       hasNextPage: Boolean(data.Page?.pageInfo?.hasNextPage),
@@ -1070,7 +1116,16 @@ export async function fetchMediaDetail(id: number): Promise<MediaDetail | null> 
 
     const data = await queryAniList(query, { id }, 300);
     if (!data?.Media) return null;
-    const detail = normalizeMediaDetail(data.Media);
+    const rawDetail = normalizeMediaDetail(data.Media);
+    const enrichedDetailBatch = await enrichMediaWithMalScores<MediaItem>([
+      rawDetail,
+      ...rawDetail.recommendations,
+    ]);
+    const detail: MediaDetail = {
+      ...rawDetail,
+      ...enrichedDetailBatch[0],
+      recommendations: enrichedDetailBatch.slice(1),
+    };
 
     // Reconstruct full chronological seasons & sequels chain (Saison 1 -> Saison N + canon movies)
     try {
@@ -1252,8 +1307,16 @@ export async function fetchWeeklySchedule(
       });
     }
 
-    filtered.sort((a, b) => a.airingAt - b.airingAt);
-    return filtered;
+    const enrichedScheduleMedia = await enrichMediaWithMalScores(
+      filtered.map((s) => s.media)
+    );
+    const enrichedSchedule = filtered.map((slot, idx) => ({
+      ...slot,
+      media: enrichedScheduleMedia[idx] ?? slot.media,
+    }));
+
+    enrichedSchedule.sort((a, b) => a.airingAt - b.airingAt);
+    return enrichedSchedule;
   } catch {
     return [];
   }
@@ -1328,7 +1391,16 @@ export async function fetchWeeklyEpisodeTrackerSchedule(): Promise<AiringSchedul
       });
     }
 
-    return filtered.length > 0 ? filtered : seed.airing;
+    if (filtered.length > 0) {
+      const enrichedTrackerMedia = await enrichMediaWithMalScores(
+        filtered.map((s) => s.media)
+      );
+      return filtered.map((slot, idx) => ({
+        ...slot,
+        media: enrichedTrackerMedia[idx] ?? slot.media,
+      }));
+    }
+    return seed.airing;
   } catch {
     return seed.airing;
   }
@@ -1438,7 +1510,17 @@ export async function fetchSeasonalCalendarData(): Promise<SeasonalBucket[]> {
       items: tbaOnly.length >= 6 ? tbaOnly : tbaRaw,
     });
 
-    return buckets;
+    // Enrich all seasonal buckets in one single deduplicated MAL batch
+    const flatSeasonMedia = buckets.flatMap((b) => b.items);
+    const enrichedSeasonMedia = await enrichMediaWithMalScores(flatSeasonMedia);
+    let sCursor = 0;
+    const enrichedBuckets = buckets.map((b) => {
+      const slice = enrichedSeasonMedia.slice(sCursor, sCursor + b.items.length);
+      sCursor += b.items.length;
+      return { ...b, items: slice };
+    });
+
+    return enrichedBuckets;
   } catch {
     return [];
   }

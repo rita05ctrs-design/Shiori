@@ -8,6 +8,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { usePosterTilt } from "@/hooks/usePosterTilt";
 import { useLongPress } from "@/hooks/useLongPress";
 import { StreamingIconsStrip } from "@/components/media/WhereToWatchSection";
+import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
 import {
   cn,
   formatScore,
@@ -36,6 +37,31 @@ export const MediaCard = React.memo(function MediaCard({
   const entry = getEntry(media.id);
   const title = getDisplayTitle(media);
   const statusCfg = entry ? STATUS_CONFIG[entry.status] : null;
+  const epStatus = resolveRealtimeEpisodeStatus({
+    type: media.type,
+    episodes: media.episodes,
+    status: media.status,
+    nextAiringEpisode: media.nextAiringEpisode,
+  });
+  const isLiveAiringAnime =
+    media.type === "ANIME" &&
+    epStatus.isReleasing &&
+    epStatus.currentAiredEpisode !== null;
+  const showTotalCount =
+    media.type === "ANIME" &&
+    !isLiveAiringAnime &&
+    epStatus.totalEpisodes !== null &&
+    !(media.format === "MOVIE" && epStatus.totalEpisodes === 1);
+  const formatTooltip = isLiveAiringAnime
+    ? epStatus.totalEpisodes
+      ? tr("Actuellement à l'ép. {aired} · Se termine à {total} ép.", {
+          aired: epStatus.currentAiredEpisode ?? 0,
+          total: epStatus.totalEpisodes,
+        })
+      : tr("Actuellement à l'ép. {aired} (en diffusion)", {
+          aired: epStatus.currentAiredEpisode ?? 0,
+        })
+    : undefined;
 
   return (
     /* Non-moving outer hit-area wrapper eliminates hover edge jitter while preserving native 120fps horizontal touch swiping */
@@ -115,9 +141,16 @@ export const MediaCard = React.memo(function MediaCard({
             )}
           </div>
 
-          {/* Top Right: Score Pill */}
+          {/* Top Right: Objective Community Score Pill */}
           {media.averageScore && (
-            <div className="shiori-poster-score absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-10 px-1.5 sm:px-2 py-0.5 rounded-md bg-[#090B12]/90 border border-white/12 flex items-center gap-1 pointer-events-none">
+            <div
+              title={
+                media.scoreSource === "MAL" && media.malScore
+                  ? `MyAnimeList : ${media.malScore.toFixed(2)}/10${media.anilistScore ? ` · AniList : ${formatScore(media.anilistScore)}/10` : ""}`
+                  : `AniList : ${formatScore(media.averageScore)}/10`
+              }
+              className="shiori-poster-score absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-10 px-1.5 sm:px-2 py-0.5 rounded-md bg-[#090B12]/90 border border-white/12 flex items-center gap-1 pointer-events-none"
+            >
               <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#F0B95B] fill-[#F0B95B]" />
               <span className="font-mono text-[10px] sm:text-[11px] font-semibold text-[#F4F3EE]">
                 {formatScore(media.averageScore)}
@@ -144,10 +177,23 @@ export const MediaCard = React.memo(function MediaCard({
             {entry ? <Edit3 className="w-3.5 h-3.5" /> : <Plus className="w-4 h-4" />}
           </button>
 
-          {/* Bottom Left Format Tag */}
-          <div className="absolute bottom-2.5 left-2.5 z-10 pointer-events-none">
-            <span className="shiori-poster-format inline-block text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#090B12]/88 text-[#D2D5E0] border border-white/[0.1]">
-              {tFormat(media.format)}
+          {/* Bottom Left Format + Live/Final Episode Badge */}
+          <div className="absolute bottom-2.5 left-2.5 z-10 pointer-events-none max-w-[calc(100%-3rem)]">
+            <span
+              title={formatTooltip}
+              className="shiori-poster-format inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#090B12]/90 text-[#D2D5E0] border border-white/[0.1] max-w-full truncate"
+            >
+              {isLiveAiringAnime && (
+                <span className="w-1.5 h-1.5 rounded-full bg-[#F0B95B] shrink-0" />
+              )}
+              <span className="truncate">
+                {tFormat(media.format)}
+                {isLiveAiringAnime
+                  ? ` · ${t("common.epShort")} ${epStatus.currentAiredEpisode}${epStatus.totalEpisodes ? `/${epStatus.totalEpisodes}` : "+"}`
+                  : showTotalCount
+                    ? ` · ${epStatus.totalEpisodes} ${t("common.epShort")}`
+                    : ""}
+              </span>
             </span>
           </div>
         </div>

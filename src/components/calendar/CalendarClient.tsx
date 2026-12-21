@@ -34,6 +34,7 @@ import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useLongPress, type LongPressPoint } from "@/hooks/useLongPress";
 import { isSeasonalWatchlistEntry, isWeeklyTrackedEntry } from "@/lib/weekly-library";
+import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
 import {
   buildMondayToSundayWeek,
   formatAuthenticEpisodeLabel,
@@ -141,6 +142,7 @@ interface ReleaseCardProps {
   formatPill: string;
   airTime: string;
   episodeLabel: string;
+  episodeLabelTitle?: string;
   countdownLabel: string | null;
   isSoon: boolean;
   isWatching: boolean;
@@ -159,6 +161,7 @@ const ReleaseCard = memo(function ReleaseCard({
   formatPill,
   airTime,
   episodeLabel,
+  episodeLabelTitle,
   countdownLabel,
   isSoon,
   isWatching,
@@ -294,14 +297,17 @@ const ReleaseCard = memo(function ReleaseCard({
           {title}
         </p>
 
-        <div className="pt-1.5 border-t border-white/[0.08] flex items-center justify-between gap-1.5">
-          <span className="text-[10.5px] font-semibold text-accent-soft truncate">
+        <div className="pt-1.5 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-x-1 gap-y-1">
+          <span
+            title={episodeLabelTitle}
+            className="text-[10px] xl:text-[10.5px] font-mono font-semibold tracking-tight text-accent-soft whitespace-nowrap"
+          >
             {episodeLabel}
           </span>
           <span
             suppressHydrationWarning
             className={cn(
-              "inline-flex items-center gap-1 px-2 py-[3px] rounded-md font-mono text-[12.5px] xl:text-[13px] font-bold tracking-tight shrink-0 tabular-nums leading-none",
+              "inline-flex items-center gap-1 px-1.5 xl:px-2 py-[3px] rounded-md font-mono text-[11.5px] xl:text-[12.5px] font-bold tracking-tight shrink-0 tabular-nums leading-none",
               !isPast
                 ? "bg-amber-400 text-[#150C00] shadow-[0_2px_10px_rgba(251,191,36,0.32)]"
                 : "bg-white/[0.12] border border-white/[0.2] text-white"
@@ -359,6 +365,14 @@ const SeasonCard = memo(function SeasonCard({
   const { isPressing, longPressHandlers } = useLongPress({
     onLongPress: (pt) => onOpenContextMenu(media, pt),
   });
+  const epStatus = resolveRealtimeEpisodeStatus({
+    type: media.type,
+    episodes: media.episodes,
+    status: media.status,
+    nextAiringEpisode: media.nextAiringEpisode,
+  });
+  const isLiveAiring =
+    epStatus.isReleasing && epStatus.currentAiredEpisode !== null;
   const shouldStagger = cardIndex < 12;
 
   return (
@@ -451,7 +465,13 @@ const SeasonCard = memo(function SeasonCard({
           </p>
           <p className="text-[10.5px] font-mono text-[#8A90A6] truncate">
             {formatLabel}
-            {media.episodes ? ` · ${media.episodes} ${epShort}` : ""}
+            {isLiveAiring ? (
+              <span className="text-[#F0B95B]">
+                {` · ${epShort} ${epStatus.currentAiredEpisode}${epStatus.totalEpisodes ? `/${epStatus.totalEpisodes}` : "+"}`}
+              </span>
+            ) : media.episodes ? (
+              ` · ${media.episodes} ${epShort}`
+            ) : null}
             {media.studio ? ` · ${media.studio}` : ""}
           </p>
         </Link>
@@ -752,6 +772,7 @@ export function CalendarClient({
         formatPill: string;
         airTime: string;
         episodeLabel: string;
+        cardEpisodeLabel: string;
       }>
     > = {};
     const dayMetaByKey = new Map(week.days.map((d) => [d.dateKey, d]));
@@ -799,8 +820,25 @@ export function CalendarClient({
       const episodeLabel = formatAuthenticEpisodeLabel(
         [slot.media.title.english, slot.media.title.romaji, slot.media.title.native],
         slot.episode,
-        episodeLabelConfig
+        episodeLabelConfig,
+        slot.media.episodes
       );
+      const epCountText =
+        typeof slot.media.episodes === "number" &&
+        Number.isFinite(slot.media.episodes) &&
+        slot.media.episodes > 0
+          ? `${slot.episode}/${Math.trunc(slot.media.episodes)}`
+          : `${slot.episode}`;
+      const rawShort = episodeLabelConfig.epShortLabel;
+      const capShort = rawShort.charAt(0).toUpperCase() + rawShort.slice(1);
+      const seasonMatch = /(?:season|saison)\s*(\d{1,2})\b|\b(\d{1,2})(?:nd|rd|th)\s+season\b/i.exec(
+        `${slot.media.title.english ?? ""} ${slot.media.title.romaji ?? ""}`
+      );
+      const seasonNum = seasonMatch ? Number(seasonMatch[1] || seasonMatch[2]) : null;
+      const cardEpisodeLabel =
+        seasonNum && Number.isFinite(seasonNum) && seasonNum >= 1 && seasonNum <= 30
+          ? `S${seasonNum}·${epCountText}`
+          : `${capShort} ${epCountText}`;
 
       map[dateKey].push({
         slot,
@@ -808,6 +846,7 @@ export function CalendarClient({
         formatPill: getFormatPillLabel(slot.media.format, filmLabel),
         airTime,
         episodeLabel,
+        cardEpisodeLabel,
       });
       visible += 1;
 
@@ -1441,7 +1480,8 @@ export function CalendarClient({
                                       title={item.title}
                                       formatPill={item.formatPill}
                                       airTime={item.airTime}
-                                      episodeLabel={item.episodeLabel}
+                                      episodeLabel={item.cardEpisodeLabel}
+                                      episodeLabelTitle={item.episodeLabel}
                                       countdownLabel={countdownLabel}
                                       isSoon={isSoon}
                                       isWatching={isWatching}
@@ -1683,6 +1723,7 @@ export function CalendarClient({
                                   formatPill={item.formatPill}
                                   airTime={item.airTime}
                                   episodeLabel={item.episodeLabel}
+                                  episodeLabelTitle={item.episodeLabel}
                                   countdownLabel={countdownLabel}
                                   isSoon={isSoon}
                                   isWatching={isWatching}

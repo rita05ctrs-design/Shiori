@@ -30,6 +30,7 @@ import {
   searchLibraryEntriesFuzzy,
 } from "@/lib/fuzzy-search";
 import { formatScore, getDisplayTitle } from "@/lib/utils";
+import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
 import type { MediaItem, MediaType } from "@/types/media";
 
 type SearchScope = "ALL" | MediaType;
@@ -372,6 +373,15 @@ export function CommandPalette() {
                         item.title.romaji && item.title.romaji !== displayTitle
                           ? item.title.romaji
                           : item.title.native || null;
+                      const epStatus =
+                        item.type === "ANIME"
+                          ? resolveRealtimeEpisodeStatus({
+                              type: item.type,
+                              episodes: item.episodes,
+                              status: item.status,
+                              nextAiringEpisode: item.nextAiringEpisode,
+                            })
+                          : null;
 
                       return (
                         <div
@@ -408,6 +418,15 @@ export function CommandPalette() {
                                   {item.type === "MANGA" ? t("common.manga") : t("common.anime")}
                                 </span>
                                 {item.format ? ` · ${tFormat(item.format)}` : ""}
+                                {epStatus &&
+                                epStatus.isReleasing &&
+                                epStatus.currentAiredEpisode !== null ? (
+                                  <span className="text-[#F0B95B]">
+                                    {` · ${t("common.epShort")} ${epStatus.currentAiredEpisode}${epStatus.totalEpisodes ? `/${epStatus.totalEpisodes}` : "+"}`}
+                                  </span>
+                                ) : epStatus && epStatus.totalEpisodes ? (
+                                  ` · ${epStatus.totalEpisodes} ${t("common.epShort")}`
+                                ) : null}
                                 {item.seasonYear ? ` · ${item.seasonYear}` : ""}
                                 {item.averageScore ? ` · ★ ${formatScore(item.averageScore)}` : ""}
                               </p>
