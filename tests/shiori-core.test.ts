@@ -2719,68 +2719,109 @@ test("community-ratings: applies objective MyAnimeList scores safely with separa
   assert.equal(buildMyAnimeListUrl("ANIME", -5), null);
 });
 
-test("content-warnings: accurately flags Hentai, 18+ adult, nudity & ecchi without false positives", () => {
-  // 1. Explicit Hentai genre
+test("content-warnings: uses real MAL ratings to distinguish bare-breast R+/Erotica/Hentai from light Ecchi", () => {
+  // 1. Explicit Hentai (Rx)
   const hentai = resolveContentWarning({
+    type: "ANIME",
     isAdult: true,
+    malRating: "rx",
+    malSensitiveGenres: ["Hentai"],
     genres: ["Hentai", "Romance"],
   });
   assert.ok(hentai);
   assert.equal(hentai.level, "ADULT");
   assert.equal(hentai.isHentai, true);
+  assert.equal(hentai.hasExplicitBreastsOrNudity, true);
   assert.equal(hentai.badgeKey, "18+ Hentai");
+  assert.equal(hentai.malRatingBadge, "MAL : Rx · Hentai");
 
-  // 2. AniList isAdult: true without Hentai genre (e.g. Redo of Healer, Interspecies Reviewers)
-  const adultNonHentai = resolveContentWarning({
-    isAdult: true,
-    genres: ["Action", "Ecchi", "Fantasy"],
+  // 2. Erotica / AniList isAdult (e.g. Redo of Healer, Dark Summoner)
+  const erotica = resolveContentWarning({
+    type: "ANIME",
+    isAdult: false,
+    malRating: "r_plus",
+    malSensitiveGenres: ["Erotica"],
+    genres: ["Comedy", "Ecchi", "Romance"],
   });
-  assert.ok(adultNonHentai);
-  assert.equal(adultNonHentai.level, "ADULT");
-  assert.equal(adultNonHentai.isHentai, false);
-  assert.equal(adultNonHentai.badgeKey, "18+");
+  assert.ok(erotica);
+  assert.equal(erotica.level, "ADULT");
+  assert.equal(erotica.isErotica, true);
+  assert.equal(erotica.hasExplicitBreastsOrNudity, true);
+  assert.equal(erotica.badgeKey, "18+ Poitrine");
 
-  // 3. Strong nudity + Ecchi (e.g. High School DxD, Gushing over Magical Girls)
+  // 3. Confirmed MAL R+ + Ecchi (e.g. High School DxD, Prison School, To LOVE-Ru)
   const dxdFlags = extractContentWarningFlags([
     { name: "Nudity", rank: 93, category: "Cast-Traits", isAdult: false, isMediaSpoiler: false },
     { name: "Exhibitionism", rank: 67, category: "Sexual Content", isAdult: true, isMediaSpoiler: false },
     { name: "Bondage", rank: 86, category: "Sexual Content", isAdult: true, isMediaSpoiler: false },
   ]);
   const dxd = resolveContentWarning({
-    isAdult: false,
+    type: "ANIME",
+    malRating: "r_plus",
+    malSensitiveGenres: ["Ecchi"],
     genres: ["Action", "Ecchi"],
     contentWarningFlags: dxdFlags,
   });
   assert.ok(dxd);
   assert.equal(dxd.level, "NUDITY");
-  assert.equal(dxd.badgeKey, "Nudité");
-  assert.equal(dxd.labelKey, "Nudité & Ecchi");
-  assert.equal(dxd.nudityRank, 93);
+  assert.equal(dxd.hasExplicitBreastsOrNudity, true);
+  assert.equal(dxd.badgeKey, "Poitrine R+");
+  assert.equal(dxd.labelKey, "Poitrine / Nudité visible (R+)");
+  assert.equal(dxd.malRatingBadge, "MAL : R+ · Nudité");
   assert.deepEqual(dxd.highlights, ["Bondage", "Exhibitionism"]);
 
-  // 4. Ecchi with mild nudity (e.g. KonoSuba / Nanatsu no Taizai)
-  const mildEcchi = resolveContentWarning({
-    isAdult: false,
-    genres: ["Comedy", "Ecchi", "Fantasy"],
+  // 4. Pure gore R+ anime (e.g. Baki Hanma) must NOT be flagged for bare breasts / nudity
+  const baki = resolveContentWarning({
+    type: "ANIME",
+    malRating: "r_plus",
+    genres: ["Action", "Sports"],
+  });
+  assert.equal(baki, null);
+
+  // 5. Ecchi PG-13 (e.g. Kill la Kill, KonoSuba, Food Wars, No Game No Life, My Dress-Up Darling)
+  // MUST NOT claim bare breasts / explicit nudity!
+  const killLaKill = resolveContentWarning({
+    type: "ANIME",
+    malRating: "pg_13",
+    malSensitiveGenres: ["Ecchi"],
+    genres: ["Action", "Comedy", "Ecchi"],
     contentWarningFlags: extractContentWarningFlags([
-      { name: "Nudity", rank: 47, category: "Cast-Traits", isAdult: false },
+      { name: "Nudity", rank: 85, category: "Cast-Traits", isAdult: false },
     ]),
   });
-  assert.ok(mildEcchi);
-  assert.equal(mildEcchi.level, "ECCHI");
-  assert.equal(mildEcchi.badgeKey, "Ecchi");
-  assert.equal(mildEcchi.labelKey, "Ecchi · Nudité légère");
+  assert.ok(killLaKill);
+  assert.equal(killLaKill.level, "ECCHI");
+  assert.equal(killLaKill.hasExplicitBreastsOrNudity, false);
+  assert.equal(killLaKill.badgeKey, "Ecchi");
+  assert.equal(killLaKill.labelKey, "Ecchi · Sans nudité R+");
+  assert.equal(killLaKill.malRatingBadge, "MAL : PG-13");
 
-  // 5. Ecchi with no nudity tag
-  const plainEcchi = resolveContentWarning({
-    isAdult: false,
-    genres: ["Comedy", "Ecchi"],
+  // 6. Ecchi R-17+ (e.g. Mushoku Tensei) must NOT claim R+ bare breasts
+  const mushoku = resolveContentWarning({
+    type: "ANIME",
+    malRating: "r",
+    malSensitiveGenres: ["Ecchi"],
+    genres: ["Adventure", "Drama", "Ecchi", "Fantasy"],
   });
-  assert.ok(plainEcchi);
-  assert.equal(plainEcchi.level, "ECCHI");
-  assert.equal(plainEcchi.labelKey, "Ecchi · Fanservice");
+  assert.ok(mushoku);
+  assert.equal(mushoku.level, "ECCHI");
+  assert.equal(mushoku.hasExplicitBreastsOrNudity, false);
+  assert.equal(mushoku.labelKey, "Ecchi · Fanservice (R-17+)");
 
-  // 6. False-positive guards: Apothecary Diaries (Prostitution historical tag), Black Clover (34% nudity), Frieren
+  // 7. Manga with strong AniList nudity + Ecchi (no MAL rating exists for manga)
+  const ecchiManga = resolveContentWarning({
+    type: "MANGA",
+    genres: ["Comedy", "Ecchi"],
+    contentWarningFlags: extractContentWarningFlags([
+      { name: "Nudity", rank: 78, category: "Cast-Traits", isAdult: false },
+    ]),
+  });
+  assert.ok(ecchiManga);
+  assert.equal(ecchiManga.level, "NUDITY");
+  assert.equal(ecchiManga.badgeKey, "Nudité");
+  assert.equal(ecchiManga.hasExplicitBreastsOrNudity, false);
+
+  // 8. False-positive guards: Apothecary Diaries, Chainsaw Man, Black Clover, Frieren, spoilers
   assert.equal(
     extractContentWarningFlags([
       { name: "Prostitution", rank: 80, category: "Sexual Content", isAdult: false },
@@ -2789,27 +2830,24 @@ test("content-warnings: accurately flags Hentai, 18+ adult, nudity & ecchi witho
   );
   assert.equal(
     resolveContentWarning({
-      isAdult: false,
+      type: "ANIME",
+      malRating: "pg_13",
       genres: ["Drama", "Mystery"],
       tags: [{ name: "Prostitution", rank: 80, category: "Sexual Content" }],
     }),
     null
   );
   assert.equal(
-    extractContentWarningFlags([
-      { name: "Nudity", rank: 34, category: "Cast-Traits", isAdult: false },
-    ]),
-    undefined
-  );
-  assert.equal(
     resolveContentWarning({
-      isAdult: false,
-      genres: ["Adventure", "Drama", "Fantasy"],
+      type: "ANIME",
+      malRating: "r",
+      genres: ["Action", "Drama", "Horror", "Supernatural"],
+      contentWarningFlags: extractContentWarningFlags([
+        { name: "Nudity", rank: 48, category: "Cast-Traits", isAdult: false },
+      ]),
     }),
     null
   );
-
-  // 7. Spoiler tags must be ignored completely
   assert.equal(
     extractContentWarningFlags([
       { name: "Nudity", rank: 90, isMediaSpoiler: true },

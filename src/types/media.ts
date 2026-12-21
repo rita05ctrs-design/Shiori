@@ -2,6 +2,8 @@ export type MediaType = "ANIME" | "MANGA";
 
 export type ScoreSource = "MAL" | "ANILIST";
 
+export type MalContentRating = "g" | "pg" | "pg_13" | "r" | "r_plus" | "rx";
+
 export type LibraryStatus =
   | "WATCHING"
   | "COMPLETED"
@@ -72,6 +74,8 @@ export interface MediaItem {
   genres: string[];
   tags?: { name: string; rank: number; category?: string }[];
   isAdult?: boolean;
+  malRating?: MalContentRating | null;
+  malSensitiveGenres?: string[];
   contentWarningFlags?: {
     nudityRank: number | null;
     visualSexualTags: string[];

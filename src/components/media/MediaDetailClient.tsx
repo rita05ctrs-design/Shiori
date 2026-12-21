@@ -669,6 +669,16 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                       <span className="text-xs sm:text-[13px] font-bold">
                         {tr(contentWarning.labelKey)}
                       </span>
+                      {contentWarning.malRatingBadge && (
+                        <span
+                          className={cn(
+                            "px-1.5 py-0.5 rounded border text-[10px] font-mono font-bold leading-none",
+                            warningTone.tag
+                          )}
+                        >
+                          {contentWarning.malRatingBadge}
+                        </span>
+                      )}
                       {contentWarning.nudityRank !== null && (
                         <span
                           className={cn(

@@ -1,4 +1,4 @@
-import type { MediaItem, MediaType } from "@/types/media";
+import type { MalContentRating, MediaItem, MediaType } from "@/types/media";
 
 const SHIKIMORI_GRAPHQL_ENDPOINT = "https://shikimori.one/api/graphql";
 const VALID_SCORE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
@@ -7,10 +7,22 @@ const MAX_CACHE_ENTRIES = 2500;
 const CHUNK_SIZE = 50;
 const FETCH_TIMEOUT_MS = 3500;
 
+const VALID_MAL_RATINGS = new Set<MalContentRating>([
+  "g",
+  "pg",
+  "pg_13",
+  "r",
+  "r_plus",
+  "rx",
+]);
+const SENSITIVE_MAL_GENRES = new Set(["hentai", "erotica", "ecchi"]);
+
 export interface MalCommunityScore {
   malId: number;
   type: MediaType;
-  score: number;
+  score: number | null;
+  rating?: MalContentRating | null;
+  sensitiveGenres?: string[];
 }
 
 interface CachedScoreRecord {
@@ -19,22 +31,43 @@ interface CachedScoreRecord {
 }
 
 const g = globalThis as unknown as {
-  __shioriMalScoreCache?: Map<string, CachedScoreRecord>;
-  __shioriMalScoreInFlight?: Map<string, Promise<Map<string, MalCommunityScore>>>;
+  __shioriMalMetaCacheV2?: Map<string, CachedScoreRecord>;
+  __shioriMalMetaInFlightV2?: Map<string, Promise<Map<string, MalCommunityScore>>>;
 };
 
 function getCache(): Map<string, CachedScoreRecord> {
-  if (!g.__shioriMalScoreCache) {
-    g.__shioriMalScoreCache = new Map();
+  if (!g.__shioriMalMetaCacheV2) {
+    g.__shioriMalMetaCacheV2 = new Map();
   }
-  return g.__shioriMalScoreCache;
+  return g.__shioriMalMetaCacheV2;
 }
 
 function getInFlight(): Map<string, Promise<Map<string, MalCommunityScore>>> {
-  if (!g.__shioriMalScoreInFlight) {
-    g.__shioriMalScoreInFlight = new Map();
+  if (!g.__shioriMalMetaInFlightV2) {
+    g.__shioriMalMetaInFlightV2 = new Map();
   }
-  return g.__shioriMalScoreInFlight;
+  return g.__shioriMalMetaInFlightV2;
+}
+
+function normalizeMalRating(raw: unknown): MalContentRating | null {
+  if (typeof raw !== "string") return null;
+  const lower = raw.trim().toLowerCase() as MalContentRating;
+  return VALID_MAL_RATINGS.has(lower) ? lower : null;
+}
+
+function extractSensitiveMalGenres(rawGenres: unknown): string[] | undefined {
+  if (!Array.isArray(rawGenres)) return undefined;
+  const out: string[] = [];
+  for (const gItem of rawGenres) {
+    const name = typeof (gItem as { name?: unknown })?.name === "string"
+      ? (gItem as { name: string }).name.trim()
+      : "";
+    if (!name) continue;
+    if (SENSITIVE_MAL_GENRES.has(name.toLowerCase()) && !out.includes(name)) {
+      out.push(name);
+    }
+  }
+  return out.length > 0 ? out : undefined;
 }
 
 function setCachedScore(key: string, value: MalCommunityScore | null, now = Date.now()): void {
@@ -75,13 +108,20 @@ export function buildMyAnimeListUrl(
 
 export type ScoreEnrichableMedia = Pick<
   MediaItem,
-  "type" | "idMal" | "averageScore" | "scoreSource" | "malScore" | "anilistScore"
+  | "type"
+  | "idMal"
+  | "averageScore"
+  | "scoreSource"
+  | "malScore"
+  | "anilistScore"
+  | "malRating"
+  | "malSensitiveGenres"
 >;
 
 /**
  * Pure helper: overlays objective MyAnimeList community scores (0-10, 2 decimals)
+ * and real content rating metadata (`r_plus`, `rx`, `pg_13`, `r`, `Erotica`, `Ecchi`, `Hentai`)
  * onto media items while preserving the original AniList score for side-by-side display.
- * Unrated (0) or missing MAL entries safely retain the AniList fallback score.
  */
 export function applyMalScoresToMedia<T extends ScoreEnrichableMedia>(
   items: readonly T[],
@@ -96,16 +136,41 @@ export function applyMalScoresToMedia<T extends ScoreEnrichableMedia>(
 
     if (malId !== null) {
       const hit = malScoreMap.get(makeMalScoreKey(item.type, malId));
-      if (hit && Number.isFinite(hit.score) && hit.score >= 1 && hit.score <= 10) {
-        const malScore = Math.round(hit.score * 100) / 100;
-        const averageScore = Math.round(malScore * 100) / 10; // 0-100 scale compatible with formatScore/filters
+      if (hit) {
+        const hasValidScore =
+          typeof hit.score === "number" &&
+          Number.isFinite(hit.score) &&
+          hit.score >= 1 &&
+          hit.score <= 10;
+        const malRatingPatch = hit.rating ? { malRating: hit.rating } : {};
+        const malGenresPatch =
+          hit.sensitiveGenres && hit.sensitiveGenres.length > 0
+            ? { malSensitiveGenres: hit.sensitiveGenres }
+            : {};
+
+        if (hasValidScore) {
+          const malScore = Math.round((hit.score as number) * 100) / 100;
+          const averageScore = Math.round(malScore * 100) / 10; // 0-100 scale compatible with formatScore/filters
+          return {
+            ...item,
+            idMal: malId,
+            anilistScore,
+            malScore,
+            averageScore,
+            scoreSource: "MAL" as const,
+            ...malRatingPatch,
+            ...malGenresPatch,
+          };
+        }
+
         return {
           ...item,
           idMal: malId,
           anilistScore,
-          malScore,
-          averageScore,
-          scoreSource: "MAL" as const,
+          malScore: null,
+          scoreSource: anilistScore !== null ? ("ANILIST" as const) : undefined,
+          ...malRatingPatch,
+          ...malGenresPatch,
         };
       }
     }
@@ -183,14 +248,14 @@ export async function fetchMalScoresBatch(
 
       animeChunks.forEach((chunk, idx) => {
         fields.push(
-          `a${idx}: animes(ids: "${chunk.join(",")}", limit: ${chunk.length}) { malId score }`
+          `a${idx}: animes(ids: "${chunk.join(",")}", limit: ${chunk.length}) { malId score rating genres { name } }`
         );
         chunk.forEach((id) => queriedKeys.push(makeMalScoreKey("ANIME", id)));
       });
 
       mangaChunks.forEach((chunk, idx) => {
         fields.push(
-          `m${idx}: mangas(ids: "${chunk.join(",")}", limit: ${chunk.length}) { malId score }`
+          `m${idx}: mangas(ids: "${chunk.join(",")}", limit: ${chunk.length}) { malId score genres { name } }`
         );
         chunk.forEach((id) => queriedKeys.push(makeMalScoreKey("MANGA", id)));
       });
@@ -224,22 +289,34 @@ export async function fetchMalScoresBatch(
         const ingestList = (list: unknown, type: MediaType) => {
           if (!Array.isArray(list)) return;
           for (const row of list) {
-            const malId = Number((row as { malId?: unknown })?.malId);
-            const rawScore = Number((row as { score?: unknown })?.score);
+            const rec = row as {
+              malId?: unknown;
+              score?: unknown;
+              rating?: unknown;
+              genres?: unknown;
+            };
+            const malId = Number(rec?.malId);
+            const rawScore = Number(rec?.score);
             if (!Number.isInteger(malId) || malId <= 0) continue;
             const key = makeMalScoreKey(type, malId);
             foundKeys.add(key);
 
-            if (Number.isFinite(rawScore) && rawScore >= 1 && rawScore <= 10) {
+            const rating = type === "ANIME" ? normalizeMalRating(rec?.rating) : null;
+            const sensitiveGenres = extractSensitiveMalGenres(rec?.genres);
+            const hasValidScore = Number.isFinite(rawScore) && rawScore >= 1 && rawScore <= 10;
+
+            if (hasValidScore || rating || sensitiveGenres) {
               const entry: MalCommunityScore = {
                 malId,
                 type,
-                score: Math.round(rawScore * 100) / 100,
+                score: hasValidScore ? Math.round(rawScore * 100) / 100 : null,
+                ...(rating ? { rating } : {}),
+                ...(sensitiveGenres ? { sensitiveGenres } : {}),
               };
               fetched.set(key, entry);
               setCachedScore(key, entry, writeTime);
             } else {
-              // Unrated / upcoming entry (score === 0): cache negative result for 30 min
+              // Unrated / upcoming entry (score === 0) without rating metadata: cache negative result for 30 min
               setCachedScore(key, null, writeTime);
             }
           }
