@@ -135,16 +135,12 @@ import {
   upsertSavedAiChat,
 } from "../src/lib/ai-chat-storage.ts";
 import {
-  composeLiveSpeechTranscript,
-  extractSpeechRecognitionTranscript,
   formatRecordingDuration,
   getAudioFileExtension,
   mapMediaDeviceErrorToFrench,
-  mapSpeechRecognitionErrorToFrench,
   mergeTranscriptWithDraft,
   resolveSpeechLocale,
   sanitizeTextForSpeech,
-  shouldFallbackFromSpeechError,
 } from "../src/lib/ai-voice.ts";
 import type {
   AiringScheduleItem,
@@ -2717,40 +2713,4 @@ test("community-ratings: applies objective MyAnimeList scores safely with separa
   assert.equal(buildMyAnimeListUrl("MANGA", 2), "https://myanimelist.net/manga/2");
   assert.equal(buildMyAnimeListUrl("ANIME", null), null);
   assert.equal(buildMyAnimeListUrl("ANIME", -5), null);
-});
-
-test("ai-voice live dictation: extracts interim/final segments, composes draft cleanly, and classifies errors", () => {
-  // Final + interim separation without duplicating repeated result entries
-  const extracted = extractSpeechRecognitionTranscript([
-    { isFinal: true, 0: { transcript: "je veux un anime" } },
-    { isFinal: false, 0: { transcript: "sombre et court" } },
-  ]);
-  assert.equal(extracted.finalText, "je veux un anime");
-  assert.equal(extracted.interimText, "sombre et court");
-
-  // Composes cleanly with pre-existing draft text
-  assert.equal(
-    composeLiveSpeechTranscript("Bonjour,", extracted.finalText, extracted.interimText),
-    "Bonjour, je veux un anime sombre et court"
-  );
-  assert.equal(
-    composeLiveSpeechTranscript("", "", "test en direct"),
-    "test en direct"
-  );
-  assert.equal(
-    composeLiveSpeechTranscript("Début", "", ""),
-    "Début"
-  );
-
-  // Seamless fallback triggers on browser-blocked / network speech errors, NOT permission denial
-  assert.equal(shouldFallbackFromSpeechError("network"), true);
-  assert.equal(shouldFallbackFromSpeechError("service-not-allowed"), true);
-  assert.equal(shouldFallbackFromSpeechError("audio-capture"), true);
-  assert.equal(shouldFallbackFromSpeechError("not-allowed"), false);
-  assert.equal(shouldFallbackFromSpeechError("no-speech"), false);
-
-  // Clear French error messages
-  assert.ok(mapSpeechRecognitionErrorToFrench("not-allowed").includes("refusé"));
-  assert.ok(mapSpeechRecognitionErrorToFrench("network").includes("réseau"));
-  assert.ok(mapSpeechRecognitionErrorToFrench("no-speech").includes("Aucune parole"));
 });

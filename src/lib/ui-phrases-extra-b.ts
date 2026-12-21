@@ -4759,12 +4759,4 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Página no MyAnimeList",
     ja: "MyAnimeListページ",
   },
-  "Arrêter": {
-    en: "Stop",
-    es: "Detener",
-    de: "Stoppen",
-    it: "Ferma",
-    pt: "Parar",
-    ja: "停止",
-  },
 };
