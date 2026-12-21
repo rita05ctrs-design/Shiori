@@ -48,18 +48,25 @@ import {
   type SavedAiChat,
 } from "@/lib/ai-chat-storage";
 import {
+  composeLiveSpeechTranscript,
+  extractSpeechRecognitionTranscript,
   formatRecordingDuration,
   getAudioFileExtension,
+  getSpeechRecognitionConstructor,
   isMediaRecorderSupported,
   isSpeechSynthesisSupported,
+  isVoiceInputSupported,
   mapMediaDeviceErrorToFrench,
+  mapSpeechRecognitionErrorToFrench,
   mergeTranscriptWithDraft,
   pickPreferredSpeechVoice,
   pickSupportedAudioMimeType,
   readVoiceAutoSpeakPref,
   resolveSpeechLocale,
   sanitizeTextForSpeech,
+  shouldFallbackFromSpeechError,
   writeVoiceAutoSpeakPref,
+  type BrowserSpeechRecognition,
   type VoiceInputStatus,
 } from "@/lib/ai-voice";
 import {
@@ -197,7 +204,7 @@ export function ShioriAiChatPanel({
   const [meta, setMeta] = useState<ChatMetaInfo | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Universal voice recording (MediaRecorder + Gemini /api/transcribe) & Read-aloud state
+  // Dual-engine real-time dictation (Web Speech live stream + MediaRecorder Gemini fallback) & Read-aloud
   const [voiceInputSupported, setVoiceInputSupported] = useState(false);
   const [speechOutputSupported, setSpeechOutputSupported] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<VoiceInputStatus>("idle");
@@ -216,10 +223,19 @@ export function ShioriAiChatPanel({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+  const speechRecRef = useRef<BrowserSpeechRecognition | null>(null);
+  const voiceEngineRef = useRef<"speech" | "recorder" | null>(null);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const liveChunkTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const liveChunkInFlightRef = useRef<boolean>(false);
   const transcribeAbortRef = useRef<AbortController | null>(null);
   const voiceDraftBaseRef = useRef<string>("");
+  const latestVoiceTextRef = useRef<string>("");
   const voiceCancelledRef = useRef<boolean>(false);
+  const voiceStoppingRef = useRef<boolean>(false);
+  const sendAfterVoiceStopRef = useRef<boolean>(false);
+  const speechHasReceivedResultRef = useRef<boolean>(false);
+  const speechRestartCountRef = useRef<number>(0);
   const voiceAutoSpeakRef = useRef<boolean>(false);
   const lastSpokenAutoMsgIdRef = useRef<string | null>(null);
   const sendMessageRef = useRef<(rawPrompt: string) => Promise<void>>(async () => {});
@@ -235,7 +251,7 @@ export function ShioriAiChatPanel({
 
   // Hydrate saved chats, active conversation & browser voice capabilities on mount
   useEffect(() => {
-    setVoiceInputSupported(isMediaRecorderSupported());
+    setVoiceInputSupported(isVoiceInputSupported());
     setSpeechOutputSupported(isSpeechSynthesisSupported());
     setVoiceAutoSpeak(readVoiceAutoSpeakPref());
 
@@ -439,18 +455,36 @@ export function ShioriAiChatPanel({
       clearInterval(recordingTimerRef.current);
       recordingTimerRef.current = null;
     }
+    if (liveChunkTimerRef.current) {
+      clearInterval(liveChunkTimerRef.current);
+      liveChunkTimerRef.current = null;
+    }
+    liveChunkInFlightRef.current = false;
     if (mediaStreamRef.current) {
       mediaStreamRef.current.getTracks().forEach((track) => track.stop());
       mediaStreamRef.current = null;
     }
     mediaRecorderRef.current = null;
+    speechRecRef.current = null;
+    voiceEngineRef.current = null;
     setRecordingSeconds(0);
   }, []);
 
   const cancelVoiceInput = useCallback(() => {
     voiceCancelledRef.current = true;
+    voiceStoppingRef.current = true;
+    sendAfterVoiceStopRef.current = false;
     transcribeAbortRef.current?.abort();
     transcribeAbortRef.current = null;
+
+    const rec = speechRecRef.current;
+    if (rec) {
+      try {
+        rec.abort();
+      } catch {
+        // ignore already-stopped recognition
+      }
+    }
 
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state !== "inactive") {
@@ -461,19 +495,48 @@ export function ShioriAiChatPanel({
       }
     }
     audioChunksRef.current = [];
+    const restored = voiceDraftBaseRef.current;
+    latestVoiceTextRef.current = restored;
     releaseAudioResources();
+    setInput(restored);
     setVoiceStatus("idle");
     setVoiceErrorMsg(null);
   }, [releaseAudioResources]);
 
+  /**
+   * Stops live dictation while KEEPING all transcribed text in the composer WITHOUT sending.
+   */
   const stopVoiceInput = useCallback(() => {
+    sendAfterVoiceStopRef.current = false;
+    voiceStoppingRef.current = true;
+    voiceCancelledRef.current = false;
+
+    if (voiceEngineRef.current === "speech") {
+      const rec = speechRecRef.current;
+      if (rec) {
+        try {
+          rec.stop();
+        } catch {
+          // ignore
+        }
+      }
+      const preserved = latestVoiceTextRef.current;
+      releaseAudioResources();
+      setVoiceStatus("idle");
+      if (preserved) {
+        setInput(preserved);
+      }
+      requestAnimationFrame(() => textareaRef.current?.focus());
+      return;
+    }
+
     const recorder = mediaRecorderRef.current;
     if (!recorder || recorder.state === "inactive") {
       releaseAudioResources();
       setVoiceStatus("idle");
+      requestAnimationFrame(() => textareaRef.current?.focus());
       return;
     }
-    voiceCancelledRef.current = false;
     try {
       recorder.stop();
     } catch {
@@ -482,209 +545,506 @@ export function ShioriAiChatPanel({
     }
   }, [releaseAudioResources]);
 
-  const startVoiceInput = useCallback(async () => {
-    if (sending || voiceStatus === "requesting" || voiceStatus === "transcribing") return;
-
-    // 1. Verify universal MediaRecorder + getUserMedia support (works on Opera GX, Brave, Chrome, Safari, Edge, Firefox)
-    if (
-      typeof window === "undefined" ||
-      typeof navigator === "undefined" ||
-      !navigator.mediaDevices?.getUserMedia ||
-      typeof MediaRecorder === "undefined"
-    ) {
-      const msg =
-        typeof window !== "undefined" && !window.isSecureContext
-          ? "L'accès au microphone nécessite une connexion sécurisée (HTTPS ou localhost)."
-          : "Votre navigateur ne prend pas en charge l'enregistrement vocal (MediaRecorder indisponible).";
-      setVoiceStatus("error");
-      setVoiceErrorMsg(msg);
-      toast({
-        title: "Microphone indisponible",
-        description: msg,
-        variant: "warning",
-        durationMs: 4500,
-      });
+  /**
+   * Called when user clicks Send (ArrowUp) or presses Enter WHILE speaking:
+   * stops the microphone cleanly and sends the live transcribed message immediately.
+   */
+  const sendWhileRecording = useCallback(() => {
+    if (voiceEngineRef.current === "speech") {
+      voiceStoppingRef.current = true;
+      sendAfterVoiceStopRef.current = false;
+      voiceCancelledRef.current = false;
+      const rec = speechRecRef.current;
+      if (rec) {
+        try {
+          rec.stop();
+        } catch {
+          // ignore
+        }
+      }
+      const promptToSend = (latestVoiceTextRef.current || input).trim();
+      releaseAudioResources();
+      setVoiceStatus("idle");
+      setVoiceErrorMsg(null);
+      if (promptToSend) {
+        void sendMessageRef.current(promptToSend);
+      }
       return;
     }
+
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      sendAfterVoiceStopRef.current = true;
+      voiceStoppingRef.current = true;
+      voiceCancelledRef.current = false;
+      try {
+        recorder.stop();
+      } catch {
+        releaseAudioResources();
+        setVoiceStatus("idle");
+        const fallbackPrompt = (latestVoiceTextRef.current || input).trim();
+        if (fallbackPrompt) {
+          void sendMessageRef.current(fallbackPrompt);
+        }
+      }
+      return;
+    }
+
+    const fallbackPrompt = (latestVoiceTextRef.current || input).trim();
+    releaseAudioResources();
+    setVoiceStatus("idle");
+    if (fallbackPrompt) {
+      void sendMessageRef.current(fallbackPrompt);
+    }
+  }, [input, releaseAudioResources]);
+
+  // Mode 2: Universal MediaRecorder + Gemini /api/transcribe with ~3.5s live chunk previews
+  const startMediaRecorderVoice = useCallback(
+    async (baseDraft: string) => {
+      if (
+        typeof window === "undefined" ||
+        typeof navigator === "undefined" ||
+        !navigator.mediaDevices?.getUserMedia ||
+        typeof MediaRecorder === "undefined"
+      ) {
+        const msg =
+          typeof window !== "undefined" && !window.isSecureContext
+            ? "L'accès au microphone nécessite une connexion sécurisée (HTTPS ou localhost)."
+            : "Votre navigateur ne prend pas en charge l'enregistrement vocal (MediaRecorder indisponible).";
+        setVoiceStatus("error");
+        setVoiceErrorMsg(msg);
+        toast({
+          title: "Microphone indisponible",
+          description: msg,
+          variant: "warning",
+          durationMs: 4500,
+        });
+        return;
+      }
+
+      voiceEngineRef.current = "recorder";
+      voiceDraftBaseRef.current = baseDraft;
+      latestVoiceTextRef.current = baseDraft;
+      voiceCancelledRef.current = false;
+      voiceStoppingRef.current = false;
+      sendAfterVoiceStopRef.current = false;
+      audioChunksRef.current = [];
+      liveChunkInFlightRef.current = false;
+
+      setVoiceStatus("requesting");
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        const msg = mapMediaDeviceErrorToFrench(err);
+        setVoiceStatus("error");
+        setVoiceErrorMsg(msg);
+        toast({
+          title: "Autorisation microphone requise",
+          description: msg,
+          variant: "warning",
+          durationMs: 5000,
+        });
+        return;
+      }
+
+      if (voiceCancelledRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        setVoiceStatus("idle");
+        return;
+      }
+
+      try {
+        const preferredMime = pickSupportedAudioMimeType();
+        const recorder = preferredMime
+          ? new MediaRecorder(stream, { mimeType: preferredMime })
+          : new MediaRecorder(stream);
+
+        mediaStreamRef.current = stream;
+        mediaRecorderRef.current = recorder;
+
+        const runPreviewTranscription = async () => {
+          if (
+            liveChunkInFlightRef.current ||
+            voiceCancelledRef.current ||
+            voiceStoppingRef.current ||
+            audioChunksRef.current.length === 0
+          ) {
+            return;
+          }
+          const mime = recorder.mimeType || preferredMime || "audio/webm";
+          const snapshot = new Blob(audioChunksRef.current, { type: mime });
+          if (snapshot.size < 2500) return;
+
+          liveChunkInFlightRef.current = true;
+          try {
+            const fd = new FormData();
+            const ext = getAudioFileExtension(mime);
+            fd.append("audio", snapshot, `shiori-live.${ext}`);
+            fd.append("lang", contentLanguage);
+            const res = await fetch("/api/transcribe", {
+              method: "POST",
+              body: fd,
+            });
+            if (!res.ok) return;
+            const data = (await res.json().catch(() => ({}))) as { text?: string };
+            const partial = typeof data?.text === "string" ? data.text.trim() : "";
+            if (partial && !voiceCancelledRef.current && !voiceStoppingRef.current) {
+              const merged = mergeTranscriptWithDraft(voiceDraftBaseRef.current, partial);
+              latestVoiceTextRef.current = merged;
+              setInput(merged);
+              if (textareaRef.current) {
+                textareaRef.current.scrollTop = textareaRef.current.scrollHeight;
+              }
+            }
+          } catch {
+            // Live chunk preview is best-effort
+          } finally {
+            liveChunkInFlightRef.current = false;
+          }
+        };
+
+        recorder.ondataavailable = (event) => {
+          if (event.data && event.data.size > 0) {
+            audioChunksRef.current.push(event.data);
+          }
+        };
+
+        recorder.onerror = () => {
+          audioChunksRef.current = [];
+          releaseAudioResources();
+          setVoiceStatus("error");
+          setVoiceErrorMsg("Erreur pendant l'enregistrement audio. Réessayez.");
+        };
+
+        recorder.onstop = async () => {
+          const chunks = audioChunksRef.current;
+          audioChunksRef.current = [];
+          const finalMime = recorder.mimeType || preferredMime || "audio/webm";
+          const shouldSendAfter = sendAfterVoiceStopRef.current;
+          sendAfterVoiceStopRef.current = false;
+          const hadLiveText = latestVoiceTextRef.current.trim();
+          const baseSnapshot = voiceDraftBaseRef.current;
+          releaseAudioResources();
+
+          if (voiceCancelledRef.current) {
+            setInput(baseSnapshot);
+            setVoiceStatus("idle");
+            return;
+          }
+
+          const audioBlob = new Blob(chunks, { type: finalMime });
+          if (audioBlob.size < 120) {
+            if (hadLiveText && hadLiveText !== baseSnapshot.trim()) {
+              setVoiceStatus("idle");
+              setInput(hadLiveText);
+              if (shouldSendAfter) {
+                void sendMessageRef.current(hadLiveText);
+              } else {
+                requestAnimationFrame(() => textareaRef.current?.focus());
+              }
+              return;
+            }
+            setVoiceStatus("error");
+            setVoiceErrorMsg(
+              "Enregistrement trop court. Parlez au moins une seconde puis réessayez."
+            );
+            return;
+          }
+
+          setVoiceStatus("transcribing");
+          const controller = new AbortController();
+          transcribeAbortRef.current = controller;
+
+          try {
+            const formData = new FormData();
+            const ext = getAudioFileExtension(finalMime);
+            formData.append("audio", audioBlob, `shiori-voice.${ext}`);
+            formData.append("lang", contentLanguage);
+
+            const res = await fetch("/api/transcribe", {
+              method: "POST",
+              body: formData,
+              signal: controller.signal,
+            });
+
+            const data = (await res.json().catch(() => ({}))) as {
+              text?: string;
+              error?: string;
+            };
+
+            if (voiceCancelledRef.current) {
+              setInput(baseSnapshot);
+              setVoiceStatus("idle");
+              return;
+            }
+
+            if (!res.ok) {
+              if (hadLiveText && hadLiveText !== baseSnapshot.trim()) {
+                setVoiceStatus("idle");
+                setInput(hadLiveText);
+                if (shouldSendAfter) void sendMessageRef.current(hadLiveText);
+                else requestAnimationFrame(() => textareaRef.current?.focus());
+                return;
+              }
+              const msg =
+                data?.error || `Erreur lors de la transcription (HTTP ${res.status}).`;
+              setVoiceStatus("error");
+              setVoiceErrorMsg(msg);
+              toast({
+                title: "Transcription impossible",
+                description: msg,
+                variant: "warning",
+                durationMs: 4500,
+              });
+              return;
+            }
+
+            const transcribed = typeof data?.text === "string" ? data.text.trim() : "";
+            const finalText = transcribed
+              ? mergeTranscriptWithDraft(baseSnapshot, transcribed)
+              : hadLiveText;
+
+            if (!finalText.trim()) {
+              setVoiceStatus("error");
+              setVoiceErrorMsg(
+                "Aucune parole détectée dans l'enregistrement. Réessayez en parlant près du micro."
+              );
+              return;
+            }
+
+            latestVoiceTextRef.current = finalText;
+            setVoiceErrorMsg(null);
+            setErrorMsg(null);
+            setVoiceStatus("idle");
+            setInput(finalText);
+            // ONLY auto-send when user explicitly pressed Send while recording!
+            if (shouldSendAfter) {
+              void sendMessageRef.current(finalText);
+            } else {
+              requestAnimationFrame(() => textareaRef.current?.focus());
+            }
+          } catch (err) {
+            if ((err as { name?: string })?.name === "AbortError") {
+              setVoiceStatus("idle");
+              return;
+            }
+            if (hadLiveText && hadLiveText !== baseSnapshot.trim()) {
+              setVoiceStatus("idle");
+              setInput(hadLiveText);
+              if (shouldSendAfter) void sendMessageRef.current(hadLiveText);
+              else requestAnimationFrame(() => textareaRef.current?.focus());
+              return;
+            }
+            setVoiceStatus("error");
+            setVoiceErrorMsg("Erreur réseau lors de l'envoi de l'audio pour transcription.");
+          } finally {
+            transcribeAbortRef.current = null;
+          }
+        };
+
+        recorder.start(250);
+        setRecordingSeconds(0);
+        setVoiceStatus("recording");
+        liveChunkTimerRef.current = setInterval(() => {
+          void runPreviewTranscription();
+        }, 3500);
+        recordingTimerRef.current = setInterval(() => {
+          setRecordingSeconds((prev) => {
+            const next = prev + 1;
+            if (next >= 120 && mediaRecorderRef.current?.state === "recording") {
+              sendAfterVoiceStopRef.current = false;
+              voiceStoppingRef.current = true;
+              try {
+                mediaRecorderRef.current.stop();
+              } catch {
+                // ignore
+              }
+            }
+            return next;
+          });
+        }, 1000);
+      } catch (err) {
+        stream.getTracks().forEach((track) => track.stop());
+        releaseAudioResources();
+        const msg = mapMediaDeviceErrorToFrench(err);
+        setVoiceStatus("error");
+        setVoiceErrorMsg(msg);
+        toast({
+          title: "Impossible de démarrer l'enregistrement",
+          description: msg,
+          variant: "warning",
+        });
+      }
+    },
+    [contentLanguage, releaseAudioResources, toast]
+  );
+
+  // Mode 1: Real-time Web Speech API streaming (0ms word-by-word) with seamless Mode 2 fallback
+  const startVoiceInput = useCallback(async () => {
+    if (sending || voiceStatus === "requesting" || voiceStatus === "transcribing") return;
 
     stopSpeaking();
     setVoiceErrorMsg(null);
     setErrorMsg(null);
-    voiceDraftBaseRef.current = input;
+    const baseDraft = input;
+    voiceDraftBaseRef.current = baseDraft;
+    latestVoiceTextRef.current = baseDraft;
     voiceCancelledRef.current = false;
-    audioChunksRef.current = [];
+    voiceStoppingRef.current = false;
+    sendAfterVoiceStopRef.current = false;
+    speechHasReceivedResultRef.current = false;
+    speechRestartCountRef.current = 0;
 
-    // 2. Explicitly call navigator.mediaDevices.getUserMedia({ audio: true }) inside onClick
-    //    so the browser always displays the microphone permission popup.
-    setVoiceStatus("requesting");
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch (err) {
-      const msg = mapMediaDeviceErrorToFrench(err);
-      setVoiceStatus("error");
-      setVoiceErrorMsg(msg);
-      toast({
-        title: "Autorisation microphone requise",
-        description: msg,
-        variant: "warning",
-        durationMs: 5000,
-      });
+    const SpeechCtor = getSpeechRecognitionConstructor();
+    if (!SpeechCtor) {
+      await startMediaRecorderVoice(baseDraft);
       return;
     }
 
-    // If user clicked Annuler while the browser permission popup was open, release mic cleanly
-    if (voiceCancelledRef.current) {
-      stream.getTracks().forEach((track) => track.stop());
-      setVoiceStatus("idle");
-      return;
-    }
+    const launchSpeechSession = () => {
+      try {
+        const recognition = new SpeechCtor();
+        recognition.lang = speechLocale;
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
 
-    // 3. Start universal MediaRecorder (audio/webm or audio/mp4 depending on browser support)
-    try {
-      const preferredMime = pickSupportedAudioMimeType();
-      const recorder = preferredMime
-        ? new MediaRecorder(stream, { mimeType: preferredMime })
-        : new MediaRecorder(stream);
+        voiceEngineRef.current = "speech";
+        speechRecRef.current = recognition;
 
-      mediaStreamRef.current = stream;
-      mediaRecorderRef.current = recorder;
-
-      recorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
-        }
-      };
-
-      recorder.onerror = () => {
-        audioChunksRef.current = [];
-        releaseAudioResources();
-        const msg = "Erreur pendant l'enregistrement audio. Réessayez.";
-        setVoiceStatus("error");
-        setVoiceErrorMsg(msg);
-      };
-
-      recorder.onstop = async () => {
-        const chunks = audioChunksRef.current;
-        audioChunksRef.current = [];
-        const finalMime = recorder.mimeType || preferredMime || "audio/webm";
-        releaseAudioResources();
-
-        if (voiceCancelledRef.current) {
-          setVoiceStatus("idle");
-          return;
-        }
-
-        const audioBlob = new Blob(chunks, { type: finalMime });
-        if (audioBlob.size < 120) {
-          const msg =
-            "Enregistrement trop court. Parlez au moins une seconde puis cliquez pour envoyer.";
-          setVoiceStatus("error");
-          setVoiceErrorMsg(msg);
-          return;
-        }
-
-        // Send recorded Blob via FormData to universal Gemini /api/transcribe route
-        setVoiceStatus("transcribing");
-        const controller = new AbortController();
-        transcribeAbortRef.current = controller;
-
-        try {
-          const formData = new FormData();
-          const ext = getAudioFileExtension(finalMime);
-          formData.append("audio", audioBlob, `shiori-voice.${ext}`);
-          formData.append("lang", contentLanguage);
-
-          const res = await fetch("/api/transcribe", {
-            method: "POST",
-            body: formData,
-            signal: controller.signal,
-          });
-
-          const data = (await res.json().catch(() => ({}))) as {
-            text?: string;
-            error?: string;
-          };
-
-          if (voiceCancelledRef.current) {
-            setVoiceStatus("idle");
-            return;
+        recognition.onstart = () => {
+          if (voiceCancelledRef.current || voiceStoppingRef.current) return;
+          setVoiceStatus("recording");
+          if (!recordingTimerRef.current) {
+            setRecordingSeconds(0);
+            recordingTimerRef.current = setInterval(() => {
+              setRecordingSeconds((prev) => {
+                const next = prev + 1;
+                if (next >= 120) {
+                  sendAfterVoiceStopRef.current = false;
+                  voiceStoppingRef.current = true;
+                  try {
+                    speechRecRef.current?.stop();
+                  } catch {
+                    // ignore
+                  }
+                }
+                return next;
+              });
+            }, 1000);
           }
+        };
 
-          if (!res.ok) {
-            const msg = data?.error || `Erreur lors de la transcription (HTTP ${res.status}).`;
-            setVoiceStatus("error");
-            setVoiceErrorMsg(msg);
-            toast({
-              title: "Transcription impossible",
-              description: msg,
-              variant: "warning",
-              durationMs: 4500,
-            });
-            return;
-          }
-
-          const transcribed = typeof data?.text === "string" ? data.text.trim() : "";
-          if (!transcribed) {
-            const msg =
-              "Aucune parole détectée dans l'enregistrement. Réessayez en parlant près du micro.";
-            setVoiceStatus("error");
-            setVoiceErrorMsg(msg);
-            return;
-          }
-
-          const combinedPrompt = mergeTranscriptWithDraft(
+        recognition.onresult = (event) => {
+          if (voiceCancelledRef.current) return;
+          speechHasReceivedResultRef.current = true;
+          const { finalText, interimText } = extractSpeechRecognitionTranscript(event.results);
+          const composed = composeLiveSpeechTranscript(
             voiceDraftBaseRef.current,
-            transcribed
+            finalText,
+            interimText
           );
-          setVoiceErrorMsg(null);
-          setErrorMsg(null);
-          setVoiceStatus("idle");
-          setInput(combinedPrompt);
-          void sendMessageRef.current(combinedPrompt);
-        } catch (err) {
-          if ((err as { name?: string })?.name === "AbortError") {
-            setVoiceStatus("idle");
+          latestVoiceTextRef.current = composed;
+          setInput(composed);
+          if (textareaRef.current) {
+            textareaRef.current.scrollTop = textareaRef.current.scrollHeight;
+          }
+        };
+
+        recognition.onerror = (event) => {
+          if (voiceCancelledRef.current || voiceStoppingRef.current) return;
+          const errCode = event?.error;
+          if (errCode === "no-speech") {
             return;
           }
-          const msg = "Erreur réseau lors de l'envoi de l'audio pour transcription.";
-          setVoiceStatus("error");
-          setVoiceErrorMsg(msg);
-        } finally {
-          transcribeAbortRef.current = null;
-        }
-      };
-
-      recorder.start(250);
-      setRecordingSeconds(0);
-      setVoiceStatus("recording");
-      recordingTimerRef.current = setInterval(() => {
-        setRecordingSeconds((prev) => {
-          const next = prev + 1;
-          // Auto-stop at 90s to avoid runaway recordings
-          if (next >= 90 && mediaRecorderRef.current?.state === "recording") {
+          if (
+            !speechHasReceivedResultRef.current &&
+            shouldFallbackFromSpeechError(errCode) &&
+            isMediaRecorderSupported()
+          ) {
+            voiceStoppingRef.current = true;
             try {
-              mediaRecorderRef.current.stop();
+              recognition.abort();
             } catch {
               // ignore
             }
+            releaseAudioResources();
+            void startMediaRecorderVoice(voiceDraftBaseRef.current);
+            return;
           }
-          return next;
-        });
-      }, 1000);
-    } catch (err) {
-      stream.getTracks().forEach((track) => track.stop());
-      releaseAudioResources();
-      const msg = mapMediaDeviceErrorToFrench(err);
-      setVoiceStatus("error");
-      setVoiceErrorMsg(msg);
-      toast({
-        title: "Impossible de démarrer l'enregistrement",
-        description: msg,
-        variant: "warning",
-      });
-    }
-  }, [contentLanguage, input, releaseAudioResources, sending, stopSpeaking, toast, voiceStatus]);
+          const msg = mapSpeechRecognitionErrorToFrench(errCode);
+          releaseAudioResources();
+          setVoiceStatus("error");
+          setVoiceErrorMsg(msg);
+        };
+
+        recognition.onend = () => {
+          if (voiceCancelledRef.current) {
+            const restored = voiceDraftBaseRef.current;
+            releaseAudioResources();
+            setInput(restored);
+            setVoiceStatus("idle");
+            return;
+          }
+
+          if (voiceStoppingRef.current) {
+            const shouldSend = sendAfterVoiceStopRef.current;
+            sendAfterVoiceStopRef.current = false;
+            const textToKeep = latestVoiceTextRef.current;
+            releaseAudioResources();
+            setVoiceStatus("idle");
+            if (textToKeep) {
+              setInput(textToKeep);
+            }
+            if (shouldSend && textToKeep.trim()) {
+              void sendMessageRef.current(textToKeep.trim());
+            } else {
+              requestAnimationFrame(() => textareaRef.current?.focus());
+            }
+            return;
+          }
+
+          // Unexpected mobile silence auto-stop while user is still dictating -> seamlessly resume
+          if (speechRestartCountRef.current < 12) {
+            speechRestartCountRef.current += 1;
+            voiceDraftBaseRef.current = latestVoiceTextRef.current;
+            try {
+              launchSpeechSession();
+              return;
+            } catch {
+              // fall through to clean idle state keeping all spoken text
+            }
+          }
+
+          const preserved = latestVoiceTextRef.current;
+          releaseAudioResources();
+          setVoiceStatus("idle");
+          if (preserved) setInput(preserved);
+        };
+
+        recognition.start();
+      } catch {
+        releaseAudioResources();
+        if (isMediaRecorderSupported()) {
+          void startMediaRecorderVoice(voiceDraftBaseRef.current);
+        } else {
+          setVoiceStatus("error");
+          setVoiceErrorMsg("Impossible de démarrer la dictée vocale.");
+        }
+      }
+    };
+
+    launchSpeechSession();
+  }, [
+    input,
+    releaseAudioResources,
+    sending,
+    speechLocale,
+    startMediaRecorderVoice,
+    stopSpeaking,
+    voiceStatus,
+  ]);
 
   const toggleVoiceInput = useCallback(() => {
     if (voiceStatus === "requesting" || voiceStatus === "transcribing") {
@@ -703,6 +1063,12 @@ export function ShioriAiChatPanel({
       abortRef.current?.abort();
       transcribeAbortRef.current?.abort();
       voiceCancelledRef.current = true;
+      voiceStoppingRef.current = true;
+      try {
+        speechRecRef.current?.abort();
+      } catch {
+        // ignore
+      }
       try {
         if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
           mediaRecorderRef.current.stop();
@@ -712,6 +1078,9 @@ export function ShioriAiChatPanel({
       }
       if (recordingTimerRef.current) {
         clearInterval(recordingTimerRef.current);
+      }
+      if (liveChunkTimerRef.current) {
+        clearInterval(liveChunkTimerRef.current);
       }
       if (mediaStreamRef.current) {
         mediaStreamRef.current.getTracks().forEach((track) => track.stop());
@@ -1636,7 +2005,7 @@ export function ShioriAiChatPanel({
         onSubmit={(e) => {
           e.preventDefault();
           if (isRecording) {
-            stopVoiceInput();
+            sendWhileRecording();
             return;
           }
           if (isRequestingMic || isTranscribing) {
@@ -1714,9 +2083,9 @@ export function ShioriAiChatPanel({
                 <button
                   type="button"
                   onClick={stopVoiceInput}
-                  className="px-2.5 py-0.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-[11px] font-semibold transition-colors cursor-pointer"
+                  className="px-2.5 py-0.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/45 text-[#FDE68A] hover:text-white text-[11px] font-semibold transition-colors cursor-pointer"
                 >
-                  {t("common.send")}
+                  {tr("Arrêter")}
                 </button>
                 <button
                   type="button"
@@ -1811,6 +2180,7 @@ export function ShioriAiChatPanel({
             value={input}
             onChange={(e) => {
               setInput(e.target.value);
+              latestVoiceTextRef.current = e.target.value;
               if (voiceStatus === "error") {
                 setVoiceStatus("idle");
                 setVoiceErrorMsg(null);
@@ -1825,7 +2195,7 @@ export function ShioriAiChatPanel({
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 if (isRecording) {
-                  stopVoiceInput();
+                  sendWhileRecording();
                   return;
                 }
                 if (isRequestingMic || isTranscribing) {
@@ -1858,20 +2228,20 @@ export function ShioriAiChatPanel({
               isRequestingMic
                 ? "Demande d'autorisation du microphone en cours…"
                 : isRecording
-                  ? "Arrêter l'enregistrement et envoyer à Shiori IA"
+                  ? "Arrêter la dictée (conserve le texte sans envoyer)"
                   : isTranscribing
                     ? "Transcription Gemini en cours…"
                     : voiceStatus === "error"
                       ? "Réessayer l'enregistrement vocal"
                       : voiceInputSupported
-                        ? "Parler à Shiori IA (enregistrement vocal universel)"
+                        ? "Parler à Shiori IA (dictée en temps réel)"
                         : "Enregistrement vocal (microphone requis)"
             }
             aria-label={
               isRequestingMic
                 ? "Annuler la demande d'autorisation du microphone"
                 : isRecording
-                  ? "Arrêter et envoyer le message vocal"
+                  ? "Arrêter la dictée sans envoyer"
                   : isTranscribing
                     ? "Annuler la transcription vocale"
                     : "Parler à Shiori IA avec le micro"
@@ -1909,7 +2279,7 @@ export function ShioriAiChatPanel({
 
           <button
             type="submit"
-            disabled={sending || !input.trim()}
+            disabled={sending || (!input.trim() && !isRecording)}
             aria-label="Envoyer le message"
             className="w-9 h-9 rounded-xl bg-gradient-to-br from-accent to-accent-deep hover:brightness-110 disabled:opacity-35 disabled:from-white/10 disabled:to-white/10 text-white flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-[0_6px_18px_rgba(229,72,77,0.38)] disabled:shadow-none active:scale-95"
           >

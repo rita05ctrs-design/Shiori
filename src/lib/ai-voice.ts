@@ -5,6 +5,150 @@
  * without depending on Google's proprietary browser webkitSpeechRecognition endpoint.
  */
 
+/**
+ * Dual-engine real-time voice dictation helpers for Shiori IA:
+ * 1. Primary: Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) for
+ *    instant word-by-word live transcription as the user speaks (Chrome, Edge, Safari/iOS).
+ * 2. Fallback: Universal `MediaRecorder` + Gemini `/api/transcribe` with periodic live
+ *    chunk previews (Opera GX, Brave, Firefox, or when SpeechRecognition fails).
+ */
+
+export interface BrowserSpeechRecognitionAlternative {
+  transcript?: string;
+}
+
+export interface BrowserSpeechRecognitionResult {
+  isFinal: boolean;
+  length: number;
+  0?: BrowserSpeechRecognitionAlternative;
+}
+
+export interface BrowserSpeechRecognitionEvent {
+  resultIndex?: number;
+  results: ArrayLike<BrowserSpeechRecognitionResult>;
+}
+
+export interface BrowserSpeechRecognitionErrorEvent {
+  error?: string;
+  message?: string;
+}
+
+export interface BrowserSpeechRecognition {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onstart: (() => void) | null;
+  onresult: ((event: BrowserSpeechRecognitionEvent) => void) | null;
+  onerror: ((event: BrowserSpeechRecognitionErrorEvent) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+export type BrowserSpeechRecognitionConstructor = new () => BrowserSpeechRecognition;
+
+type WindowWithSpeechRecognition = Window & {
+  SpeechRecognition?: BrowserSpeechRecognitionConstructor;
+  webkitSpeechRecognition?: BrowserSpeechRecognitionConstructor;
+};
+
+export function getSpeechRecognitionConstructor(): BrowserSpeechRecognitionConstructor | null {
+  if (typeof window === "undefined") return null;
+  const w = window as WindowWithSpeechRecognition;
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+export function isSpeechRecognitionSupported(): boolean {
+  return Boolean(getSpeechRecognitionConstructor());
+}
+
+export function isVoiceInputSupported(): boolean {
+  return isSpeechRecognitionSupported() || isMediaRecorderSupported();
+}
+
+/**
+ * Separates finalized vs interim segments cleanly across `0..results.length - 1`
+ * so repeated Android/iOS SpeechRecognition result snapshots never duplicate text.
+ */
+export function extractSpeechRecognitionTranscript(
+  results: ArrayLike<{ isFinal: boolean; 0?: { transcript?: string } }>
+): { finalText: string; interimText: string } {
+  const finalParts: string[] = [];
+  const interimParts: string[] = [];
+
+  for (let i = 0; i < results.length; i++) {
+    const res = results[i];
+    const chunk = res?.[0]?.transcript?.trim() ?? "";
+    if (!chunk) continue;
+    if (res.isFinal) {
+      finalParts.push(chunk);
+    } else {
+      interimParts.push(chunk);
+    }
+  }
+
+  return {
+    finalText: finalParts.join(" ").replace(/\s+/g, " ").trim(),
+    interimText: interimParts.join(" ").replace(/\s+/g, " ").trim(),
+  };
+}
+
+/**
+ * Combines pre-existing composer draft + finalized speech + interim live speech
+ * into a single clean text string with collapsed whitespace.
+ */
+export function composeLiveSpeechTranscript(
+  baseDraft: string,
+  finalText: string,
+  interimText: string
+): string {
+  const spoken = mergeTranscriptWithDraft(finalText, interimText);
+  return mergeTranscriptWithDraft(baseDraft, spoken);
+}
+
+/**
+ * Returns true when a SpeechRecognition error indicates an engine/network restriction
+ * (e.g. Brave/Opera GX blocking Google's speech service) where falling back to
+ * MediaRecorder + Gemini /api/transcribe is seamless for the user.
+ */
+export function shouldFallbackFromSpeechError(errorCode: string | undefined): boolean {
+  const code = (errorCode ?? "").trim().toLowerCase();
+  return (
+    code === "network" ||
+    code === "service-not-allowed" ||
+    code === "language-not-supported" ||
+    code === "audio-capture"
+  );
+}
+
+/**
+ * Translates Web Speech API error codes into clear French guidance.
+ */
+export function mapSpeechRecognitionErrorToFrench(errorCode: string | undefined): string {
+  const code = (errorCode ?? "").trim().toLowerCase();
+  if (code === "not-allowed" || code === "permission-denied") {
+    return "Accès au microphone refusé ou bloqué. Autorisez le micro via l'icône de cadenas dans la barre d'adresse puis réessayez.";
+  }
+  if (code === "audio-capture") {
+    return "Aucun microphone détecté ou le micro est utilisé par une autre application.";
+  }
+  if (code === "network") {
+    return "Erreur réseau pendant la dictée vocale. Vérifiez votre connexion ou réessayez.";
+  }
+  if (code === "no-speech") {
+    return "Aucune parole détectée. Parlez près du micro puis réessayez.";
+  }
+  if (code === "service-not-allowed") {
+    return "La dictée vocale du navigateur est bloquée. Réessayez ou utilisez un autre navigateur.";
+  }
+  if (code === "language-not-supported") {
+    return "La langue sélectionnée n'est pas prise en charge par la dictée vocale.";
+  }
+  return "Impossible d'utiliser la dictée vocale pour le moment.";
+}
+
 export type VoiceInputStatus =
   | "idle"
   | "requesting"
