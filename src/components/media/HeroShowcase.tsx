@@ -11,9 +11,11 @@ import {
   useTransform,
 } from "framer-motion";
 import {
+  AlertTriangle,
   Play,
   Plus,
   Check,
+  ShieldAlert,
   Star,
   Info,
   Sparkles,
@@ -27,6 +29,10 @@ import { TranslatedSynopsis } from "@/components/media/TranslatedSynopsis";
 import { StreamingPillsInline } from "@/components/media/WhereToWatchSection";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
 import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
+import {
+  getContentWarningToneClasses,
+  resolveContentWarning,
+} from "@/lib/content-warnings";
 import {
   cn,
   formatScore,
@@ -97,6 +103,10 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
     active.type === "ANIME" &&
     activeEpStatus.isReleasing &&
     activeEpStatus.currentAiredEpisode !== null;
+  const activeContentWarning = resolveContentWarning(active);
+  const activeWarningTone = activeContentWarning
+    ? getContentWarningToneClasses(activeContentWarning.level)
+    : null;
 
   const prevSlide = () => setIndex((i) => (i - 1 + slides.length) % slides.length);
   const nextSlide = () => setIndex((i) => (i + 1) % slides.length);
@@ -346,6 +356,22 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                       {active.season
                         ? `${tSeason(active.season)} ${active.seasonYear}`
                         : formatSeason(active.season, active.seasonYear)}
+                    </span>
+                  )}
+                  {activeContentWarning && activeWarningTone && (
+                    <span
+                      title={tr(activeContentWarning.detailKey)}
+                      className={cn(
+                        "inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold backdrop-blur-md",
+                        activeWarningTone.pill
+                      )}
+                    >
+                      {activeContentWarning.level === "ADULT" ? (
+                        <ShieldAlert className={cn("w-3 h-3 shrink-0", activeWarningTone.icon)} />
+                      ) : (
+                        <AlertTriangle className={cn("w-3 h-3 shrink-0", activeWarningTone.icon)} />
+                      )}
+                      <span>{tr(activeContentWarning.badgeKey)}</span>
                     </span>
                   )}
                 </motion.div>

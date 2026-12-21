@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
+  AlertTriangle,
   ArrowLeft,
   Star,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock,
+  ShieldAlert,
   Users,
   Bookmark,
   ExternalLink,
@@ -38,6 +40,10 @@ import {
   resolveRealtimeEpisodeStatus,
 } from "@/lib/library-utils";
 import { buildMyAnimeListUrl } from "@/lib/community-ratings";
+import {
+  getContentWarningToneClasses,
+  resolveContentWarning,
+} from "@/lib/content-warnings";
 import {
   CINEMA_EASE,
   ParallaxBanner,
@@ -133,6 +139,11 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
       }),
     [media.type, media.episodes, media.status, media.nextAiringEpisode, liveNowMs]
   );
+
+  const contentWarning = useMemo(() => resolveContentWarning(media), [media]);
+  const warningTone = contentWarning
+    ? getContentWarningToneClasses(contentWarning.level)
+    : null;
 
   const hasFutureNextEpisode = Boolean(
     media.nextAiringEpisode &&
@@ -561,6 +572,22 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                     {tCountdown(media.nextAiringEpisode.airingAt)}
                   </span>
                 )}
+                {contentWarning && warningTone && (
+                  <span
+                    title={tr(contentWarning.detailKey)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-semibold",
+                      warningTone.pill
+                    )}
+                  >
+                    {contentWarning.level === "ADULT" ? (
+                      <ShieldAlert className={cn("w-3.5 h-3.5 shrink-0", warningTone.icon)} />
+                    ) : (
+                      <AlertTriangle className={cn("w-3.5 h-3.5 shrink-0", warningTone.icon)} />
+                    )}
+                    <span>{tr(contentWarning.labelKey)}</span>
+                  </span>
+                )}
               </div>
 
               {media.title.native && (
@@ -619,6 +646,63 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                   </Link>
                 ))}
               </div>
+
+              {/* Clear Content Notice Banner (Hentai / 18+ / Nudity / Ecchi) */}
+              {contentWarning && warningTone && (
+                <div
+                  role="note"
+                  className={cn(
+                    "mt-4 flex items-start gap-3 rounded-xl border px-3.5 py-2.5 sm:px-4 sm:py-3",
+                    warningTone.banner
+                  )}
+                >
+                  {contentWarning.level === "ADULT" ? (
+                    <ShieldAlert className={cn("w-4 h-4 sm:w-5 sm:h-5 mt-0.5 shrink-0", warningTone.icon)} />
+                  ) : (
+                    <AlertTriangle className={cn("w-4 h-4 sm:w-5 sm:h-5 mt-0.5 shrink-0", warningTone.icon)} />
+                  )}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[10px] font-mono uppercase tracking-[0.14em] opacity-80">
+                        {tr("Avertissement contenu")}
+                      </span>
+                      <span className="text-xs sm:text-[13px] font-bold">
+                        {tr(contentWarning.labelKey)}
+                      </span>
+                      {contentWarning.nudityRank !== null && (
+                        <span
+                          className={cn(
+                            "px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold leading-none",
+                            warningTone.tag
+                          )}
+                        >
+                          {tr("Intensité nudité AniList : {pct}%", {
+                            pct: contentWarning.nudityRank,
+                          })}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs leading-relaxed opacity-90">
+                      {tr(contentWarning.detailKey)}
+                    </p>
+                    {contentWarning.highlights.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        {contentWarning.highlights.map((tagName) => (
+                          <span
+                            key={tagName}
+                            className={cn(
+                              "px-2 py-0.5 rounded-md border text-[10.5px] font-medium",
+                              warningTone.tag
+                            )}
+                          >
+                            {tagName}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Above-the-fold Official Streaming Quick Pills */}
               {media.streamingLinks && media.streamingLinks.length > 0 && (

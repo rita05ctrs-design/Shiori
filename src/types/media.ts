@@ -71,6 +71,11 @@ export interface MediaItem {
   favourites: number | null;
   genres: string[];
   tags?: { name: string; rank: number; category?: string }[];
+  isAdult?: boolean;
+  contentWarningFlags?: {
+    nudityRank: number | null;
+    visualSexualTags: string[];
+  };
   studio: string | null;
   trailer: {
     id: string;

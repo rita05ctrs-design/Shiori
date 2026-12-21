@@ -10,6 +10,10 @@ import { useLongPress } from "@/hooks/useLongPress";
 import { StreamingIconsStrip } from "@/components/media/WhereToWatchSection";
 import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
 import {
+  getContentWarningToneClasses,
+  resolveContentWarning,
+} from "@/lib/content-warnings";
+import {
   cn,
   formatScore,
   getDisplayTitle,
@@ -37,6 +41,17 @@ export const MediaCard = React.memo(function MediaCard({
   const entry = getEntry(media.id);
   const title = getDisplayTitle(media);
   const statusCfg = entry ? STATUS_CONFIG[entry.status] : null;
+  const contentWarning = resolveContentWarning(media);
+  const warningTone = contentWarning
+    ? getContentWarningToneClasses(contentWarning.level)
+    : null;
+  const warningTooltip = contentWarning
+    ? `${tr(contentWarning.labelKey)} — ${tr(contentWarning.detailKey)}${
+        contentWarning.nudityRank !== null
+          ? ` (${tr("Intensité nudité AniList : {pct}%", { pct: contentWarning.nudityRank })})`
+          : ""
+      }`
+    : undefined;
   const epStatus = resolveRealtimeEpisodeStatus({
     type: media.type,
     episodes: media.episodes,
@@ -116,27 +131,40 @@ export const MediaCard = React.memo(function MediaCard({
             />
           </Link>
 
-          {/* Top Left: Rank or Tracked Status Dot */}
-          <div className="absolute top-2 left-2 sm:top-2.5 sm:left-2.5 z-10 flex items-center gap-1 sm:gap-1.5 pointer-events-none max-w-[65%]">
-            {rank !== undefined && (
-              <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-[#090B12]/90 border border-white/15 font-mono text-[10px] sm:text-[11px] font-semibold text-white shrink-0">
-                #{String(rank).padStart(2, "0")}
-              </span>
-            )}
-            {entry && statusCfg && (
+          {/* Top Left: Rank, Tracked Status & Content Warning Pill */}
+          <div className="absolute top-2 left-2 sm:top-2.5 sm:left-2.5 z-10 flex flex-col items-start gap-1 max-w-[68%]">
+            <div className="flex items-center gap-1 sm:gap-1.5 pointer-events-none max-w-full">
+              {rank !== undefined && (
+                <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-[#090B12]/90 border border-white/15 font-mono text-[10px] sm:text-[11px] font-semibold text-white shrink-0">
+                  #{String(rank).padStart(2, "0")}
+                </span>
+              )}
+              {entry && statusCfg && (
+                <span
+                  className={cn(
+                    "px-1.5 sm:px-2 py-0.5 rounded-md bg-[#090B12]/90 border text-[9.5px] sm:text-[10px] font-semibold flex items-center gap-1 truncate",
+                    statusCfg.border,
+                    statusCfg.color
+                  )}
+                >
+                  <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", statusCfg.dot)} />
+                  <span className="truncate">
+                    {entry.progress > 0
+                      ? `${entry.type === "MANGA" ? t("common.chShort") : t("common.epShort")} ${entry.progress}`
+                      : tStatus(entry.status, entry.type)}
+                  </span>
+                </span>
+              )}
+            </div>
+            {contentWarning && warningTone && (
               <span
+                title={warningTooltip}
                 className={cn(
-                  "px-1.5 sm:px-2 py-0.5 rounded-md bg-[#090B12]/90 border text-[9.5px] sm:text-[10px] font-semibold flex items-center gap-1 truncate",
-                  statusCfg.border,
-                  statusCfg.color
+                  "px-1.5 py-[2px] rounded-md border text-[9px] sm:text-[9.5px] font-bold uppercase tracking-wider leading-tight pointer-events-auto cursor-help",
+                  warningTone.cardBadge
                 )}
               >
-                <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", statusCfg.dot)} />
-                <span className="truncate">
-                  {entry.progress > 0
-                    ? `${entry.type === "MANGA" ? t("common.chShort") : t("common.epShort")} ${entry.progress}`
-                    : tStatus(entry.status, entry.type)}
-                </span>
+                {tr(contentWarning.badgeKey)}
               </span>
             )}
           </div>

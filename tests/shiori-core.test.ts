@@ -142,6 +142,10 @@ import {
   resolveSpeechLocale,
   sanitizeTextForSpeech,
 } from "../src/lib/ai-voice.ts";
+import {
+  extractContentWarningFlags,
+  resolveContentWarning,
+} from "../src/lib/content-warnings.ts";
 import type {
   AiringScheduleItem,
   CustomCollection,
@@ -2713,4 +2717,103 @@ test("community-ratings: applies objective MyAnimeList scores safely with separa
   assert.equal(buildMyAnimeListUrl("MANGA", 2), "https://myanimelist.net/manga/2");
   assert.equal(buildMyAnimeListUrl("ANIME", null), null);
   assert.equal(buildMyAnimeListUrl("ANIME", -5), null);
+});
+
+test("content-warnings: accurately flags Hentai, 18+ adult, nudity & ecchi without false positives", () => {
+  // 1. Explicit Hentai genre
+  const hentai = resolveContentWarning({
+    isAdult: true,
+    genres: ["Hentai", "Romance"],
+  });
+  assert.ok(hentai);
+  assert.equal(hentai.level, "ADULT");
+  assert.equal(hentai.isHentai, true);
+  assert.equal(hentai.badgeKey, "18+ Hentai");
+
+  // 2. AniList isAdult: true without Hentai genre (e.g. Redo of Healer, Interspecies Reviewers)
+  const adultNonHentai = resolveContentWarning({
+    isAdult: true,
+    genres: ["Action", "Ecchi", "Fantasy"],
+  });
+  assert.ok(adultNonHentai);
+  assert.equal(adultNonHentai.level, "ADULT");
+  assert.equal(adultNonHentai.isHentai, false);
+  assert.equal(adultNonHentai.badgeKey, "18+");
+
+  // 3. Strong nudity + Ecchi (e.g. High School DxD, Gushing over Magical Girls)
+  const dxdFlags = extractContentWarningFlags([
+    { name: "Nudity", rank: 93, category: "Cast-Traits", isAdult: false, isMediaSpoiler: false },
+    { name: "Exhibitionism", rank: 67, category: "Sexual Content", isAdult: true, isMediaSpoiler: false },
+    { name: "Bondage", rank: 86, category: "Sexual Content", isAdult: true, isMediaSpoiler: false },
+  ]);
+  const dxd = resolveContentWarning({
+    isAdult: false,
+    genres: ["Action", "Ecchi"],
+    contentWarningFlags: dxdFlags,
+  });
+  assert.ok(dxd);
+  assert.equal(dxd.level, "NUDITY");
+  assert.equal(dxd.badgeKey, "Nudité");
+  assert.equal(dxd.labelKey, "Nudité & Ecchi");
+  assert.equal(dxd.nudityRank, 93);
+  assert.deepEqual(dxd.highlights, ["Bondage", "Exhibitionism"]);
+
+  // 4. Ecchi with mild nudity (e.g. KonoSuba / Nanatsu no Taizai)
+  const mildEcchi = resolveContentWarning({
+    isAdult: false,
+    genres: ["Comedy", "Ecchi", "Fantasy"],
+    contentWarningFlags: extractContentWarningFlags([
+      { name: "Nudity", rank: 47, category: "Cast-Traits", isAdult: false },
+    ]),
+  });
+  assert.ok(mildEcchi);
+  assert.equal(mildEcchi.level, "ECCHI");
+  assert.equal(mildEcchi.badgeKey, "Ecchi");
+  assert.equal(mildEcchi.labelKey, "Ecchi · Nudité légère");
+
+  // 5. Ecchi with no nudity tag
+  const plainEcchi = resolveContentWarning({
+    isAdult: false,
+    genres: ["Comedy", "Ecchi"],
+  });
+  assert.ok(plainEcchi);
+  assert.equal(plainEcchi.level, "ECCHI");
+  assert.equal(plainEcchi.labelKey, "Ecchi · Fanservice");
+
+  // 6. False-positive guards: Apothecary Diaries (Prostitution historical tag), Black Clover (34% nudity), Frieren
+  assert.equal(
+    extractContentWarningFlags([
+      { name: "Prostitution", rank: 80, category: "Sexual Content", isAdult: false },
+    ]),
+    undefined
+  );
+  assert.equal(
+    resolveContentWarning({
+      isAdult: false,
+      genres: ["Drama", "Mystery"],
+      tags: [{ name: "Prostitution", rank: 80, category: "Sexual Content" }],
+    }),
+    null
+  );
+  assert.equal(
+    extractContentWarningFlags([
+      { name: "Nudity", rank: 34, category: "Cast-Traits", isAdult: false },
+    ]),
+    undefined
+  );
+  assert.equal(
+    resolveContentWarning({
+      isAdult: false,
+      genres: ["Adventure", "Drama", "Fantasy"],
+    }),
+    null
+  );
+
+  // 7. Spoiler tags must be ignored completely
+  assert.equal(
+    extractContentWarningFlags([
+      { name: "Nudity", rank: 90, isMediaSpoiler: true },
+    ]),
+    undefined
+  );
 });

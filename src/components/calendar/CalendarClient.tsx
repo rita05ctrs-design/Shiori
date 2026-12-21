@@ -36,6 +36,10 @@ import { useLongPress, type LongPressPoint } from "@/hooks/useLongPress";
 import { isSeasonalWatchlistEntry, isWeeklyTrackedEntry } from "@/lib/weekly-library";
 import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
 import {
+  getContentWarningToneClasses,
+  resolveContentWarning,
+} from "@/lib/content-warnings";
+import {
   buildMondayToSundayWeek,
   formatAuthenticEpisodeLabel,
   formatCompactAirTime,
@@ -136,6 +140,12 @@ interface ReleaseCardLabels {
   trackingOptions: string;
 }
 
+interface ReleaseWarningBadge {
+  label: string;
+  title: string;
+  className: string;
+}
+
 interface ReleaseCardProps {
   slot: AiringScheduleItem;
   title: string;
@@ -148,6 +158,7 @@ interface ReleaseCardProps {
   isWatching: boolean;
   isPast: boolean;
   isWatched: boolean;
+  warning?: ReleaseWarningBadge | null;
   cardIndex: number;
   labels: ReleaseCardLabels;
   onToggleWatched: (slot: AiringScheduleItem, isWatched: boolean) => void;
@@ -167,6 +178,7 @@ const ReleaseCard = memo(function ReleaseCard({
   isWatching,
   isPast,
   isWatched,
+  warning,
   cardIndex,
   labels,
   onToggleWatched,
@@ -286,6 +298,18 @@ const ReleaseCard = memo(function ReleaseCard({
             {labels.tracked}
           </span>
         )}
+        {/* Compact Content Warning Pill (18+ / Nudité / Ecchi) */}
+        {warning && (
+          <span
+            title={warning.title}
+            className={cn(
+              "absolute bottom-1.5 right-1.5 z-10 px-1.5 py-[1px] rounded border text-[8.5px] font-extrabold uppercase tracking-wider leading-tight cursor-help",
+              warning.className
+            )}
+          >
+            {warning.label}
+          </span>
+        )}
       </div>
 
       {/* Clean Title + High-Impact Release Time Bar */}
@@ -341,6 +365,7 @@ interface SeasonCardProps {
   statusLabel: string | null;
   addLabel: string;
   trailerTitle: string;
+  warning?: ReleaseWarningBadge | null;
   cardIndex: number;
   onAction: (media: MediaItem) => void;
   onTrailer: (trailerId: string, title: string) => void;
@@ -357,6 +382,7 @@ const SeasonCard = memo(function SeasonCard({
   statusLabel,
   addLabel,
   trailerTitle,
+  warning,
   cardIndex,
   onAction,
   onTrailer,
@@ -422,6 +448,17 @@ const SeasonCard = memo(function SeasonCard({
           {daysUntilLabel && (
             <span className="px-1.5 py-0.5 rounded bg-accent text-accent-fg text-[9px] font-mono font-bold leading-tight">
               {daysUntilLabel}
+            </span>
+          )}
+          {warning && (
+            <span
+              title={warning.title}
+              className={cn(
+                "px-1.5 py-0.5 rounded border text-[9px] font-extrabold uppercase tracking-wider leading-tight pointer-events-auto cursor-help",
+                warning.className
+              )}
+            >
+              {warning.label}
             </span>
           )}
         </div>
@@ -729,6 +766,24 @@ export function CalendarClient({
       epShortLabel: t("common.epShort"),
     }),
     [tr, t]
+  );
+
+  const buildWarningBadge = useCallback(
+    (media: MediaItem): ReleaseWarningBadge | null => {
+      const cw = resolveContentWarning(media);
+      if (!cw) return null;
+      const tone = getContentWarningToneClasses(cw.level);
+      return {
+        label: tr(cw.badgeKey),
+        title: `${tr(cw.labelKey)} — ${tr(cw.detailKey)}${
+          cw.nudityRank !== null
+            ? ` (${tr("Intensité nudité AniList : {pct}%", { pct: cw.nudityRank })})`
+            : ""
+        }`,
+        className: tone.cardBadge,
+      };
+    },
+    [tr]
   );
 
   const releaseCardLabels = useMemo<ReleaseCardLabels>(
@@ -1487,6 +1542,7 @@ export function CalendarClient({
                                       isWatching={isWatching}
                                       isPast={isPast}
                                       isWatched={isWatched}
+                                      warning={buildWarningBadge(item.slot.media)}
                                       cardIndex={cardIndex}
                                       labels={releaseCardLabels}
                                       onToggleWatched={handleToggleWatched}
@@ -1729,6 +1785,7 @@ export function CalendarClient({
                                   isWatching={isWatching}
                                   isPast={isPast}
                                   isWatched={isWatched}
+                                  warning={buildWarningBadge(item.slot.media)}
                                   cardIndex={cardIndex}
                                   labels={releaseCardLabels}
                                   onToggleWatched={handleToggleWatched}
@@ -1946,6 +2003,7 @@ export function CalendarClient({
                           : tStatus("PLAN_TO_WATCH", media.type)
                       }
                       trailerTitle={t("detail.watchTrailer")}
+                      warning={buildWarningBadge(media)}
                       cardIndex={idx}
                       onAction={handleSeasonAction}
                       onTrailer={openTrailer}

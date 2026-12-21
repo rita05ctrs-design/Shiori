@@ -13,6 +13,7 @@ import {
   type RawRelationMediaNode,
 } from "@/lib/season-timeline";
 import { enrichMediaWithMalScores } from "@/lib/community-ratings";
+import { extractContentWarningFlags } from "@/lib/content-warnings";
 import {
   matchesYearFilter,
   parseYearFilter,
@@ -59,9 +60,11 @@ function setCachedQuery(key: string, data: unknown, ttlSec: number) {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function normalizeMedia(raw: any): MediaItem {
+function normalizeMediaCore(raw: any, includeTags: boolean): MediaItem {
   const studioNode = raw?.studios?.nodes?.[0]?.name ?? null;
   const staffAuthor = raw?.staff?.edges?.[0]?.node?.name?.full ?? null;
+  const contentWarningFlags = extractContentWarningFlags(raw?.tags);
+  const isAdult = Boolean(raw?.isAdult);
 
   return {
     id: Number(raw.id),
@@ -111,17 +114,20 @@ export function normalizeMedia(raw: any): MediaItem {
     popularity: raw?.popularity ?? null,
     favourites: raw?.favourites ?? null,
     genres: Array.isArray(raw?.genres) ? raw.genres : [],
-    tags: Array.isArray(raw?.tags)
-      ? raw.tags
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          .filter((t: any) => t && !t.isMediaSpoiler && !t.isAdult && typeof t.name === "string")
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          .map((t: any) => ({
-            name: String(t.name),
-            rank: typeof t.rank === "number" ? t.rank : 50,
-            category: typeof t.category === "string" ? t.category : undefined,
-          }))
-      : undefined,
+    ...(isAdult ? { isAdult: true } : {}),
+    ...(contentWarningFlags ? { contentWarningFlags } : {}),
+    tags:
+      includeTags && Array.isArray(raw?.tags)
+        ? raw.tags
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            .filter((t: any) => t && !t.isMediaSpoiler && !t.isAdult && typeof t.name === "string")
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            .map((t: any) => ({
+              name: String(t.name),
+              rank: typeof t.rank === "number" ? t.rank : 50,
+              category: typeof t.category === "string" ? t.category : undefined,
+            }))
+        : undefined,
     studio: studioNode || staffAuthor || null,
     trailer:
       raw?.trailer?.id && raw?.trailer?.site === "youtube"
@@ -141,8 +147,13 @@ export function normalizeMedia(raw: any): MediaItem {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function normalizeMedia(raw: any): MediaItem {
+  return normalizeMediaCore(raw, false);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function normalizeMediaDetail(raw: any): MediaDetail {
-  const base = normalizeMedia(raw);
+  const base = normalizeMediaCore(raw, true);
 
   const characters: CharacterEdge[] = (raw?.characters?.edges ?? []).map(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -332,6 +343,8 @@ const MEDIA_FRAGMENT = `
   popularity
   favourites
   genres
+  isAdult
+  tags { name rank category isMediaSpoiler isAdult }
   studios(isMain: true) { nodes { name } }
   staff(perPage: 1) { edges { role node { name { full } } } }
   trailer { id site }
@@ -412,7 +425,7 @@ export async function fetchHomeData(): Promise<HomeData> {
         airing: Page(page: 1, perPage: 24) {
           airingSchedules(airingAt_greater: $dayStart, airingAt_lesser: $dayEnd, sort: TIME) {
             id airingAt episode timeUntilAiring
-            media { ${MEDIA_FRAGMENT} isAdult }
+            media { ${MEDIA_FRAGMENT} }
           }
         }
       }
@@ -650,10 +663,6 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
   const rawSearch = search?.trim() || "";
 
   try {
-    const extraTagsSelection = needsGenreIntensityFilter
-      ? "tags { name rank category isMediaSpoiler isAdult }"
-      : "";
-
     const query = `
       query (
         $page: Int,
@@ -701,7 +710,6 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
             isAdult: false
           ) {
             ${MEDIA_FRAGMENT}
-            ${extraTagsSelection}
           }
         }
       }
@@ -768,7 +776,9 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
     if (status && status !== "ALL") variables.status = status;
 
     const data = await queryAniList(query, variables, 180);
-    let items: MediaItem[] = (data.Page?.media ?? []).map(normalizeMedia);
+    let items: MediaItem[] = (data.Page?.media ?? []).map((raw: unknown) =>
+      normalizeMediaCore(raw, needsGenreIntensityFilter)
+    );
 
     // Typo-tolerance fallback: if AniList returned 0 hits for a typo'd query (e.g. "frierne"),
     // retry with trimmed prefix / strong token candidates and fuzzy-rank against the user's input.
@@ -784,7 +794,7 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
             180
           );
           for (const raw of fbData?.Page?.media ?? []) {
-            const norm = normalizeMedia(raw);
+            const norm = normalizeMediaCore(raw, needsGenreIntensityFilter);
             if (!seenIds.has(norm.id)) {
               seenIds.add(norm.id);
               recovered.push(norm);
@@ -1072,7 +1082,6 @@ export async function fetchMediaDetail(id: number): Promise<MediaDetail | null> 
           hashtag
           siteUrl
           allStudios: studios { nodes { name } }
-          tags { name rank category isMediaSpoiler isAdult }
           characters(sort: [ROLE, RELEVANCE], perPage: 10) {
             edges {
               role
@@ -1102,7 +1111,6 @@ export async function fetchMediaDetail(id: number): Promise<MediaDetail | null> 
             nodes {
               mediaRecommendation {
                 ${MEDIA_FRAGMENT}
-                isAdult
               }
             }
           }
@@ -1234,37 +1242,37 @@ export async function fetchWeeklySchedule(
         page1: Page(page: 1, perPage: 50) {
           airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
             id airingAt episode timeUntilAiring
-            media { ${MEDIA_FRAGMENT} isAdult }
+            media { ${MEDIA_FRAGMENT} }
           }
         }
         page2: Page(page: 2, perPage: 50) {
           airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
             id airingAt episode timeUntilAiring
-            media { ${MEDIA_FRAGMENT} isAdult }
+            media { ${MEDIA_FRAGMENT} }
           }
         }
         page3: Page(page: 3, perPage: 50) {
           airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
             id airingAt episode timeUntilAiring
-            media { ${MEDIA_FRAGMENT} isAdult }
+            media { ${MEDIA_FRAGMENT} }
           }
         }
         page4: Page(page: 4, perPage: 50) {
           airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
             id airingAt episode timeUntilAiring
-            media { ${MEDIA_FRAGMENT} isAdult }
+            media { ${MEDIA_FRAGMENT} }
           }
         }
         page5: Page(page: 5, perPage: 50) {
           airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
             id airingAt episode timeUntilAiring
-            media { ${MEDIA_FRAGMENT} isAdult }
+            media { ${MEDIA_FRAGMENT} }
           }
         }
         page6: Page(page: 6, perPage: 50) {
           airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
             id airingAt episode timeUntilAiring
-            media { ${MEDIA_FRAGMENT} isAdult }
+            media { ${MEDIA_FRAGMENT} }
           }
         }
       }
@@ -1339,25 +1347,25 @@ export async function fetchWeeklyEpisodeTrackerSchedule(): Promise<AiringSchedul
         recent1: Page(page: 1, perPage: 50) {
           airingSchedules(airingAt_greater: $pastStart, airingAt_lesser: $now, sort: TIME_DESC) {
             id airingAt episode timeUntilAiring
-            media { ${MEDIA_FRAGMENT} isAdult }
+            media { ${MEDIA_FRAGMENT} }
           }
         }
         recent2: Page(page: 2, perPage: 50) {
           airingSchedules(airingAt_greater: $pastStart, airingAt_lesser: $now, sort: TIME_DESC) {
             id airingAt episode timeUntilAiring
-            media { ${MEDIA_FRAGMENT} isAdult }
+            media { ${MEDIA_FRAGMENT} }
           }
         }
         upcoming1: Page(page: 1, perPage: 50) {
           airingSchedules(airingAt_greater: $now, airingAt_lesser: $futureEnd, sort: TIME) {
             id airingAt episode timeUntilAiring
-            media { ${MEDIA_FRAGMENT} isAdult }
+            media { ${MEDIA_FRAGMENT} }
           }
         }
         upcoming2: Page(page: 2, perPage: 50) {
           airingSchedules(airingAt_greater: $now, airingAt_lesser: $futureEnd, sort: TIME) {
             id airingAt episode timeUntilAiring
-            media { ${MEDIA_FRAGMENT} isAdult }
+            media { ${MEDIA_FRAGMENT} }
           }
         }
       }
