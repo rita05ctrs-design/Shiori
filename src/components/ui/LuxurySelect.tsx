@@ -233,7 +233,7 @@ export function LuxurySelect({
                 </div>
               )}
 
-              <div className="p-2 sm:p-1.5 max-h-[50dvh] sm:max-h-[290px] overflow-y-auto overscroll-contain">
+              <div className="p-2 sm:p-1.5 max-h-[50dvh] sm:max-h-[290px] overflow-y-auto">
               {visibleOptions.length === 0 ? (
                 <p className="py-5 px-3 text-center text-xs text-[#7D8296]">
                   {tr("Aucune option trouvée")}

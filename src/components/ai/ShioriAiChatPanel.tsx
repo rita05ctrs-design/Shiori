@@ -686,6 +686,13 @@ export function ShioriAiChatPanel({
               method: "POST",
               body: fd,
             });
+            if (res.status === 429) {
+              if (liveChunkTimerRef.current) {
+                clearInterval(liveChunkTimerRef.current);
+                liveChunkTimerRef.current = null;
+              }
+              return;
+            }
             if (!res.ok) return;
             const data = (await res.json().catch(() => ({}))) as { text?: string };
             const partial = typeof data?.text === "string" ? data.text.trim() : "";
@@ -848,7 +855,7 @@ export function ShioriAiChatPanel({
         setVoiceStatus("recording");
         liveChunkTimerRef.current = setInterval(() => {
           void runPreviewTranscription();
-        }, 3500);
+        }, 5000);
         recordingTimerRef.current = setInterval(() => {
           setRecordingSeconds((prev) => {
             const next = prev + 1;

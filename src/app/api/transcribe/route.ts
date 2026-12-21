@@ -171,7 +171,7 @@ function classifyTranscribeError(err: unknown, apiKey: string): TranscribeDiagno
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  const rl = checkRateLimit(`transcribe:${ip}`, 25, 60_000);
+  const rl = checkRateLimit(`transcribe:${ip}`, 60, 60_000);
   if (!rl.allowed) {
     return rateLimitResponse(rl.retryAfterSec);
   }

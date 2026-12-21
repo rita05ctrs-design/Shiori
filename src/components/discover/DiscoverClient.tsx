@@ -1953,7 +1953,7 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -4 }}
                       transition={{ duration: 0.18, ease: CINEMA_EASE }}
-                      className="flex flex-wrap gap-1.5 sm:gap-2 max-h-[36dvh] sm:max-h-none overflow-y-auto overscroll-contain pr-0.5"
+                      className="flex flex-wrap gap-1.5 sm:gap-2 max-h-[36dvh] sm:max-h-none overflow-y-auto pr-0.5"
                     >
                       {searchedAllItems ? (
                         searchedAllItems.length === 0 ? (
