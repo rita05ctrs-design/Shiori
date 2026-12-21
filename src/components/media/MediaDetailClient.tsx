@@ -665,6 +665,15 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                       {contentWarning.malRatingBadge}
                     </span>
                   )}
+                  {contentWarning.hasCensoredVersion && (
+                    <span
+                      title={tr("Existe aussi en version censurée (TV / streaming) sans poitrine visible.")}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 text-[10.5px] font-semibold leading-none"
+                    >
+                      <Check className="w-3 h-3 shrink-0 text-emerald-400" />
+                      {tr("Version censurée disponible")}
+                    </span>
+                  )}
                 </div>
               )}
 

@@ -2748,9 +2748,10 @@ test("content-warnings: simple binary Poitrine badge (shown ONLY when bare breas
   assert.equal(erotica.badgeKey, "Poitrine");
   assert.equal(erotica.hasExplicitBreastsOrNudity, true);
 
-  // 3. Confirmed MAL R+ + Ecchi (e.g. High School DxD, Prison School, To LOVE-Ru) -> Poitrine
+  // 3. Confirmed MAL R+ + Ecchi (e.g. High School DxD, Prison School, To LOVE-Ru) -> Poitrine + verified censored version
   const dxd = resolveContentWarning({
     type: "ANIME",
+    idMal: 11617,
     malRating: "r_plus",
     malSensitiveGenres: ["Ecchi"],
     genres: ["Action", "Ecchi"],
@@ -2762,6 +2763,30 @@ test("content-warnings: simple binary Poitrine badge (shown ONLY when bare breas
   assert.equal(dxd.level, "POITRINE");
   assert.equal(dxd.badgeKey, "Poitrine");
   assert.equal(dxd.malRatingBadge, "MAL : R+");
+  assert.equal(dxd.hasCensoredVersion, true);
+
+  // Unlisted R+ Ecchi anime must NOT guess a censored version
+  const unlisted = resolveContentWarning({
+    type: "ANIME",
+    idMal: 9999999,
+    malRating: "r_plus",
+    malSensitiveGenres: ["Ecchi"],
+    genres: ["Action", "Ecchi"],
+  });
+  assert.ok(unlisted);
+  assert.equal(unlisted.hasCensoredVersion, false);
+
+  // Manga sharing the same numeric MAL ID must NEVER match an anime censored-version entry
+  const mangaSameId = resolveContentWarning({
+    type: "MANGA",
+    idMal: 11617,
+    genres: ["Comedy", "Ecchi"],
+    contentWarningFlags: extractContentWarningFlags([
+      { name: "Nudity", rank: 78, category: "Cast-Traits", isAdult: false },
+    ]),
+  });
+  assert.ok(mangaSameId);
+  assert.equal(mangaSameId.hasCensoredVersion, false);
 
   // 4. Manga with strong AniList nudity + Ecchi (no MAL age rating) -> Poitrine
   const ecchiManga = resolveContentWarning({

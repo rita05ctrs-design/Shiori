@@ -5127,4 +5127,20 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Seios visíveis neste título.",
     ja: "胸の露出シーンあり。",
   },
+  "Version censurée disponible": {
+    en: "Censored version available",
+    es: "Versión censurada disponible",
+    de: "Zensierte Version verfügbar",
+    it: "Versione censurata disponibile",
+    pt: "Versão censurada disponível",
+    ja: "規制版あり",
+  },
+  "Existe aussi en version censurée (TV / streaming) sans poitrine visible.": {
+    en: "Also available in a censored TV / streaming cut without visible breasts.",
+    es: "También disponible en versión censurada (TV / streaming) sin pecho visible.",
+    de: "Auch als zensierte TV-/Streaming-Version ohne sichtbare Brüste verfügbar.",
+    it: "Disponibile anche in versione censurata (TV / streaming) senza seno visibile.",
+    pt: "Também disponível em versão censurada (TV / streaming) sem seios visíveis.",
+    ja: "胸の露出がないテレビ・配信向けの規制版も存在します。",
+  },
 };

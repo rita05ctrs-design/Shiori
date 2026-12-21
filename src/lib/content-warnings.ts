@@ -24,9 +24,64 @@ export interface ContentWarningInfo {
   isErotica: boolean;
   isEcchi: boolean;
   hasExplicitBreastsOrNudity: boolean;
+  /** True ONLY for anime verified to have a separate censored TV/streaming cut without visible breasts */
+  hasCensoredVersion: boolean;
   nudityRank: number | null;
   highlights: string[];
 }
+
+/**
+ * Verified MyAnimeList anime IDs confirmed to have both an uncensored release (AT-X / Blu-ray)
+ * AND a censored TV broadcast / streaming version (light beams, steam, fog, or cropping hiding breasts).
+ * Uses MAL IDs so matches remain accurate regardless of AniList ID changes.
+ * Intentionally curated — never guessed for unverified titles.
+ */
+const VERIFIED_CENSORED_VERSION_MAL_IDS = new Set<number>([
+  // High School DxD (S1–S4)
+  11617, 15451, 24703, 34281,
+  // Prison School
+  30240,
+  // To LOVE-Ru Darkness (S1–S2)
+  13663, 28979,
+  // Highschool of the Dead
+  8074,
+  // Mato Seihei no Slave / Chained Soldier (S1–S2)
+  50392, 58505,
+  // Mahou Shoujo ni Akogarete / Gushing over Magical Girls
+  54722,
+  // Kaifuku Jutsushi no Yarinaoshi / Redo of Healer
+  40750,
+  // Ishuzoku Reviewers / Interspecies Reviewers
+  40010,
+  // Shinmai Maou no Testament (S1 & Burst)
+  23233, 30363,
+  // Shuumatsu no Harem / World's End Harem
+  41946,
+  // Isekai Meikyuu de Harem wo / Harem in the Labyrinth of Another World
+  44524,
+  // Futoku no Guild / Immoral Guild
+  51212,
+  // Peter Grill to Kenja no Jikan (S1 & Super Extra)
+  40436, 50348,
+  // Masou Gakuen HxH
+  31845,
+  // Valkyrie Drive: Mermaid
+  30385,
+  // Monster Musume no Iru Nichijou
+  30307,
+  // Yuragi-sou no Yuuna-san
+  36726,
+  // Dokyuu Hentai HxEros
+  40623,
+  // Ayakashi Triangle
+  50606,
+  // Seikon no Qwaser
+  6500,
+  // Kandagawa JET GIRLS
+  40196,
+  // Dakara Boku wa, H ga Dekinai.
+  12549,
+]);
 
 interface RawTagLike {
   name?: unknown;
@@ -143,6 +198,7 @@ export function extractContentWarningFlags(
 }
 
 export interface ContentWarningSubject {
+  idMal?: number | null;
   type?: MediaType;
   isAdult?: boolean;
   malRating?: MalContentRating | null;
@@ -150,6 +206,15 @@ export interface ContentWarningSubject {
   genres?: string[];
   tags?: { name: string; rank: number; category?: string }[];
   contentWarningFlags?: ContentWarningFlags;
+}
+
+export function hasVerifiedCensoredVersion(
+  type: MediaType | undefined,
+  idMal: number | null | undefined
+): boolean {
+  if (type === "MANGA") return false;
+  if (typeof idMal !== "number" || !Number.isInteger(idMal) || idMal <= 0) return false;
+  return VERIFIED_CENSORED_VERSION_MAL_IDS.has(idMal);
 }
 
 /**
@@ -218,6 +283,7 @@ export function resolveContentWarning(
       isErotica,
       isEcchi,
       hasExplicitBreastsOrNudity: true,
+      hasCensoredVersion: hasVerifiedCensoredVersion(subject.type, subject.idMal),
       nudityRank,
       highlights: visualSexualTags,
     };
