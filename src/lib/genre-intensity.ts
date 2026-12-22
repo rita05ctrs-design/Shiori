@@ -403,3 +403,36 @@ export function mediaMatchesFocusedDiscoverGenres(
     return media.genres.includes(genre) && media.genres.length <= 3;
   });
 }
+
+export const DEFAULT_STRICT_TAG_RANK = 65;
+export const FALLBACK_STRICT_TAG_RANK = 50;
+
+/**
+ * Verifies that EVERY requested AniList tag is genuinely central to the title
+ * (community vote rank >= `minRank`) — eliminates AniList's default 20% noise
+ * (e.g. Shield Hero appearing under Villainess, or Bunny Girl Senpai under Time Loop).
+ */
+export function mediaMatchesStrictTags(
+  media: Pick<MediaItem, "tags">,
+  requiredTags: readonly string[],
+  minRank = DEFAULT_STRICT_TAG_RANK
+): boolean {
+  if (requiredTags.length === 0) return true;
+  if (!Array.isArray(media.tags) || media.tags.length === 0) return false;
+
+  const rankByTag = new Map<string, number>();
+  for (const tag of media.tags) {
+    if (!tag || typeof tag.name !== "string") continue;
+    const key = tag.name.trim().toLowerCase();
+    const rank = typeof tag.rank === "number" && Number.isFinite(tag.rank) ? tag.rank : 0;
+    const prev = rankByTag.get(key) ?? -1;
+    if (rank > prev) rankByTag.set(key, rank);
+  }
+
+  return requiredTags.every((raw) => {
+    const key = raw.trim().toLowerCase();
+    if (!key) return true;
+    const rank = rankByTag.get(key);
+    return rank !== undefined && rank >= minRank;
+  });
+}

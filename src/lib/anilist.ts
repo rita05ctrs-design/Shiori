@@ -5,7 +5,10 @@ import { buildTypoFallbackQueries, rankMediaByFuzzySearch } from "@/lib/fuzzy-se
 import {
   computeFocusedExcludedGenres,
   computeGenreIntensities,
+  DEFAULT_STRICT_TAG_RANK,
+  FALLBACK_STRICT_TAG_RANK,
   mediaMatchesFocusedDiscoverGenres,
+  mediaMatchesStrictTags,
   normalizeGenreMinRanks,
 } from "@/lib/genre-intensity";
 import {
@@ -655,6 +658,8 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
   );
   const needsGenreIntensityFilter =
     genreList.length > 0 && genreList.some((g) => (effectiveGenreRanks[g] ?? 0) > 0);
+  const needsStrictTagFilter = tagList.length > 0;
+  const includeTagsForFilter = needsGenreIntensityFilter || needsStrictTagFilter;
   const excludedFocusGenres = computeFocusedExcludedGenres(genreList, effectiveGenreRanks);
 
   // Enrich search via multilingual alias dictionary (snk, jjk, L'Attaque des Titans, etc.)
@@ -672,6 +677,7 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
         $genres: [String],
         $excludedGenres: [String],
         $tags: [String],
+        $minimumTagRank: Int,
         $minScore: Int,
         $maxScore: Int,
         $episodesGreater: Int,
@@ -694,6 +700,7 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
             genre_in: $genres,
             genre_not_in: $excludedGenres,
             tag_in: $tags,
+            minimumTagRank: $minimumTagRank,
             averageScore_greater: $minScore,
             averageScore_lesser: $maxScore,
             episodes_greater: $episodesGreater,
@@ -715,8 +722,8 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
       }
     `;
 
-    // Fetch slightly wider window when filtering by genre intensity or fuzzy re-ranking
-    const fetchPerPage = needsGenreIntensityFilter
+    // Fetch slightly wider window when filtering by genre intensity, strict tag rank, or fuzzy re-ranking
+    const fetchPerPage = includeTagsForFilter
       ? Math.min(48, Math.max(perPage, 40))
       : effectiveSearch
         ? Math.min(36, Math.max(perPage, 16))
@@ -731,7 +738,10 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
     if (effectiveSearch) variables.search = effectiveSearch;
     if (genreList.length > 0) variables.genres = genreList;
     if (excludedFocusGenres.length > 0) variables.excludedGenres = excludedFocusGenres;
-    if (tagList.length > 0) variables.tags = tagList;
+    if (tagList.length > 0) {
+      variables.tags = tagList;
+      variables.minimumTagRank = DEFAULT_STRICT_TAG_RANK;
+    }
     // AniList *_greater and *_lesser are strict (> and <), so shift by 1 to make bounds inclusive
     if (minScore && minScore > 0) variables.minScore = Math.max(0, Math.trunc(minScore) - 1);
     if (maxScore && maxScore > 0) variables.maxScore = Math.min(101, Math.trunc(maxScore) + 1);
@@ -775,10 +785,25 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
     if (format && format !== "ALL") variables.format = format;
     if (status && status !== "ALL") variables.status = status;
 
-    const data = await queryAniList(query, variables, 180);
+    let activeMinTagRank = DEFAULT_STRICT_TAG_RANK;
+    let data = await queryAniList(query, variables, 180);
     let items: MediaItem[] = (data.Page?.media ?? []).map((raw: unknown) =>
-      normalizeMediaCore(raw, needsGenreIntensityFilter)
+      normalizeMediaCore(raw, includeTagsForFilter)
     );
+
+    // If a strict 65% tag filter returns 0 hits for a niche combo on page 1,
+    // gracefully relax once to 50% (never down to AniList's noisy 20% default).
+    if (needsStrictTagFilter && items.length === 0 && page === 1) {
+      activeMinTagRank = FALLBACK_STRICT_TAG_RANK;
+      data = await queryAniList(
+        query,
+        { ...variables, minimumTagRank: FALLBACK_STRICT_TAG_RANK },
+        180
+      );
+      items = (data.Page?.media ?? []).map((raw: unknown) =>
+        normalizeMediaCore(raw, includeTagsForFilter)
+      );
+    }
 
     // Typo-tolerance fallback: if AniList returned 0 hits for a typo'd query (e.g. "frierne"),
     // retry with trimmed prefix / strong token candidates and fuzzy-rank against the user's input.
@@ -794,7 +819,7 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
             180
           );
           for (const raw of fbData?.Page?.media ?? []) {
-            const norm = normalizeMediaCore(raw, needsGenreIntensityFilter);
+            const norm = normalizeMediaCore(raw, includeTagsForFilter);
             if (!seenIds.has(norm.id)) {
               seenIds.add(norm.id);
               recovered.push(norm);
@@ -812,6 +837,10 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
       items = rankMediaByFuzzySearch(items, rawSearch, effectiveSearch);
     }
 
+    if (needsStrictTagFilter) {
+      items = items.filter((m) => mediaMatchesStrictTags(m, tagList, activeMinTagRank));
+    }
+
     if (needsGenreIntensityFilter) {
       const preFiltered = items;
       const strictlyFocused = items.filter((m) =>
@@ -827,19 +856,32 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
             : [];
     }
 
+    const rawHasNext = Boolean(data.Page?.pageInfo?.hasNextPage);
     let slicedItems = await enrichMediaWithMalScores(items.slice(0, perPage));
+    // Strip heavy tag arrays before sending the JSON response down to Discover client cards
+    if (includeTagsForFilter) {
+      slicedItems = slicedItems.map(({ tags: _drop, ...rest }) => {
+        void _drop;
+        return rest as MediaItem;
+      });
+    }
     if (!rawSearch && sort === "SCORE_DESC") {
       slicedItems = [...slicedItems].sort(
         (a, b) => (b.averageScore ?? 0) - (a.averageScore ?? 0)
       );
     }
+    const rawTotal = Number(data.Page?.pageInfo?.total ?? slicedItems.length);
     return {
       items: slicedItems,
-      hasNextPage: Boolean(data.Page?.pageInfo?.hasNextPage),
+      hasNextPage: rawHasNext,
       total:
-        needsGenreIntensityFilter && excludedFocusGenres.length === 0
-          ? items.length
-          : Number(data.Page?.pageInfo?.total ?? slicedItems.length),
+        !rawHasNext && page === 1
+          ? slicedItems.length
+          : needsGenreIntensityFilter && excludedFocusGenres.length === 0
+            ? items.length
+            : rawTotal === 5000 && needsStrictTagFilter
+              ? slicedItems.length
+              : rawTotal,
       page: Number(data.Page?.pageInfo?.currentPage ?? page),
       resolvedSearch: aliasInfo?.didExpand ? aliasInfo.resolvedQuery : undefined,
       matchedAlias: aliasInfo?.didExpand ? aliasInfo.matchedAlias ?? undefined : undefined,

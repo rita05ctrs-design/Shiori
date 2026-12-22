@@ -178,7 +178,7 @@ export interface DiscoverQuerySnapshot<TItem = unknown> {
 
 /** 15-minute session cache for Discover catalog queries (instant multi-page back-navigation!) */
 export const discoverQueryCache = new BoundedClientCache<DiscoverQuerySnapshot>({
-  storageKey: "shiori_discover_cache_v1",
+  storageKey: "shiori_discover_cache_v2",
   maxEntries: 24,
   ttlMs: 15 * 60 * 1000,
   storage: "session",

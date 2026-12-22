@@ -358,7 +358,7 @@ export const SCENARIO_PRESETS: TagOption[] = [
     label: "Réincarné dans un jeu / roman",
     hint: "Héros envoyé dans un jeu vidéo, un roman ou un otome qu'il connaît",
     presetGenres: [],
-    presetTags: ["Isekai", "Video Games"],
+    presetTags: ["Isekai", "Reincarnation", "Video Games"],
   },
   {
     id: "sc_isekai_villainess",
@@ -476,7 +476,7 @@ export const SCENARIO_PRESETS: TagOption[] = [
     id: "sc_magic_academy",
     label: "Académie de magie & duels",
     hint: "École de sorciers, tournois et élèves surpuissants",
-    presetGenres: [],
+    presetGenres: ["Fantasy"],
     presetTags: ["School", "Magic"],
   },
   {

@@ -122,8 +122,10 @@ import {
 } from "../src/lib/fuzzy-search.ts";
 import {
   computeGenreIntensities,
+  DEFAULT_STRICT_TAG_RANK,
   mediaMatchesGenreMinRanks,
   mediaMatchesMinGenreIntensity,
+  mediaMatchesStrictTags,
 } from "../src/lib/genre-intensity.ts";
 import {
   buildSeasonChronology,
@@ -2874,14 +2876,66 @@ test("discover-taxonomy: specific scenario presets are valid, unique & cover gam
     assert.ok(totalFilters >= 1, `scenario ${preset.id} must specify at least 1 genre or tag`);
   }
 
-  // User's core example must exist with exact official AniList tags
+  // User's core example must require Reincarnation so VRMMOs like SAO don't pollute it
   const gameNovel = SCENARIO_PRESETS.find((s) => s.id === "sc_isekai_game_novel");
   assert.ok(gameNovel);
-  assert.deepEqual(gameNovel.presetTags, ["Isekai", "Video Games"]);
+  assert.deepEqual(gameNovel.presetTags, ["Isekai", "Reincarnation", "Video Games"]);
   assert.ok(/roman/i.test(gameNovel.label));
   assert.ok(/jeu/i.test(gameNovel.label));
 
   const villainess = SCENARIO_PRESETS.find((s) => s.id === "sc_isekai_villainess");
   assert.ok(villainess);
   assert.deepEqual(villainess.presetTags, ["Isekai", "Villainess"]);
+
+  // Strict tag rank gate eliminates AniList 20%-45% false positives
+  assert.equal(DEFAULT_STRICT_TAG_RANK, 65);
+  assert.equal(
+    mediaMatchesStrictTags(
+      {
+        tags: [
+          { name: "Isekai", rank: 95 },
+          { name: "Villainess", rank: 94 },
+        ],
+      },
+      ["Isekai", "Villainess"]
+    ),
+    true
+  );
+  // Shield Hero (minor Villainess tag ~25%) must be rejected!
+  assert.equal(
+    mediaMatchesStrictTags(
+      {
+        tags: [
+          { name: "Isekai", rank: 92 },
+          { name: "Villainess", rank: 25 },
+        ],
+      },
+      ["Isekai", "Villainess"]
+    ),
+    false
+  );
+  // Bunny Girl Senpai (minor Time Loop tag ~30%) must be rejected!
+  assert.equal(
+    mediaMatchesStrictTags(
+      { tags: [{ name: "Time Loop", rank: 30 }] },
+      ["Time Loop"]
+    ),
+    false
+  );
+  // Re:Zero (Time Loop 94%) must pass!
+  assert.equal(
+    mediaMatchesStrictTags(
+      { tags: [{ name: "Time Loop", rank: 94 }] },
+      ["Time Loop"]
+    ),
+    true
+  );
+  // Missing tag must be rejected
+  assert.equal(
+    mediaMatchesStrictTags(
+      { tags: [{ name: "Isekai", rank: 90 }] },
+      ["Isekai", "Reincarnation", "Video Games"]
+    ),
+    false
+  );
 });
