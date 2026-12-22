@@ -10,6 +10,7 @@ import {
   mediaMatchesFocusedDiscoverGenres,
   mediaMatchesStrictTags,
   normalizeGenreMinRanks,
+  scoreTagRelevance,
 } from "@/lib/genre-intensity";
 import {
   buildSeasonChronology,
@@ -791,18 +792,23 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
       normalizeMediaCore(raw, includeTagsForFilter)
     );
 
-    // If a strict 65% tag filter returns 0 hits for a niche combo on page 1,
-    // gracefully relax once to 50% (never down to AniList's noisy 20% default).
-    if (needsStrictTagFilter && items.length === 0 && page === 1) {
+    // If a strict 55% tag filter returns too few hits on page 1 (< 6),
+    // gracefully relax once to 45% (still >2x stricter than AniList's noisy 20% default)
+    // and keep the higher-ranked matches first.
+    if (needsStrictTagFilter && items.length < 6 && page === 1) {
       activeMinTagRank = FALLBACK_STRICT_TAG_RANK;
-      data = await queryAniList(
+      const relaxedData = await queryAniList(
         query,
         { ...variables, minimumTagRank: FALLBACK_STRICT_TAG_RANK },
         180
       );
-      items = (data.Page?.media ?? []).map((raw: unknown) =>
+      const relaxedItems: MediaItem[] = (relaxedData.Page?.media ?? []).map((raw: unknown) =>
         normalizeMediaCore(raw, includeTagsForFilter)
       );
+      if (relaxedItems.length >= items.length) {
+        data = relaxedData;
+        items = relaxedItems;
+      }
     }
 
     // Typo-tolerance fallback: if AniList returned 0 hits for a typo'd query (e.g. "frierne"),
@@ -838,7 +844,18 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
     }
 
     if (needsStrictTagFilter) {
-      items = items.filter((m) => mediaMatchesStrictTags(m, tagList, activeMinTagRank));
+      const strictChecked = items.filter((m) =>
+        mediaMatchesStrictTags(m, tagList, activeMinTagRank)
+      );
+      if (strictChecked.length > 0) {
+        items = strictChecked;
+      }
+      // Tie-break default Trending/Popularity feeds slightly by real tag relevance when scores are close
+      if (!rawSearch && sort === "TRENDING_DESC" && items.length > 1) {
+        items = [...items].sort(
+          (a, b) => scoreTagRelevance(b, tagList) - scoreTagRelevance(a, tagList)
+        );
+      }
     }
 
     if (needsGenreIntensityFilter) {

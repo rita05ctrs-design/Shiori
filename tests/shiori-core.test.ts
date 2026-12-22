@@ -2876,19 +2876,25 @@ test("discover-taxonomy: specific scenario presets are valid, unique & cover gam
     assert.ok(totalFilters >= 1, `scenario ${preset.id} must specify at least 1 genre or tag`);
   }
 
-  // User's core example must require Reincarnation so VRMMOs like SAO don't pollute it
-  const gameNovel = SCENARIO_PRESETS.find((s) => s.id === "sc_isekai_game_novel");
-  assert.ok(gameNovel);
-  assert.deepEqual(gameNovel.presetTags, ["Isekai", "Reincarnation", "Video Games"]);
-  assert.ok(/roman/i.test(gameNovel.label));
-  assert.ok(/jeu/i.test(gameNovel.label));
+  // Separate categories for Video Game reincarnation vs Novel reincarnation
+  const gamePreset = SCENARIO_PRESETS.find((s) => s.id === "sc_isekai_game");
+  assert.ok(gamePreset);
+  assert.deepEqual(gamePreset.presetTags, ["Isekai", "Video Games"]);
+  assert.ok(/jeu/i.test(gamePreset.label));
+  assert.ok(!/roman/i.test(gamePreset.label));
+
+  const novelPreset = SCENARIO_PRESETS.find((s) => s.id === "sc_isekai_novel");
+  assert.ok(novelPreset);
+  assert.deepEqual(novelPreset.presetTags, ["Isekai", "Meta"]);
+  assert.ok(/roman/i.test(novelPreset.label));
+  assert.ok(!/jeu/i.test(novelPreset.label));
 
   const villainess = SCENARIO_PRESETS.find((s) => s.id === "sc_isekai_villainess");
   assert.ok(villainess);
   assert.deepEqual(villainess.presetTags, ["Isekai", "Villainess"]);
 
-  // Strict tag rank gate eliminates AniList 20%-45% false positives
-  assert.equal(DEFAULT_STRICT_TAG_RANK, 65);
+  // Balanced strict tag rank gate (55%) eliminates AniList 20%-45% noise while keeping rich results
+  assert.equal(DEFAULT_STRICT_TAG_RANK, 55);
   assert.equal(
     mediaMatchesStrictTags(
       {

@@ -41,12 +41,15 @@ import { MediaCard } from "@/components/media/MediaCard";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
 import { LuxurySelect, type LuxurySelectOption } from "@/components/ui/LuxurySelect";
 import {
+  AMBIANCE_OPTIONS,
   FILTER_CATEGORIES,
   getTaxonomyLabel,
   MOOD_PRESETS,
+  SCENARIO_PRESETS,
   SITUATION_GROUPS,
   type SituationGroupId,
   type TagCategory,
+  type TagOption,
 } from "@/lib/discover-taxonomy";
 import {
   clearSessionState,
@@ -1204,7 +1207,10 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
   );
 
   const toggleAmbiance = useCallback(
-    (item: { presetGenres?: string[]; presetTags?: string[]; id: string }) => {
+    (
+      item: { presetGenres?: string[]; presetTags?: string[]; id: string },
+      exclusiveGroup?: readonly TagOption[]
+    ) => {
       setActiveMoodId(null);
       const pGenres = item.presetGenres ?? [];
       const pTags = item.presetTags ?? [];
@@ -1218,6 +1224,25 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
       const active =
         pGenres.every((g) => selectedGenres.includes(g)) &&
         pTags.every((tg) => selectedTags.includes(tg));
+
+      // Compute genres/tags owned by other currently active scenarios so switching never leaves parasites behind
+      const otherActiveGenres = new Set<string>();
+      const otherActiveTags = new Set<string>();
+      if (exclusiveGroup && !active) {
+        for (const other of exclusiveGroup) {
+          if (other.id === item.id) continue;
+          const oG = other.presetGenres ?? [];
+          const oT = other.presetTags ?? [];
+          if (oG.length === 0 && oT.length === 0) continue;
+          const isOtherActive =
+            oG.every((g) => selectedGenres.includes(g)) &&
+            oT.every((tg) => selectedTags.includes(tg));
+          if (isOtherActive) {
+            oG.forEach((g) => otherActiveGenres.add(g));
+            oT.forEach((tg) => otherActiveTags.add(tg));
+          }
+        }
+      }
 
       if (active) {
         if (pGenres.length > 0) {
@@ -1237,10 +1262,16 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
           setSelectedTags((prev) => prev.filter((tg) => !pTags.includes(tg)));
         }
       } else {
-        if (pGenres.length > 0) {
-          setSelectedGenres((prev) => Array.from(new Set([...prev, ...pGenres])));
+        setSelectedGenres((prev) => {
+          const cleaned = prev.filter((g) => !otherActiveGenres.has(g));
+          return Array.from(new Set([...cleaned, ...pGenres]));
+        });
+        if (otherActiveGenres.size > 0 || pGenres.length > 0) {
           setGenreMinRanks((prev) => {
             const next = { ...prev };
+            for (const g of otherActiveGenres) {
+              if (!pGenres.includes(g)) delete next[g];
+            }
             for (const g of pGenres) {
               if (next[g] === undefined) next[g] = 0;
             }
@@ -1248,19 +1279,60 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
           });
           setDebouncedGenreMinRanks((prev) => {
             const next = { ...prev };
+            for (const g of otherActiveGenres) {
+              if (!pGenres.includes(g)) delete next[g];
+            }
             for (const g of pGenres) {
               if (next[g] === undefined) next[g] = 0;
             }
             return next;
           });
         }
-        if (pTags.length > 0) {
-          setSelectedTags((prev) => Array.from(new Set([...prev, ...pTags])));
-        }
+        setSelectedTags((prev) => {
+          const cleaned = prev.filter((tg) => !otherActiveTags.has(tg));
+          return Array.from(new Set([...cleaned, ...pTags]));
+        });
       }
     },
     [selectedGenres, selectedTags]
   );
+
+  // Detect active Scenario & Ambiance bundles so "Filtres actifs :" shows 1 clean removable chip per bundle (zero parasites)
+  const { activeBundles, unbundledGenres, unbundledTags } = useMemo(() => {
+    const coveredGenres = new Set<string>();
+    const coveredTags = new Set<string>();
+    const bundles: { option: TagOption; isScenario: boolean }[] = [];
+
+    const checkList = (list: TagOption[], isScenario: boolean) => {
+      for (const opt of list) {
+        const pG = opt.presetGenres ?? [];
+        const pT = opt.presetTags ?? [];
+        if (pG.length === 0 && pT.length === 0) continue;
+        // Prefer the most specific matching bundle whose genres & tags aren't already fully absorbed
+        const matchesAll =
+          pG.every((g) => selectedGenres.includes(g)) &&
+          pT.every((tg) => selectedTags.includes(tg));
+        if (!matchesAll) continue;
+        const alreadyCovered =
+          pG.every((g) => coveredGenres.has(g)) &&
+          pT.every((tg) => coveredTags.has(tg));
+        if (alreadyCovered) continue;
+        bundles.push({ option: opt, isScenario });
+        pG.forEach((g) => coveredGenres.add(g));
+        pT.forEach((tg) => coveredTags.add(tg));
+      }
+    };
+
+    // Scenarios take priority (more specific than broad Ambiance presets)
+    checkList(SCENARIO_PRESETS, true);
+    checkList(AMBIANCE_OPTIONS, false);
+
+    return {
+      activeBundles: bundles,
+      unbundledGenres: selectedGenres.filter((g) => !coveredGenres.has(g)),
+      unbundledTags: selectedTags.filter((tg) => !coveredTags.has(tg)),
+    };
+  }, [selectedGenres, selectedTags]);
 
   // Compute counts per category tab
   const categoryCounts = useMemo(() => {
@@ -1979,7 +2051,12 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                                   m.isGenre
                                     ? toggleGenre(m.id)
                                     : m.isAmbiance
-                                      ? toggleAmbiance(m)
+                                      ? toggleAmbiance(
+                                          m,
+                                          SCENARIO_PRESETS.some((s) => s.id === m.id)
+                                            ? SCENARIO_PRESETS
+                                            : undefined
+                                        )
                                       : toggleTag(m.id)
                                 }
                                 className={cn(
@@ -2038,7 +2115,12 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                                   isGenreCat
                                     ? toggleGenre(item.id)
                                     : isBundleCat
-                                      ? toggleAmbiance(item)
+                                      ? toggleAmbiance(
+                                          item,
+                                          visibleCategory.id === "scenarios"
+                                            ? SCENARIO_PRESETS
+                                            : undefined
+                                        )
                                       : toggleTag(item.id)
                                 }
                                 className={cn(
@@ -2104,7 +2186,33 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                 {tr("Filtres actifs :")}
               </span>
 
-              {selectedGenres.map((g) => {
+              {activeBundles.map(({ option, isScenario }) => (
+                <motion.span
+                  key={`active-bundle-${option.id}`}
+                  layout
+                  initial={{ scale: 0.85, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.85, opacity: 0 }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium",
+                    isScenario
+                      ? "bg-gradient-to-r from-[#E5484D]/26 to-[#F0B95B]/24 border-[#F0B95B]/60 text-[#FDE68A]"
+                      : "bg-violet-500/22 border-violet-400/50 text-violet-100"
+                  )}
+                >
+                  <span>{tr(option.label)}</span>
+                  <button
+                    type="button"
+                    onClick={() => toggleAmbiance(option)}
+                    aria-label={`${tr("Retirer")} ${tr(option.label)}`}
+                    className="opacity-80 hover:opacity-100 hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </motion.span>
+              ))}
+
+              {unbundledGenres.map((g) => {
                 const rankVal = genreMinRanks[g] ?? 0;
                 const isFull = rankVal >= FULL_GENRE_FOCUS_RANK;
                 return (
@@ -2151,7 +2259,7 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                 );
               })}
 
-              {selectedTags.map((tagId) => {
+              {unbundledTags.map((tagId) => {
                 const tagLabel = contentLanguage === "fr" ? getTaxonomyLabel(tagId) : tagId;
                 return (
                   <motion.span
@@ -2242,6 +2350,8 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                     onClick={() => {
                       setMinUnits("");
                       setMaxUnits("");
+                      setDebouncedMinUnits("");
+                      setDebouncedMaxUnits("");
                     }}
                     className="hover:text-white cursor-pointer"
                   >

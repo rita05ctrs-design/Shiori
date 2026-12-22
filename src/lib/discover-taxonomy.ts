@@ -354,25 +354,25 @@ export const DEMOGRAPHIC_TAGS: TagOption[] = [
 
 export const SCENARIO_PRESETS: TagOption[] = [
   {
-    id: "sc_isekai_game_novel",
-    label: "Réincarné dans un jeu / roman",
-    hint: "Héros envoyé dans un jeu vidéo, un roman ou un otome qu'il connaît",
+    id: "sc_isekai_game",
+    label: "Réincarné dans un jeu vidéo",
+    hint: "Héros réincarné ou envoyé dans un jeu vidéo qu'il connaît",
     presetGenres: [],
-    presetTags: ["Isekai", "Reincarnation", "Video Games"],
+    presetTags: ["Isekai", "Video Games"],
+  },
+  {
+    id: "sc_isekai_novel",
+    label: "Réincarné dans un roman",
+    hint: "Héros réincarné dans un roman, un livre ou un récit qu'il a lu (ex. Omniscient Reader, Hamefura)",
+    presetGenres: [],
+    presetTags: ["Isekai", "Meta"],
   },
   {
     id: "sc_isekai_villainess",
-    label: "Réincarné en méchant(e) / roman otome",
-    hint: "Se réveille dans le corps de la méchante ou d'un figurant d'un roman / jeu",
+    label: "Réincarné en méchant(e) / otome",
+    hint: "Se réveille dans le corps de la méchante ou d'un figurant d'un jeu otome / roman",
     presetGenres: [],
     presetTags: ["Isekai", "Villainess"],
-  },
-  {
-    id: "sc_isekai_meta",
-    label: "Connaît l'histoire d'avance (Méta)",
-    hint: "Le héros connaît le scénario, les secrets ou les règles cachées du monde",
-    presetGenres: [],
-    presetTags: ["Isekai", "Meta"],
   },
   {
     id: "sc_trapped_vr",
@@ -534,7 +534,7 @@ export const FILTER_CATEGORIES: TagCategory[] = [
     id: "scenarios",
     label: "Scénarios précis",
     description:
-      "Des envies très précises en 1 clic : réincarné dans un jeu ou roman, méchant(e) d'otome, piégé en VR, banni qui se venge, fausse relation...",
+      "Des envies très précises en 1 clic : réincarné dans un jeu vidéo, réincarné dans un roman, méchant(e) d'otome, piégé en VR, banni qui se venge, fausse relation...",
     items: SCENARIO_PRESETS,
   },
   {

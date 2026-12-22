@@ -404,13 +404,13 @@ export function mediaMatchesFocusedDiscoverGenres(
   });
 }
 
-export const DEFAULT_STRICT_TAG_RANK = 65;
-export const FALLBACK_STRICT_TAG_RANK = 50;
+export const DEFAULT_STRICT_TAG_RANK = 55;
+export const FALLBACK_STRICT_TAG_RANK = 45;
 
 /**
- * Verifies that EVERY requested AniList tag is genuinely central to the title
+ * Verifies that EVERY requested AniList tag is genuinely present and meaningful
  * (community vote rank >= `minRank`) — eliminates AniList's default 20% noise
- * (e.g. Shield Hero appearing under Villainess, or Bunny Girl Senpai under Time Loop).
+ * while keeping rich result counts on valid categories.
  */
 export function mediaMatchesStrictTags(
   media: Pick<MediaItem, "tags">,
@@ -435,4 +435,32 @@ export function mediaMatchesStrictTags(
     const rank = rankByTag.get(key);
     return rank !== undefined && rank >= minRank;
   });
+}
+
+/**
+ * Computes average relevance rank across requested tags (0-100) so the truest
+ * matches float naturally to the top of page 1.
+ */
+export function scoreTagRelevance(
+  media: Pick<MediaItem, "tags">,
+  requiredTags: readonly string[]
+): number {
+  if (requiredTags.length === 0 || !Array.isArray(media.tags) || media.tags.length === 0) {
+    return 0;
+  }
+  const rankByTag = new Map<string, number>();
+  for (const tag of media.tags) {
+    if (!tag || typeof tag.name !== "string") continue;
+    const key = tag.name.trim().toLowerCase();
+    const rank = typeof tag.rank === "number" && Number.isFinite(tag.rank) ? tag.rank : 0;
+    const prev = rankByTag.get(key) ?? 0;
+    if (rank > prev) rankByTag.set(key, rank);
+  }
+  let sum = 0;
+  for (const raw of requiredTags) {
+    const key = raw.trim().toLowerCase();
+    if (!key) continue;
+    sum += rankByTag.get(key) ?? 0;
+  }
+  return sum / requiredTags.length;
 }
