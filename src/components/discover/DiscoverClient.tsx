@@ -45,8 +45,10 @@ import {
   FILTER_CATEGORIES,
   getTaxonomyLabel,
   MOOD_PRESETS,
+  SCENARIO_GROUPS,
   SCENARIO_PRESETS,
   SITUATION_GROUPS,
+  type ScenarioGroupId,
   type SituationGroupId,
   type TagCategory,
   type TagOption,
@@ -282,6 +284,7 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
   const [activeMoodId, setActiveMoodId] = useState<string | null>(init.activeMoodId);
   const [activeCategory, setActiveCategory] = useState<TagCategory["id"]>(init.activeCategory);
   const [situationGroup, setSituationGroup] = useState<SituationGroupId>(init.situationGroup);
+  const [scenarioGroup, setScenarioGroup] = useState<ScenarioGroupId>("ALL");
   const [tagSearch, setTagSearch] = useState("");
 
   // Structured Luxury Dropdown Filters
@@ -1970,6 +1973,47 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                         : tr(visibleCategory.description)}
                     </p>
 
+                    {!tagSearchTrimmed && activeCategory === "scenarios" && (
+                      <div className="flex items-center gap-1.5 overflow-x-auto touch-rail no-scrollbar pb-0.5">
+                        {SCENARIO_GROUPS.map((grp) => {
+                          const isGrpActive = scenarioGroup === grp.id;
+                          const grpCount =
+                            grp.id === "ALL"
+                              ? visibleCategory.items.length
+                              : visibleCategory.items.filter((i) => i.group === grp.id).length;
+                          const selectedInGrp =
+                            grp.id === "ALL"
+                              ? visibleCategory.items.filter((i) => isAmbianceSelected(i)).length
+                              : visibleCategory.items.filter(
+                                  (i) => i.group === grp.id && isAmbianceSelected(i)
+                                ).length;
+
+                          return (
+                            <motion.button
+                              key={grp.id}
+                              type="button"
+                              whileTap={{ scale: 0.95 }}
+                              onClick={() => setScenarioGroup(grp.id)}
+                              className={cn(
+                                "px-3 py-1 rounded-lg text-[11px] font-medium border whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer shrink-0",
+                                isGrpActive
+                                  ? "bg-[#F0B95B]/20 border-[#F0B95B]/55 text-[#FDE68A]"
+                                  : "bg-white/[0.02] border-white/[0.06] text-[#8E93A6] hover:text-white hover:bg-white/[0.06]"
+                              )}
+                            >
+                              <span>{grp.id === "ALL" ? t("common.all") : tr(grp.label)}</span>
+                              <span className="font-mono text-[10px] opacity-65">
+                                {grpCount}
+                              </span>
+                              {selectedInGrp > 0 && grp.id !== "ALL" && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#F0B95B]" />
+                              )}
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    )}
+
                     {!tagSearchTrimmed && activeCategory === "situations" && (
                       <div className="flex items-center gap-1.5 overflow-x-auto touch-rail no-scrollbar pb-0.5">
                         {SITUATION_GROUPS.map((grp) => {
@@ -2018,9 +2062,11 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                       key={
                         tagSearchTrimmed
                           ? `search-${tagSearchTrimmed}`
-                          : activeCategory === "situations"
-                            ? `situations-${situationGroup}`
-                            : activeCategory
+                          : activeCategory === "scenarios"
+                            ? `scenarios-${scenarioGroup}`
+                            : activeCategory === "situations"
+                              ? `situations-${situationGroup}`
+                              : activeCategory
                       }
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -2082,9 +2128,11 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                       ) : (
                         visibleCategory.items
                           .filter((item) =>
-                            activeCategory === "situations" && situationGroup !== "ALL"
-                              ? item.group === situationGroup
-                              : true
+                            activeCategory === "scenarios" && scenarioGroup !== "ALL"
+                              ? item.group === scenarioGroup
+                              : activeCategory === "situations" && situationGroup !== "ALL"
+                                ? item.group === situationGroup
+                                : true
                           )
                           .map((item) => {
                             const isGenreCat = visibleCategory.id === "genres";

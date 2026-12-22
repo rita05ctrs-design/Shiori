@@ -19,6 +19,10 @@ import {
 import { enrichMediaWithMalScores } from "@/lib/community-ratings";
 import { extractContentWarningFlags } from "@/lib/content-warnings";
 import {
+  matchesNovelReincarnation,
+  VIRTUAL_NOVEL_REINC_TAG,
+} from "@/lib/discover-taxonomy";
+import {
   matchesYearFilter,
   parseYearFilter,
   toAniListFuzzyDateBounds,
@@ -645,7 +649,9 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
       ...(genre && genre !== "ALL" ? [genre] : []),
     ])
   );
-  const tagList = Array.from(new Set((tags ?? []).filter((t) => t && t !== "ALL")));
+  const rawTagList = Array.from(new Set((tags ?? []).filter((t) => t && t !== "ALL")));
+  const wantsNovelReinc = rawTagList.includes(VIRTUAL_NOVEL_REINC_TAG);
+  const tagList = rawTagList.filter((t) => t !== VIRTUAL_NOVEL_REINC_TAG);
   const legacyRank =
     typeof minGenreRank === "number" && Number.isFinite(minGenreRank) && minGenreRank > 0
       ? Math.min(100, Math.max(0, Math.round(minGenreRank)))
@@ -785,6 +791,138 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
     }
     if (format && format !== "ALL") variables.format = format;
     if (status && status !== "ALL") variables.status = status;
+
+    // Dedicated multi-source handler for "Réincarné dans un roman" (eliminates meta-joke false positives
+    // like "Reborn as a Vending Machine" or "Uncle from Another World" strictly via synopsis verification).
+    if (wantsNovelReinc) {
+      const sortEnum = effectiveSearch && sort === "TRENDING_DESC" ? "SEARCH_MATCH" : sort;
+      const novelVars: Record<string, unknown> = {
+        type,
+        sort: [sortEnum],
+        page,
+      };
+      if (effectiveSearch) novelVars.search = effectiveSearch;
+      if (genreList.length > 0) novelVars.genres = genreList;
+      if (excludedFocusGenres.length > 0) novelVars.excludedGenres = excludedFocusGenres;
+      if (minScore && minScore > 0) novelVars.minScore = Math.max(0, Math.trunc(minScore) - 1);
+      if (maxScore && maxScore > 0) novelVars.maxScore = Math.min(101, Math.trunc(maxScore) + 1);
+      if (season && season !== "ALL" && type === "ANIME") novelVars.season = season;
+      if (parsedYearFilter) {
+        if (parsedYearFilter.exactYear !== undefined && type === "ANIME") {
+          novelVars.seasonYear = parsedYearFilter.exactYear;
+        } else {
+          const fuzzy = toAniListFuzzyDateBounds(parsedYearFilter);
+          if (fuzzy.startDateGreater !== undefined) novelVars.startDateGreater = fuzzy.startDateGreater;
+          if (fuzzy.startDateLesser !== undefined) novelVars.startDateLesser = fuzzy.startDateLesser;
+        }
+      }
+      if (format && format !== "ALL") novelVars.format = format;
+      if (status && status !== "ALL") novelVars.status = status;
+
+      const novelQuery = `
+        query (
+          $page: Int,
+          $search: String,
+          $type: MediaType,
+          $genres: [String],
+          $excludedGenres: [String],
+          $minScore: Int,
+          $maxScore: Int,
+          $season: MediaSeason,
+          $seasonYear: Int,
+          $startDateGreater: FuzzyDateInt,
+          $startDateLesser: FuzzyDateInt,
+          $format: MediaFormat,
+          $status: MediaStatus,
+          $sort: [MediaSort]
+        ) {
+          villainess: Page(page: $page, perPage: 45) {
+            pageInfo { hasNextPage }
+            media(
+              search: $search, type: $type, genre_in: $genres, genre_not_in: $excludedGenres,
+              tag_in: ["Isekai", "Villainess"], minimumTagRank: 65,
+              averageScore_greater: $minScore, averageScore_lesser: $maxScore,
+              season: $season, seasonYear: $seasonYear,
+              startDate_greater: $startDateGreater, startDate_lesser: $startDateLesser,
+              format: $format, status: $status, sort: $sort, isAdult: false
+            ) { ${MEDIA_FRAGMENT} }
+          }
+          metaIsekai: Page(page: $page, perPage: 45) {
+            pageInfo { hasNextPage }
+            media(
+              search: $search, type: $type, genre_in: $genres, genre_not_in: $excludedGenres,
+              tag_in: ["Isekai", "Meta"], minimumTagRank: 40,
+              averageScore_greater: $minScore, averageScore_lesser: $maxScore,
+              season: $season, seasonYear: $seasonYear,
+              startDate_greater: $startDateGreater, startDate_lesser: $startDateLesser,
+              format: $format, status: $status, sort: $sort, isAdult: false
+            ) { ${MEDIA_FRAGMENT} }
+          }
+          novelSearch: Page(page: $page, perPage: 25) {
+            pageInfo { hasNextPage }
+            media(
+              search: "novel", type: $type, genre_in: $genres, genre_not_in: $excludedGenres,
+              tag_in: ["Reincarnation"], minimumTagRank: 45,
+              averageScore_greater: $minScore, averageScore_lesser: $maxScore,
+              season: $season, seasonYear: $seasonYear,
+              startDate_greater: $startDateGreater, startDate_lesser: $startDateLesser,
+              format: $format, status: $status, sort: $sort, isAdult: false
+            ) { ${MEDIA_FRAGMENT} }
+          }
+        }
+      `;
+
+      const novelData = await queryAniList(novelQuery, novelVars, 180);
+      const seenNovel = new Set<number>();
+      let mergedNovel: MediaItem[] = [];
+      for (const bucket of [
+        novelData?.villainess?.media ?? [],
+        novelData?.metaIsekai?.media ?? [],
+        novelData?.novelSearch?.media ?? [],
+      ]) {
+        for (const raw of bucket) {
+          const norm = normalizeMediaCore(raw, includeTagsForFilter);
+          if (seenNovel.has(norm.id)) continue;
+          if (!matchesNovelReincarnation(norm)) continue;
+          if (tagList.length > 0 && !mediaMatchesStrictTags(norm, tagList, 45)) continue;
+          seenNovel.add(norm.id);
+          mergedNovel.push(norm);
+        }
+      }
+
+      if (needsGenreIntensityFilter) {
+        mergedNovel = mergedNovel.filter((m) =>
+          mediaMatchesFocusedDiscoverGenres(m, genreList, effectiveGenreRanks)
+        );
+      }
+
+      if (sort === "POPULARITY_DESC") {
+        mergedNovel.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+      } else if (sort === "SCORE_DESC") {
+        mergedNovel.sort((a, b) => (b.averageScore ?? 0) - (a.averageScore ?? 0));
+      }
+
+      const novelHasNext = Boolean(
+        novelData?.villainess?.pageInfo?.hasNextPage ||
+          novelData?.metaIsekai?.pageInfo?.hasNextPage
+      );
+      let enrichedNovel = await enrichMediaWithMalScores(mergedNovel.slice(0, perPage));
+      if (includeTagsForFilter) {
+        enrichedNovel = enrichedNovel.map(({ tags: _drop, ...rest }) => {
+          void _drop;
+          return rest as MediaItem;
+        });
+      }
+      return {
+        items: enrichedNovel,
+        hasNextPage: novelHasNext && mergedNovel.length > 0,
+        total: mergedNovel.length,
+        page,
+        resolvedSearch: aliasInfo?.didExpand ? aliasInfo.resolvedQuery : undefined,
+        matchedAlias: aliasInfo?.didExpand ? aliasInfo.matchedAlias ?? undefined : undefined,
+        canonicalLabel: aliasInfo?.didExpand ? aliasInfo.canonicalLabel ?? undefined : undefined,
+      };
+    }
 
     let activeMinTagRank = DEFAULT_STRICT_TAG_RANK;
     let data = await queryAniList(query, variables, 180);

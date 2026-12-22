@@ -148,7 +148,11 @@ import {
   extractContentWarningFlags,
   resolveContentWarning,
 } from "../src/lib/content-warnings.ts";
-import { SCENARIO_PRESETS } from "../src/lib/discover-taxonomy.ts";
+import {
+  matchesNovelReincarnation,
+  SCENARIO_PRESETS,
+  VIRTUAL_NOVEL_REINC_TAG,
+} from "../src/lib/discover-taxonomy.ts";
 import type {
   AiringScheduleItem,
   CustomCollection,
@@ -2885,9 +2889,54 @@ test("discover-taxonomy: specific scenario presets are valid, unique & cover gam
 
   const novelPreset = SCENARIO_PRESETS.find((s) => s.id === "sc_isekai_novel");
   assert.ok(novelPreset);
-  assert.deepEqual(novelPreset.presetTags, ["Isekai", "Meta"]);
+  assert.deepEqual(novelPreset.presetTags, [VIRTUAL_NOVEL_REINC_TAG]);
   assert.ok(/roman/i.test(novelPreset.label));
   assert.ok(!/jeu/i.test(novelPreset.label));
+
+  // Verify strict novel-reincarnation matcher rejects Vending Machine / Uncle from Another World / Shield Hero
+  assert.equal(
+    matchesNovelReincarnation({
+      title: { english: "Reborn as a Vending Machine, I Now Wander the Dungeon", romaji: "Jidou Hanbaiki" },
+      description: "After dying in a traffic accident, he is reincarnated as a modern vending machine in a fantasy dungeon.",
+    }),
+    false
+  );
+  assert.equal(
+    matchesNovelReincarnation({
+      title: { english: "Uncle from Another World", romaji: "Isekai Ojisan" },
+      description: "After spending 17 years in a fantasy world, Takafumi's uncle wakes up from a coma obsessed with Sega.",
+    }),
+    false
+  );
+  assert.equal(
+    matchesNovelReincarnation({
+      title: { english: "The Rising of the Shield Hero", romaji: "Tate no Yuusha" },
+      description: "Naofumi is summoned to another world as the Shield Hero and betrayed by his party.",
+    }),
+    false
+  );
+  // Real novel reincarnation titles must PASS
+  assert.equal(
+    matchesNovelReincarnation({
+      title: { english: "Omniscient Reader", romaji: "Jeonjijeok Dokja Sijeom" },
+      description: "Dokja was an average office worker whose sole interest was reading his favorite web novel. Suddenly the novel becomes reality.",
+    }),
+    true
+  );
+  assert.equal(
+    matchesNovelReincarnation({
+      title: { english: "Villainess Level 99", romaji: "Akuyaku Reijou Level 99" },
+      description: "A college student wakes up reincarnated as Yumiella, the hidden boss inside an otome game she played.",
+    }),
+    true
+  );
+  assert.equal(
+    matchesNovelReincarnation({
+      title: { english: "Not Your Typical Reincarnation Story", romaji: "I'm Not the Villainess" },
+      description: "She finds herself possessed inside the body of the villainess of a romance fantasy novel.",
+    }),
+    true
+  );
 
   const villainess = SCENARIO_PRESETS.find((s) => s.id === "sc_isekai_villainess");
   assert.ok(villainess);
