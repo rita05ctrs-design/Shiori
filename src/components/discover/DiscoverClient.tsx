@@ -1266,6 +1266,7 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
   const categoryCounts = useMemo(() => {
     const counts: Record<TagCategory["id"], number> = {
       genres: selectedGenres.length,
+      scenarios: 0,
       ambiance: 0,
       situations: 0,
       universes: 0,
@@ -1274,8 +1275,8 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
     };
     for (const cat of FILTER_CATEGORIES) {
       if (cat.id === "genres") continue;
-      if (cat.id === "ambiance") {
-        counts.ambiance = cat.items.filter((i) => isAmbianceSelected(i)).length;
+      if (cat.id === "ambiance" || cat.id === "scenarios") {
+        counts[cat.id] = cat.items.filter((i) => isAmbianceSelected(i)).length;
       } else {
         counts[cat.id] = cat.items.filter((i) => selectedTags.includes(i.id)).length;
       }
@@ -1305,7 +1306,7 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
         const displayLabel =
           cat.id === "genres"
             ? tGenre(item.id)
-            : cat.id === "ambiance"
+            : cat.id === "ambiance" || cat.id === "scenarios"
               ? tr(item.label)
               : contentLanguage === "fr"
                 ? item.label
@@ -1321,7 +1322,7 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
             label: displayLabel,
             hint: item.hint ? tr(item.hint) : undefined,
             isGenre: cat.id === "genres",
-            isAmbiance: cat.id === "ambiance",
+            isAmbiance: cat.id === "ambiance" || cat.id === "scenarios",
             presetGenres: item.presetGenres,
             presetTags: item.presetTags,
             catLabel: tr(cat.label),
@@ -1874,7 +1875,7 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                         type="text"
                         value={tagSearch}
                         onChange={(e) => setTagSearch(e.target.value)}
-                        placeholder={tr("Chercher un genre ou situation...")}
+                        placeholder={tr("Chercher (ex. roman, jeu vidéo, vengeance...)")}
                         className="w-full h-9 pl-8 pr-8 rounded-lg bg-[#0F121C] border border-white/[0.08] text-base sm:text-xs text-white placeholder:text-[#63687B] focus:outline-none focus:border-accent/60"
                       />
                       {tagSearch && (
@@ -2010,15 +2011,17 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                           )
                           .map((item) => {
                             const isGenreCat = visibleCategory.id === "genres";
-                            const isAmbianceCat = visibleCategory.id === "ambiance";
+                            const isBundleCat =
+                              visibleCategory.id === "ambiance" ||
+                              visibleCategory.id === "scenarios";
                             const selected = isGenreCat
                               ? selectedGenres.includes(item.id)
-                              : isAmbianceCat
+                              : isBundleCat
                                 ? isAmbianceSelected(item)
                                 : selectedTags.includes(item.id);
                             const pillLabel = isGenreCat
                               ? tGenre(item.id)
-                              : isAmbianceCat
+                              : isBundleCat
                                 ? tr(item.label)
                                 : contentLanguage === "fr"
                                   ? item.label
@@ -2034,7 +2037,7 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                                 onClick={() =>
                                   isGenreCat
                                     ? toggleGenre(item.id)
-                                    : isAmbianceCat
+                                    : isBundleCat
                                       ? toggleAmbiance(item)
                                       : toggleTag(item.id)
                                 }
@@ -2043,7 +2046,7 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
                                   selected
                                     ? isGenreCat
                                       ? "bg-accent border-accent-hover text-accent-fg shadow-[0_6px_18px_rgb(var(--shiori-accent-rgb)/0.42)]"
-                                      : isAmbianceCat
+                                      : isBundleCat
                                         ? "bg-gradient-to-r from-[#E5484D]/26 to-[#F0B95B]/24 border-[#F0B95B]/60 text-[#FDE68A] shadow-[0_6px_18px_rgba(240,185,91,0.3)]"
                                         : "bg-violet-500/25 border-violet-400/60 text-violet-100 shadow-[0_6px_18px_rgba(139,92,246,0.3)]"
                                     : "bg-white/[0.03] border-white/[0.075] text-[#B8BCCB] hover:text-white hover:border-white/[0.18] hover:bg-white/[0.07]"

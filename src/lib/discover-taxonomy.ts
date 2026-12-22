@@ -17,7 +17,14 @@ export interface TagOption {
 }
 
 export interface TagCategory {
-  id: "genres" | "ambiance" | "situations" | "universes" | "themes" | "demographics";
+  id:
+    | "genres"
+    | "scenarios"
+    | "ambiance"
+    | "situations"
+    | "universes"
+    | "themes"
+    | "demographics";
   label: string;
   description: string;
   items: TagOption[];
@@ -345,12 +352,190 @@ export const DEMOGRAPHIC_TAGS: TagOption[] = [
   { id: "Boys' Love", label: "Boys' Love (BL)" },
 ];
 
+export const SCENARIO_PRESETS: TagOption[] = [
+  {
+    id: "sc_isekai_game_novel",
+    label: "Réincarné dans un jeu / roman",
+    hint: "Héros envoyé dans un jeu vidéo, un roman ou un otome qu'il connaît",
+    presetGenres: [],
+    presetTags: ["Isekai", "Video Games"],
+  },
+  {
+    id: "sc_isekai_villainess",
+    label: "Réincarné en méchant(e) / roman otome",
+    hint: "Se réveille dans le corps de la méchante ou d'un figurant d'un roman / jeu",
+    presetGenres: [],
+    presetTags: ["Isekai", "Villainess"],
+  },
+  {
+    id: "sc_isekai_meta",
+    label: "Connaît l'histoire d'avance (Méta)",
+    hint: "Le héros connaît le scénario, les secrets ou les règles cachées du monde",
+    presetGenres: [],
+    presetTags: ["Isekai", "Meta"],
+  },
+  {
+    id: "sc_trapped_vr",
+    label: "Piégé dans un jeu vidéo (VR)",
+    hint: "Enfermé dans un MMORPG ou un monde virtuel",
+    presetGenres: [],
+    presetTags: ["Virtual World", "Video Games"],
+  },
+  {
+    id: "sc_vr_survival",
+    label: "Survie mortelle dans un jeu virtuel",
+    hint: "Mort dans le jeu = mort pour de vrai",
+    presetGenres: [],
+    presetTags: ["Virtual World", "Survival"],
+  },
+  {
+    id: "sc_dungeon_system",
+    label: "Donjons & système de niveaux (RPG)",
+    hint: "Quêtes, niveaux, rangs S et compétences à la Solo Leveling",
+    presetGenres: [],
+    presetTags: ["Dungeon", "Video Games"],
+  },
+  {
+    id: "sc_isekai_kingdom",
+    label: "Réincarné pour bâtir un royaume",
+    hint: "Stratégie, politique, économie et construction d'empire",
+    presetGenres: [],
+    presetTags: ["Isekai", "Kingdom Management"],
+  },
+  {
+    id: "sc_isekai_revenge",
+    label: "Isekai & vengeance après trahison",
+    hint: "Invoqué, trahi ou rejeté, puis revient plus fort pour se venger",
+    presetGenres: [],
+    presetTags: ["Isekai", "Revenge"],
+  },
+  {
+    id: "sc_isekai_antihero",
+    label: "Isekai avec anti-héros calculateur",
+    hint: "Protagoniste impitoyable, rusé ou qui joue le rôle du vilain",
+    presetGenres: [],
+    presetTags: ["Isekai", "Anti-Hero"],
+  },
+  {
+    id: "sc_isekai_slowlife",
+    label: "Isekai tranquille / Slow Life",
+    hint: "Nouvelle vie paisible, cuisine ou boutique sans pression",
+    presetGenres: ["Slice of Life"],
+    presetTags: ["Isekai"],
+  },
+  {
+    id: "sc_isekai_genderbend",
+    label: "Réincarné dans l'autre sexe",
+    hint: "Nouvelle vie dans un autre monde en changeant de sexe",
+    presetGenres: [],
+    presetTags: ["Isekai", "Gender Bending"],
+  },
+  {
+    id: "sc_reverse_isekai",
+    label: "Héros de fantasy dans notre monde",
+    hint: "Rois démons, guerriers ou mages débarqués dans le monde moderne",
+    presetGenres: [],
+    presetTags: ["Reverse Isekai"],
+  },
+  {
+    id: "sc_exiled_revenge",
+    label: "Banni / Exilé qui prend sa revanche",
+    hint: "Chassé de son groupe ou de son clan puis revient tout écraser",
+    presetGenres: [],
+    presetTags: ["Exiled", "Revenge"],
+  },
+  {
+    id: "sc_reinc_revenge",
+    label: "Seconde vie pour se venger",
+    hint: "Revient à la vie pour régler ses comptes",
+    presetGenres: [],
+    presetTags: ["Reincarnation", "Revenge"],
+  },
+  {
+    id: "sc_time_loop_drama",
+    label: "Boucle temporelle pour sauver un proche",
+    hint: "Revit sans cesse la même journée pour changer le destin",
+    presetGenres: ["Drama"],
+    presetTags: ["Time Loop"],
+  },
+  {
+    id: "sc_death_game_psych",
+    label: "Jeu mortel & stratégie mentale",
+    hint: "Pièges, bluffs, règles cruelles et survie psychologique",
+    presetGenres: ["Psychological"],
+    presetTags: ["Death Game"],
+  },
+  {
+    id: "sc_mindgame_conspiracy",
+    label: "Génie manipulateur & complots",
+    hint: "Duels d'intelligence, machinations et coups d'avance",
+    presetGenres: ["Psychological"],
+    presetTags: ["Conspiracy"],
+  },
+  {
+    id: "sc_magic_academy",
+    label: "Académie de magie & duels",
+    hint: "École de sorciers, tournois et élèves surpuissants",
+    presetGenres: [],
+    presetTags: ["School", "Magic"],
+  },
+  {
+    id: "sc_fake_couple",
+    label: "Fausse relation qui devient réelle",
+    hint: "Semblant d'être en couple puis vrais sentiments",
+    presetGenres: ["Romance"],
+    presetTags: ["Fake Relationship"],
+  },
+  {
+    id: "sc_arranged_marriage",
+    label: "Mariage arrangé qui tourne à l'amour",
+    hint: "Liés par contrat ou par famille avant de tomber amoureux",
+    presetGenres: ["Romance"],
+    presetTags: ["Arranged Marriage"],
+  },
+  {
+    id: "sc_cohab_romance",
+    label: "Obligés de vivre sous le même toit",
+    hint: "Colocation forcée, quiproquos et rapprochements",
+    presetGenres: ["Romance"],
+    presetTags: ["Cohabitation"],
+  },
+  {
+    id: "sc_office_romance",
+    label: "Romance adulte au bureau",
+    hint: "Collègues, vie professionnelle et relation mature",
+    presetGenres: ["Romance"],
+    presetTags: ["Office"],
+  },
+  {
+    id: "sc_body_swap_rom",
+    label: "Échange de corps",
+    hint: "Deux personnes se réveillent dans le corps l'une de l'autre",
+    presetGenres: ["Romance"],
+    presetTags: ["Body Swapping"],
+  },
+  {
+    id: "sc_cultivation_martial",
+    label: "Cultivation & arts martiaux (Murim)",
+    hint: "Sectes, énergie interne, arts martiaux et ascension",
+    presetGenres: [],
+    presetTags: ["Cultivation", "Martial Arts"],
+  },
+];
+
 export const FILTER_CATEGORIES: TagCategory[] = [
   {
     id: "genres",
     label: "Genres",
     description: "Cumulez plusieurs genres pour affiner exactement le ton recherché.",
     items: GENRE_OPTIONS,
+  },
+  {
+    id: "scenarios",
+    label: "Scénarios précis",
+    description:
+      "Des envies très précises en 1 clic : réincarné dans un jeu ou roman, méchant(e) d'otome, piégé en VR, banni qui se venge, fausse relation...",
+    items: SCENARIO_PRESETS,
   },
   {
     id: "ambiance",
@@ -581,6 +766,7 @@ export const MOOD_PRESETS: MoodPreset[] = [
 const ALL_TAG_LABELS = new Map<string, string>(
   [
     ...GENRE_OPTIONS,
+    ...SCENARIO_PRESETS,
     ...AMBIANCE_OPTIONS,
     ...SITUATION_TAGS,
     ...UNIVERSE_TAGS,

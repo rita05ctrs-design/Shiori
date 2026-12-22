@@ -348,6 +348,7 @@ export interface PersistedDiscoverState {
 
 const VALID_DISCOVER_CATEGORIES = new Set<string>([
   "genres",
+  "scenarios",
   "ambiance",
   "situations",
   "universes",

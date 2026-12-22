@@ -146,6 +146,7 @@ import {
   extractContentWarningFlags,
   resolveContentWarning,
 } from "../src/lib/content-warnings.ts";
+import { SCENARIO_PRESETS } from "../src/lib/discover-taxonomy.ts";
 import type {
   AiringScheduleItem,
   CustomCollection,
@@ -2859,4 +2860,28 @@ test("content-warnings: simple binary Poitrine badge (shown ONLY when bare breas
     ]),
     undefined
   );
+});
+
+test("discover-taxonomy: specific scenario presets are valid, unique & cover game/novel reincarnation", () => {
+  assert.ok(SCENARIO_PRESETS.length >= 20);
+  const seenIds = new Set<string>();
+  for (const preset of SCENARIO_PRESETS) {
+    assert.ok(!seenIds.has(preset.id), `duplicate scenario id: ${preset.id}`);
+    seenIds.add(preset.id);
+    assert.ok(preset.label.trim().length > 0);
+    assert.ok(preset.hint && preset.hint.trim().length > 0);
+    const totalFilters = (preset.presetGenres?.length ?? 0) + (preset.presetTags?.length ?? 0);
+    assert.ok(totalFilters >= 1, `scenario ${preset.id} must specify at least 1 genre or tag`);
+  }
+
+  // User's core example must exist with exact official AniList tags
+  const gameNovel = SCENARIO_PRESETS.find((s) => s.id === "sc_isekai_game_novel");
+  assert.ok(gameNovel);
+  assert.deepEqual(gameNovel.presetTags, ["Isekai", "Video Games"]);
+  assert.ok(/roman/i.test(gameNovel.label));
+  assert.ok(/jeu/i.test(gameNovel.label));
+
+  const villainess = SCENARIO_PRESETS.find((s) => s.id === "sc_isekai_villainess");
+  assert.ok(villainess);
+  assert.deepEqual(villainess.presetTags, ["Isekai", "Villainess"]);
 });
