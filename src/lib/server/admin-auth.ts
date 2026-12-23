@@ -5,7 +5,6 @@ import {
   type ActiveActor,
 } from "@/lib/server/social-store";
 export {
-  isCanonicalCreatorIdentity,
   isCreatorRole,
   isStaffRole,
   normalizeIdentityHandle,

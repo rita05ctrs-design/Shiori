@@ -1641,7 +1641,7 @@ test("admin-roles: resolveEffectiveRole honors ADMIN_EMAIL, ADMIN_ANILIST_ID, DB
     "moderator"
   );
 
-  // Official creator account ("6t79", "enzolepg 63" / "enzolepg_63" / "enzolepg63") always resolves as 'creator'
+  // SECURITY: a username or display name never grants a role
   assert.equal(
     resolveEffectiveRole({
       dbRole: "user",
@@ -1651,7 +1651,7 @@ test("admin-roles: resolveEffectiveRole honors ADMIN_EMAIL, ADMIN_ANILIST_ID, DB
       adminEmailsEnv: "",
       adminAnilistIdsEnv: "",
     }),
-    "creator"
+    "user"
   );
   assert.equal(
     resolveEffectiveRole({
@@ -1662,7 +1662,7 @@ test("admin-roles: resolveEffectiveRole honors ADMIN_EMAIL, ADMIN_ANILIST_ID, DB
       adminEmailsEnv: "",
       adminAnilistIdsEnv: "",
     }),
-    "creator"
+    "user"
   );
   assert.equal(
     resolveEffectiveRole({
@@ -1673,7 +1673,7 @@ test("admin-roles: resolveEffectiveRole honors ADMIN_EMAIL, ADMIN_ANILIST_ID, DB
       adminEmailsEnv: "",
       adminAnilistIdsEnv: "",
     }),
-    "creator"
+    "user"
   );
 
   // Non-matching user stays 'user'

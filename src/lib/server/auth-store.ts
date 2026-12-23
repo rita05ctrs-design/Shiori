@@ -235,7 +235,8 @@ export function verifySessionToken(token: string | undefined): string | null {
 export function toPublicProfile(account: StoredAccount): UserProfile {
   const effectiveRole = resolveEffectiveRole({
     dbRole: account.role,
-    email: account.email,
+    // SECURITY: local sign-up never verifies e-mail ownership.
+    email: process.env.NODE_ENV === "production" ? null : account.email,
     anilistUserId: account.anilistOAuth?.userId ?? null,
     username: account.username,
     displayName: account.displayName,

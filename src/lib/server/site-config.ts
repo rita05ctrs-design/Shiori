@@ -2,7 +2,6 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import type { SiteConfig } from "@/types/media";
-import { normalizeIdentityHandle } from "@/lib/server/role-resolver";
 import {
   getSupabaseAdminClient,
   getSupabasePublicServerClient,
@@ -19,7 +18,6 @@ export { DEFAULT_SITE_CONFIG, sanitizeCtaHref, sanitizeSiteConfigInput };
 const SITE_SETTINGS_KEY = "global_config";
 export const SITE_CONFIG_STATS_KEY = "_shioriSiteConfig";
 const SITE_CONFIG_TTL_MS = 15_000;
-const CREATOR_HANDLE_SET = new Set<string>(["6t79", "enzolepg63"]);
 
 const PROJECT_DATA_DIR = process.env.SHIORI_DATA_DIR
   ? path.resolve(process.env.SHIORI_DATA_DIR)
@@ -166,18 +164,12 @@ export async function getSiteConfig(options?: {
       try {
         const { data: pubRows } = await client
           .from("public_profiles")
-          .select("username, display_name, role, stats_summary")
+          .select("role, stats_summary")
           .limit(300);
 
         if (Array.isArray(pubRows)) {
           for (const row of pubRows) {
-            const unameNorm = normalizeIdentityHandle(String(row.username || ""));
-            const dnameNorm = normalizeIdentityHandle(String(row.display_name || ""));
-            const isCreatorRow =
-              row.role === "creator" ||
-              CREATOR_HANDLE_SET.has(unameNorm) ||
-              CREATOR_HANDLE_SET.has(dnameNorm);
-            if (!isCreatorRow) continue;
+            if (row.role !== "creator") continue;
             const summary = row.stats_summary;
             if (summary && typeof summary === "object" && SITE_CONFIG_STATS_KEY in summary) {
               const hydrated = hydrateRawConfig(

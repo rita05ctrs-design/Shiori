@@ -2,7 +2,6 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { ADMIN_GRANTABLE_BADGE_IDS } from "@/lib/badges";
-import { normalizeIdentityHandle } from "@/lib/server/role-resolver";
 import { getSupabaseAdminClient, getSupabaseServerClient } from "@/lib/supabase/server";
 import type { UnlockedBadgeRecord } from "@/types/media";
 import {
@@ -23,7 +22,6 @@ const ADMIN_GRANTS_SITE_KEY = "admin_grants_v1";
 export const ADMIN_GRANTS_STATS_KEY = "_shioriAdminGrants";
 
 const GRANTABLE_SET = new Set<string>(ADMIN_GRANTABLE_BADGE_IDS);
-const CREATOR_HANDLE_SET = new Set<string>(["6t79", "enzolepg63"]);
 
 const PROJECT_DATA_DIR = process.env.SHIORI_DATA_DIR
   ? path.resolve(process.env.SHIORI_DATA_DIR)
@@ -200,17 +198,11 @@ export async function readAdminGrantsLedger(): Promise<AdminGrantsLedger> {
       try {
         const { data: pubRows } = await supabase
           .from("public_profiles")
-          .select("username, display_name, role, stats_summary")
+          .select("role, stats_summary")
           .limit(300);
         if (Array.isArray(pubRows)) {
           for (const row of pubRows) {
-            const unameNorm = normalizeIdentityHandle(String(row.username || ""));
-            const dnameNorm = normalizeIdentityHandle(String(row.display_name || ""));
-            const isCreatorRow =
-              row.role === "creator" ||
-              CREATOR_HANDLE_SET.has(unameNorm) ||
-              CREATOR_HANDLE_SET.has(dnameNorm);
-            if (!isCreatorRow) continue;
+            if (row.role !== "creator") continue;
             const summary = row.stats_summary;
             if (summary && typeof summary === "object" && ADMIN_GRANTS_STATS_KEY in summary) {
               candidates.push(
