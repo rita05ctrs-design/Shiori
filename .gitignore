@@ -30,3 +30,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# playwright mcp output
+/.playwright-mcp/
+
+# real-sfx generated index
+/.claude/skills/real-sfx/library_index.json
+__pycache__/
