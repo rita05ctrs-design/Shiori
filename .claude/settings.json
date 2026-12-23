@@ -1,0 +1,63 @@
+{
+  "enabledPlugins": {
+    "impeccable@impeccable": true,
+    "hyperframes@hyperframes": true,
+    "last30days@last30days-skill": true,
+    "claudex-loop@claudex-loop": true,
+    "earshot@earshot": true
+  },
+  "extraKnownMarketplaces": {
+    "impeccable": {
+      "source": {
+        "source": "github",
+        "repo": "pbakaus/impeccable",
+        "sparsePaths": [
+          ".claude-plugin",
+          "plugin"
+        ]
+      }
+    },
+    "hyperframes": {
+      "source": {
+        "source": "github",
+        "repo": "heygen-com/hyperframes",
+        "sparsePaths": [
+          ".claude-plugin",
+          "skills"
+        ]
+      }
+    },
+    "last30days-skill": {
+      "source": {
+        "source": "github",
+        "repo": "mvanhorn/last30days-skill",
+        "sparsePaths": [
+          ".claude-plugin",
+          "skills"
+        ]
+      }
+    },
+    "claudex-loop": {
+      "source": {
+        "source": "github",
+        "repo": "chaseai-yt/claudex-loop",
+        "sparsePaths": [
+          ".claude-plugin",
+          "skills",
+          "scripts"
+        ]
+      }
+    },
+    "earshot": {
+      "source": {
+        "source": "github",
+        "repo": "Leonxlnx/earshot",
+        "sparsePaths": [
+          ".claude-plugin",
+          "skills",
+          "commands"
+        ]
+      }
+    }
+  }
+}
