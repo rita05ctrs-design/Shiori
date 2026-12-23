@@ -397,7 +397,7 @@ export async function resolveServerActor(): Promise<ActiveActor> {
         const role = resolveEffectiveRole({
           dbRole,
           email: user.email ?? null,
-          anilistUserId,
+          // SECURITY: profiles.anilist_user_id is writable by its owner, so it grants no role.
           username,
           displayName,
         });
@@ -431,7 +431,7 @@ export async function resolveServerActor(): Promise<ActiveActor> {
         const anilistUserId = acct.anilistOAuth?.userId ?? null;
         const role = resolveEffectiveRole({
           dbRole: acct.role,
-          email: acct.email,
+          email: process.env.NODE_ENV === "production" ? null : acct.email,
           anilistUserId,
           username: acct.username,
           displayName: acct.displayName,
@@ -519,7 +519,7 @@ export function getAllLocalCommunityProfiles(): PublicUserProfile[] {
       const key = u.username.toLowerCase();
       const effectiveRole = resolveEffectiveRole({
         dbRole: u.role,
-        email: u.email,
+        email: process.env.NODE_ENV === "production" ? null : u.email,
         anilistUserId: u.anilistOAuth?.userId ?? null,
         username: u.username,
         displayName: u.displayName,
@@ -746,7 +746,7 @@ export function updateLocalUserAdminGrants(
     finalBadges = nextBadges;
     finalRole = resolveEffectiveRole({
       dbRole: nextRole,
-      email: acct.email,
+      email: process.env.NODE_ENV === "production" ? null : acct.email,
       anilistUserId: acct.anilistOAuth?.userId ?? null,
       username: acct.username,
       displayName: acct.displayName,

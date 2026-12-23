@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { getSupabaseAdminClient, getSupabaseServerClient } from "@/lib/supabase/server";
 import {
   decodeHtmlEntities,
   normalizeContentLanguage,
@@ -448,18 +448,19 @@ export async function POST(request: NextRequest) {
     // 4) Persist to in-memory cache + Supabase `public.media_translations`
     setMemoryCache(cacheKey, translatedHtml);
 
-    if (supabase && mediaId > 0) {
+    // SECURITY: shared cache is written with the service key only, so visitors can't poison it.
+    const writer = getSupabaseAdminClient();
+    if (writer && mediaId > 0) {
       try {
         if (!hadExistingDbRow) {
-          // Insert works cleanly for both anon and authenticated under hardened RLS
-          await supabase.from("media_translations").insert({
+          await writer.from("media_translations").insert({
             media_id: mediaId,
             lang: targetLang,
             translated_description: translatedHtml,
             updated_at: new Date().toISOString(),
           });
         } else {
-          await supabase
+          await writer
             .from("media_translations")
             .update({
               translated_description: translatedHtml,
