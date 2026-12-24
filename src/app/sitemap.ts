@@ -41,6 +41,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "hourly",
       priority: 0.8,
     },
+    ...["/wrapped", "/support", "/mentions-legales", "/confidentialite"].map((path) => ({
+      url: `${SITE_URL}${path}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.4,
+    })),
   ];
 
   // Include flagship anime & manga detail URLs from verified seed catalog

@@ -1347,10 +1347,12 @@ export async function fetchMediaDetail(id: number): Promise<MediaDetail | null> 
     }
 
     return detail;
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.message === "AniList HTTP 404") return null;
     const seed = getSeedData();
     const match = seed.all.find((m) => m.id === id);
-    if (!match) return null;
+    // An AniList outage must not look like a missing title (a 404 would unindex the page)
+    if (!match) throw err;
     return {
       ...match,
       source: "MANGA",

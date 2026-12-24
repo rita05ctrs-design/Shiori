@@ -255,6 +255,7 @@ Le schéma PostgreSQL complet se trouve dans `supabase/schema.sql`, complété p
 1. Ouvrez le **SQL Editor** de votre projet Supabase.
 2. Exécutez `supabase/schema.sql` pour créer les tables, index et politiques RLS de base.
 3. Exécutez `supabase/migrations/20261123_shiori_v2_enhancements.sql` pour activer la fonction `public.is_pair_blocked()`, les politiques de blocage bilatéral, les tables de modération et les règles RLS renforcées.
+4. Exécutez ensuite les autres fichiers de `supabase/migrations/` dans l'ordre de leur date, **avant** de déployer le code. Ceux du 24/12/2026 : règles d'amitié, suppression de compte, compteurs d'audience anonymes.
 
 ---
 

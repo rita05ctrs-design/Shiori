@@ -12,6 +12,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `@${decoded} — Profil`,
     description: `Découvrez le profil public Shiori de @${decoded} : animés et mangas favoris, Voice Actors (Seiyuu) favoris et statistiques.`,
+    alternates: { canonical: `/profile/${encodeURIComponent(decoded)}` },
   };
 }
 

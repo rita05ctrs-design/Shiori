@@ -120,13 +120,9 @@ export function GlobalAnnouncementBanner() {
     const realtimeChannel = supabase
       ? supabase
           .channel(SUPABASE_ANNOUNCEMENT_CHANNEL)
-          .on("broadcast", { event: SUPABASE_ANNOUNCEMENT_EVENT }, (msg) => {
-            const payload = msg?.payload as { config?: SiteConfig } | undefined;
-            if (payload?.config) {
-              applyConfig(payload.config, true);
-            } else {
-              void loadConfig(false);
-            }
+          // SECURITY: anyone can post on this public channel, so it only signals "reload"
+          .on("broadcast", { event: SUPABASE_ANNOUNCEMENT_EVENT }, () => {
+            void loadConfig(false);
           })
           .on(
             "postgres_changes",

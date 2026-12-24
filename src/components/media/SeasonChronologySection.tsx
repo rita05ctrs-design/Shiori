@@ -25,7 +25,7 @@ interface SeasonChronologySectionProps {
 }
 
 function getSeasonHref(entry: SeasonTimelineEntry): string {
-  return entry.type === "ANIME" ? `/anime/${entry.id}` : `/media/${entry.id}`;
+  return `/media/${entry.id}`;
 }
 
 export function SeasonChronologySection({

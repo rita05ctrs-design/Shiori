@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -48,6 +49,7 @@ export function AuthModal() {
     signInWithSupabase,
     signUpWithSupabase,
     signInWithGoogle,
+    requestPasswordReset,
   } = useShiori();
   const { tr } = useTranslation();
 
@@ -94,7 +96,8 @@ export function AuthModal() {
               keepCurrentLibrary: keepLibrary,
             });
       setFeedback(res);
-      if (res.ok) {
+      // A sign-up waiting for its confirmation e-mail keeps the message on screen
+      if (res.ok && !res.message.startsWith("Vérifiez")) {
         setTimeout(() => {
           setAuthModalOpen(false);
           setDisplayName("");
@@ -104,6 +107,21 @@ export function AuthModal() {
           setFeedback(null);
         }, 650);
       }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!email.includes("@")) {
+      setFeedback({ ok: false, message: tr("Indiquez d'abord votre adresse e-mail.") });
+      return;
+    }
+    setFeedback(null);
+    setSubmitting(true);
+    try {
+      const res = await requestPasswordReset(email);
+      setFeedback({ ok: res.ok, message: tr(res.message) });
     } finally {
       setSubmitting(false);
     }
@@ -370,6 +388,17 @@ export function AuthModal() {
                       </button>
                     </div>
 
+                    {tab === "signin" && supabaseReady && (
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => void handleForgotPassword()}
+                        className="mt-1 py-1.5 text-xs text-accent-soft hover:text-white underline underline-offset-2 cursor-pointer disabled:opacity-60"
+                      >
+                        {tr("Mot de passe oublié ?")}
+                      </button>
+                    )}
+
                     {/* Live password strength segments */}
                     {tab === "signup" && password.length > 0 && (
                       <div className="mt-2 grid grid-cols-3 gap-1.5">
@@ -458,6 +487,18 @@ export function AuthModal() {
                       : tr("Se connecter")}
                 </span>
               </motion.button>
+
+              {tab === "signup" && (
+                <p className="text-[11px] text-[#83889C] text-center">
+                  <Link
+                    href="/confidentialite"
+                    onClick={() => setAuthModalOpen(false)}
+                    className="underline underline-offset-2 hover:text-white"
+                  >
+                    {tr("Comment Shiori utilise vos données")}
+                  </Link>
+                </p>
+              )}
             </form>
           </motion.div>
         </div>

@@ -44,5 +44,9 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // An expired reset link must lead to the page that explains it
+  if (nextPath === "/reset-password") {
+    return NextResponse.redirect(`${origin}/reset-password`);
+  }
   return NextResponse.redirect(`${origin}/settings?auth_error=oauth_callback`);
 }

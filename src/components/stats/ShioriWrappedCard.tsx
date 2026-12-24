@@ -7,6 +7,7 @@ import {
   Sparkles,
   Download,
   Copy,
+  Share2,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -21,6 +22,8 @@ import {
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { computeShioriWrapped } from "@/lib/stats";
+import { track } from "@/lib/track";
+import { encodeWrappedShare } from "@/lib/wrapped-share";
 import { cn } from "@/lib/utils";
 
 const TOTAL_SLIDES = 4;
@@ -100,6 +103,23 @@ export function ShioriWrappedCard() {
         title: tr("Copie bloquée par le navigateur"),
         variant: "warning",
       });
+    }
+  };
+
+  const handleShareLink = async () => {
+    const url = `${window.location.origin}/wrapped/${encodeWrappedShare(wrapped)}`;
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: `Shiori Wrapped ${wrapped.year}`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        toast({ title: tr("Lien copié !"), variant: "success" });
+      }
+      track("share");
+    } catch (err) {
+      // Closing the native share sheet is not a failure
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      toast({ title: tr("Copie bloquée par le navigateur"), variant: "warning" });
     }
   };
 
@@ -229,13 +249,14 @@ export function ShioriWrappedCard() {
     // Footer watermark
     ctx.fillStyle = "#7D8296";
     ctx.font = "500 20px monospace";
-    ctx.fillText("SHIORI (栞) — ANIME & MANGA", 96, h - 86);
+    ctx.fillText(`SHIORI (栞)  ·  ${window.location.host}/wrapped`, 96, h - 86);
 
     const url = canvas.toDataURL("image/png");
     const a = document.createElement("a");
     a.href = url;
     a.download = `shiori-wrapped-${wrapped.year}-${profile.username}.png`;
     a.click();
+    track("share");
     toast({
       title: tr("Carte Shiori Wrapped {year} téléchargée", { year: wrapped.year }),
       variant: "success",
@@ -297,6 +318,15 @@ export function ShioriWrappedCard() {
               ))}
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => void handleShareLink()}
+            className="h-9 px-4 rounded-full bg-white text-[#090A0F] hover:bg-[#ECEBE6] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>{tr("Partager le lien")}</span>
+          </button>
 
           <button
             type="button"

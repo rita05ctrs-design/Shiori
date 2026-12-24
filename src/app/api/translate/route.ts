@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { fetchMediaDetail } from "@/lib/anilist";
 import { getSupabaseAdminClient, getSupabaseServerClient } from "@/lib/supabase/server";
 import {
   decodeHtmlEntities,
@@ -365,14 +366,11 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const cacheKey =
-      mediaId > 0
-        ? `media:${mediaId}:${targetLang}:${sanitizedOriginal.length}`
-        : `hash:${crypto
-            .createHash("sha256")
-            .update(`${targetLang}:${rawText}`)
-            .digest("hex")
-            .slice(0, 20)}`;
+    // Keyed by the text itself, so a caller can only ever reuse a translation of what they sent
+    const cacheKey = `hash:${crypto
+      .createHash("sha256")
+      .update(`${targetLang}:${rawText}`)
+      .digest("hex")}`;
 
     // 1) Fast server in-memory cache
     const memHit = getMemoryCache().get(cacheKey);
@@ -449,8 +447,10 @@ export async function POST(request: NextRequest) {
     setMemoryCache(cacheKey, translatedHtml);
 
     // SECURITY: shared cache is written with the service key only, so visitors can't poison it.
-    const writer = getSupabaseAdminClient();
-    if (writer && mediaId > 0) {
+    // The text comes from the visitor: share its translation only if it is AniList's own synopsis.
+    const writer = mediaId > 0 ? getSupabaseAdminClient() : null;
+    const official = writer ? await fetchMediaDetail(mediaId).catch(() => null) : null;
+    if (writer && sanitizeSynopsisHtml(official?.description) === sanitizedOriginal) {
       try {
         if (!hadExistingDbRow) {
           await writer.from("media_translations").insert({
