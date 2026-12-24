@@ -82,10 +82,10 @@ export function AniListImportCard() {
       if (connectedUser) setUsername(connectedUser);
       const storageMsg =
         storage === "supabase"
-          ? tr("Jeton OAuth chiffré sauvegardé dans Supabase (table profiles).")
+          ? tr("AniList est relié à votre compte Shiori.")
           : sbWarn
-            ? tr("Connecté en session serveur chiffrée (Supabase : {warn}).", { warn: sbWarn })
-            : tr("Connecté en session serveur chiffrée. Connectez votre compte Supabase pour le sauvegarder aussi dans la table profiles.");
+            ? tr("AniList est relié sur cet appareil, mais pas encore sauvegardé sur votre compte.")
+            : tr("AniList est relié sur cet appareil. Connectez-vous à Shiori pour le garder partout.");
 
       setOauthNotice({
         kind: sbWarn ? "warning" : "success",
@@ -108,7 +108,7 @@ export function AniListImportCard() {
           : oauthErr === "not_configured"
             ? tr("ANILIST_CLIENT_ID / ANILIST_CLIENT_SECRET non configurés dans .env.local.")
             : oauthErr === "invalid_state"
-              ? tr("Vérification de sécurité OAuth expirée. Réessayez de vous connecter.")
+              ? tr("La vérification a expiré. Réessayez de vous connecter.")
               : oauthErr;
       setOauthNotice({ kind: "error", message: friendly });
       const cleanUrl = `${window.location.pathname}${window.location.hash || "#anilist-sync"}`;
@@ -266,10 +266,9 @@ export function AniListImportCard() {
                     </p>
                     <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-mono text-emerald-300">
                       {anilistConnection.storage === "supabase"
-                        ? tr("Stocké dans Supabase profiles")
-                        : anilistConnection.storage === "account"
-                          ? tr("Stocké sur compte Shiori")
-                          : tr("Session serveur chiffrée")}
+                        || anilistConnection.storage === "account"
+                        ? tr("Relié à votre compte")
+                        : tr("Relié sur cet appareil")}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 mt-0.5 text-[11px] text-[#8E93A6]">
@@ -616,11 +615,11 @@ export function AniListImportCard() {
                 <Cloud className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
                   {result.supabaseSync.authenticated && result.supabaseSync.statsSaved
-                    ? `Supabase: ${result.supabaseSync.entriesSaved} ${t("common.titles")}`
+                    ? tr("{n} titres sauvegardés sur votre compte.", { n: result.supabaseSync.entriesSaved })
                     : result.supabaseSync.error
-                      ? `Supabase: ${result.supabaseSync.error}`
+                      ? tr("Sauvegarde en ligne impossible pour le moment. Vos titres sont gardés sur cet appareil.")
                       : profile.mode === "supabase"
-                        ? "Supabase synced."
+                        ? tr("Sauvegardé sur votre compte.")
                         : t("nav.localMode")}
                 </span>
               </div>

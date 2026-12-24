@@ -24,6 +24,7 @@ import {
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { HeroShowcase } from "@/components/media/HeroShowcase";
+import { StarterPicker, StarterSchedule } from "@/components/home/HomeStarter";
 import { HomeWelcome } from "@/components/home/HomeWelcome";
 import { HomeWeeklyCheckStrip } from "@/components/episodes/HomeWeeklyCheckStrip";
 import { PersonalizedRecommendationsSection } from "@/components/media/PersonalizedRecommendationsSection";
@@ -40,7 +41,7 @@ const SECTION_LABELS: Record<HomeSectionId, { title: string; hint: string }> = {
   hero: { title: "À la une", hint: "Affiche principale en haut de l'accueil" },
   trending_season: {
     title: "Tendances de la saison",
-    hint: "Carrousel immersif des animés les plus suivis",
+    hint: "Les animés les plus suivis en ce moment",
   },
   weekly_episodes: {
     title: "Sorties de la semaine",
@@ -103,6 +104,22 @@ export function HomeDashboardClient({
     hydrated,
   } = useShiori();
   const [customizing, setCustomizing] = useState(false);
+  // Newcomer steps: choosing titles, then the titles just added
+  const [starter, setStarter] = useState<"picking" | MediaItem[] | null>(null);
+  const starterItems = useMemo(() => {
+    const airing = data.airingToday
+      .map((slot) => slot.media)
+      .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+    const all = [...data.trending, ...airing, ...data.popular].filter(
+      (m, i, list) =>
+        m.status !== "NOT_YET_RELEASED" && list.findIndex((other) => other.id === m.id) === i
+    );
+    // Titles with a known next episode first: that date is what the next step shows
+    return [
+      ...all.filter((m) => m.nextAiringEpisode),
+      ...all.filter((m) => !m.nextAiringEpisode),
+    ].slice(0, 18);
+  }, [data.trending, data.airingToday, data.popular]);
 
   const stats = useMemo(
     () => computeLibraryAnalytics(library, activity),
@@ -153,8 +170,19 @@ export function HomeDashboardClient({
         );
 
       case "recommendations":
-        // Nothing to base a personal suggestion on yet
-        if (library.length === 0) return null;
+        if (!hydrated) return null;
+        // Too few titles to claim anything about the visitor's taste
+        if (library.length < 3) {
+          return (
+            <MediaRail
+              key="recommendations"
+              title={tr("Pour bien commencer")}
+              subtitle={tr("Les plus populaires. Ajoute 3 titres pour avoir des suggestions à ton goût.")}
+              href="/discover?sort=POPULARITY_DESC&type=ANIME"
+              items={data.popular.filter((m) => !library.some((e) => e.mediaId === m.id))}
+            />
+          );
+        }
         return <PersonalizedRecommendationsSection key="recommendations" />;
 
       case "catalog_rails":
@@ -358,14 +386,18 @@ export function HomeDashboardClient({
     <div className="pb-24 md:pb-12">
       {/* Until the list is read from storage both are rendered, and CSS shows the right one:
           <html data-returning> is set before first paint (see THEME_BOOT_SCRIPT) */}
-      {!hydrated || library.length === 0 ? (
-        <HomeWelcome items={data.trending} />
+      {Array.isArray(starter) ? (
+        <StarterSchedule items={starter} onClose={() => setStarter(null)} />
+      ) : hydrated && starter === "picking" && library.length === 0 ? (
+        <StarterPicker items={starterItems} onDone={setStarter} />
+      ) : !hydrated || library.length === 0 ? (
+        <HomeWelcome items={data.trending} onStart={() => setStarter("picking")} />
       ) : (
         <h1 className="sr-only">Shiori</h1>
       )}
 
       {/* Compact Cinematic Hero Showcase */}
-      {hydrated && library.length === 0 ? null : heroVisible ? (
+      {hydrated && (library.length === 0 || Array.isArray(starter)) ? null : heroVisible ? (
         <div className={hydrated ? undefined : "home-hero-pending"}>
           <HeroShowcase items={data.hero} featuredHero={featuredHero} />
         </div>

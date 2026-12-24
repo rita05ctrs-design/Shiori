@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { refuseOverAiQuota } from "@/lib/server/ai-quota";
 import { normalizeContentLanguage } from "@/lib/i18n";
 import {
   applyLiveEpisodeAdjustment,
@@ -455,7 +456,7 @@ export async function POST(req: Request) {
     // Tier 3 (Strict Anti-Hallucination Gemini Fallback — ONLY when MangaUpdates had no data)
     // Only accepts `confidence === "high"`; medium/low guesses are discarded so we never display fake chapters.
     const apiKey = sanitizeApiKey(process.env.GEMINI_API_KEY);
-    if (!apiKey) {
+    if (!apiKey || (await refuseOverAiQuota(req, "lookup"))) {
       return NextResponse.json({ data: null, source: "unavailable" });
     }
 

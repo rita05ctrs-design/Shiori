@@ -7,7 +7,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import type { MediaItem } from "@/types/media";
 
 /** First screen of a visitor whose list is still empty. */
-export function HomeWelcome({ items }: { items: MediaItem[] }) {
+export function HomeWelcome({ items, onStart }: { items: MediaItem[]; onStart: () => void }) {
   const { openAuthModal, isAuthenticated } = useShiori();
   const { tr } = useTranslation();
 
@@ -21,12 +21,13 @@ export function HomeWelcome({ items }: { items: MediaItem[] }) {
           {tr("Shiori retient ton épisode, t'annonce le prochain et te dit où le regarder.")}
         </p>
         <div className="mt-7 flex flex-col sm:flex-row gap-3">
-          <Link
-            href="/discover"
-            className="inline-flex items-center justify-center h-12 px-6 rounded-full bg-accent hover:bg-accent-hover text-accent-fg text-sm font-semibold transition-colors"
+          <button
+            type="button"
+            onClick={onStart}
+            className="inline-flex items-center justify-center h-12 px-6 rounded-full bg-accent hover:bg-accent-hover text-accent-fg text-sm font-semibold transition-colors cursor-pointer"
           >
             {tr("Commencer sans compte")}
-          </Link>
+          </button>
           <Link
             href="/settings#anilist"
             className="inline-flex items-center justify-center h-12 px-6 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/[0.14] text-white text-sm font-semibold transition-colors"

@@ -901,14 +901,6 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Seiyuu e Dublagem",
     ja: "声優＆キャスト",
   },
-  "Seiyuu & Doublage · API AniList": {
-    en: "Seiyuu & Voice Acting · AniList API",
-    es: "Seiyuu y Doblaje · API AniList",
-    de: "Seiyuu & Synchronsprecher · AniList API",
-    it: "Seiyuu e Doppiaggio · API AniList",
-    pt: "Seiyuu e Dublagem · API AniList",
-    ja: "声優＆キャスト · AniList API",
-  },
   "Seiyuu à l'honneur": {
     en: "Featured Voice Actors",
     es: "Seiyuu destacados",
@@ -932,14 +924,6 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     it: "Sensibile alle emozioni autentiche, ai legami umani e alle storie calorose.",
     pt: "Sensível às emoções genuínas, laços humanos e histórias acolhedoras.",
     ja: "繊細な感情や人との絆、心温まる物語を大切にするタイプ。",
-  },
-  "Session serveur chiffrée": {
-    en: "Encrypted server session",
-    es: "Sesión de servidor cifrada",
-    de: "Verschlüsselte Serversitzung",
-    it: "Sessione server cifrata",
-    pt: "Sessão de servidor criptografada",
-    ja: "暗号化サーバーセッション",
   },
   "Shiori IA & APIs externes": {
     en: "Shiori AI & External APIs",
@@ -1076,22 +1060,6 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     it: "Stati",
     pt: "Status",
     ja: "ステータス",
-  },
-  "Stocké dans Supabase profiles": {
-    en: "Stored in Supabase profiles",
-    es: "Guardado en Supabase profiles",
-    de: "In Supabase profiles gespeichert",
-    it: "Salvato in Supabase profiles",
-    pt: "Salvo em Supabase profiles",
-    ja: "Supabase profiles に保存済み",
-  },
-  "Stocké sur compte Shiori": {
-    en: "Stored on Shiori account",
-    es: "Guardado en cuenta Shiori",
-    de: "Im Shiori-Konto gespeichert",
-    it: "Salvato su account Shiori",
-    pt: "Salvo na conta Shiori",
-    ja: "Shioriアカウントに保存済み",
   },
   "Stratège des Grandes Épopées": {
     en: "Strategist of Grand Epics",
@@ -1805,14 +1773,6 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Seu feed atual",
     ja: "現在の視聴フィード",
   },
-  "Votre rétrospective éditoriale générée en direct depuis votre bibliothèque et vos notes.": {
-    en: "Your editorial retrospective generated live from your library and scores.",
-    es: "Tu retrospectiva editorial generada en directo a partir de tu biblioteca y notas.",
-    de: "Dein redaktioneller Rückblick, live generiert aus deiner Bibliothek und deinen Bewertungen.",
-    it: "Il tuo riepilogo editoriale generato in tempo reale dalla tua libreria e dai tuoi voti.",
-    pt: "Sua retrospectiva editorial gerada ao vivo a partir da sua biblioteca e notas.",
-    ja: "ライブラリとスコアからリアルタイム生成された年間振り返り。",
-  },
   "Vous": {
     en: "You",
     es: "Tú",
@@ -1892,14 +1852,6 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     it: "Vista tabella",
     pt: "Vista tabela",
     ja: "テーブル表示",
-  },
-  "Vérification de sécurité OAuth expirée. Réessayez de vous connecter.": {
-    en: "OAuth security check expired. Please try connecting again.",
-    es: "La verificación de seguridad OAuth caducó. Intenta conectarte de nuevo.",
-    de: "OAuth-Sicherheitsprüfung abgelaufen. Bitte erneut verbinden.",
-    it: "Verifica di sicurezza OAuth scaduta. Riprova a connetterti.",
-    pt: "Verificação de segurança OAuth expirada. Tente conectar novamente.",
-    ja: "OAuthセキュリティ検証の有効期限が切れました。再度連携してください。",
   },
   "débloqués": {
     en: "unlocked",
@@ -3334,14 +3286,6 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     it: "Pura adrenalina, brividi e combattimenti grandiosi",
     pt: "Adrenalina pura, arrepios e batalhas grandiosas",
     ja: "胸が熱くなる激闘と高揚感あふれる展開",
-  },
-  "Shiori est un projet indépendant, 100 % gratuit et sans publicité, développé par 6t79. Aucun frais de serveur ou d'hébergement ne vous est inventé ici : le seul coût financé aujourd'hui est Antigravity, l'IA utilisée pour concevoir, coder et faire évoluer l'application. Chaque soutien est totalement libre et facultatif.": {
-    en: "Shiori is a 100% free, ad-free independent project created by 6t79. No made-up server or hosting bills here: the only cost actually funded today is Antigravity, the AI used to design, code, and improve the app. Any support is completely optional.",
-    es: "Shiori es un proyecto independiente, 100 % gratuito y sin anuncios, creado por 6t79. Aquí no se inventan gastos de servidores ni alojamiento: el único coste real financiado hoy es Antigravity, la IA utilizada para diseñar, programar y mejorar la app. Cualquier apoyo es totalmente opcional.",
-    de: "Shiori ist ein 100 % kostenloses, werbefreies Indie-Projekt von 6t79. Hier werden keine erfundenen Server- oder Hostingkosten behauptet: Die einzigen tatsächlichen Kosten sind heute Antigravity, die KI zur Entwicklung und Verbesserung der App. Jede Unterstützung ist komplett freiwillig.",
-    it: "Shiori è un progetto indipendente, 100% gratuito e senza pubblicità, creato da 6t79. Nessuna spesa inventata per server o hosting: l'unico costo reale sostenuto oggi è Antigravity, l'IA usata per progettare, programmare e migliorare l'app. Ogni supporto è del tutto facoltativo.",
-    pt: "Shiori é um projeto independente, 100% gratuito e sem anúncios, criado por 6t79. Nenhuma conta inventada de servidor ou hospedagem aqui: o único custo financiado hoje é o Antigravity, a IA usada para projetar, programar e evoluir o app. Todo apoio é totalmente opcional.",
-    ja: "Shioriは 6t79 が制作した完全無料・広告なしの個人プロジェクトです。架空のサーバー代や維持費を語ることはありません。現在実際にかかっている費用は、アプリの開発・改善に使っているAI「Antigravity」だけです。ご支援は完全に任意です。",
   },
   "En toute honnêteté : Shiori ne vous invente aucune facture. Voici exactement à quoi sert votre soutien.": {
     en: "With complete honesty: Shiori doesn't invent fake bills. Here is exactly what your support goes toward.",

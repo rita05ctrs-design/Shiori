@@ -117,13 +117,13 @@ export function PersonalizedRecommendationsSection() {
           </h2>
           {analyzedGenres.length > 0 ? (
             <p className="text-xs sm:text-sm text-[#868B9F] mt-0.5">
-              {tr("Basé sur tes affinités ({genres}) — absents de ta liste", {
+              {tr("D'après les genres de ta liste : {genres}", {
                 genres: analyzedGenres.map((g) => tGenre(g)).join(" · "),
               })}
             </p>
           ) : (
             <p className="text-xs sm:text-sm text-[#868B9F] mt-0.5">
-              {tr("Des pépites calibrées sur tes meilleures notes")}
+              {tr("D'après les titres de ta liste")}
             </p>
           )}
         </div>

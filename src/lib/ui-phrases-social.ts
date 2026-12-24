@@ -120,14 +120,6 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Projeto Independente",
     ja: "インディープロジェクト",
   },
-  "100% gratuit · Sans publicité intrusive": {
-    en: "100% free · No intrusive ads",
-    es: "100% gratis · Sin anuncios intrusivos",
-    de: "100% kostenlos · Keine störende Werbung",
-    it: "100% gratuito · Senza pubblicità invasiva",
-    pt: "100% gratuito · Sem anúncios invasivos",
-    ja: "完全無料 · 邪魔な広告なし",
-  },
   "Aidez Shiori (栞) à rester libre et indépendant.": {
     en: "Help Shiori (栞) stay free and independent.",
     es: "Ayuda a Shiori (栞) a seguir siendo libre e independiente.",
@@ -378,22 +370,6 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
   },
 
   // === AuthModal ===
-  "Cloud Supabase actif": {
-    en: "Supabase Cloud active",
-    es: "Nube Supabase activa",
-    de: "Supabase Cloud aktiv",
-    it: "Cloud Supabase attivo",
-    pt: "Nuvem Supabase ativa",
-    ja: "Supabaseクラウド有効",
-  },
-  "Inscriptions actives": {
-    en: "Sign-ups open",
-    es: "Registros activos",
-    de: "Registrierung offen",
-    it: "Registrazioni attive",
-    pt: "Cadastros abertos",
-    ja: "新規登録受付中",
-  },
   "Créer votre compte Shiori": {
     en: "Create your Shiori account",
     es: "Crea tu cuenta de Shiori",
@@ -1265,14 +1241,6 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     it: "Area riservata al Creatore",
     pt: "Área exclusiva do Criador",
     ja: "クリエイター専用エリア",
-  },
-  "Bilan annuel personnalisé · 100% données réelles": {
-    en: "Personalized annual recap · 100% real data",
-    es: "Resumen anual personalizado · 100% datos reales",
-    de: "Persönlicher Jahresrückblick · 100% echte Daten",
-    it: "Bilancio annuale personalizzato · 100% dati reali",
-    pt: "Resumo anual personalizado · 100% dados reais",
-    ja: "パーソナライズ年間まとめ · 100%実データ",
   },
   "Copier le résumé": {
     en: "Copy summary",

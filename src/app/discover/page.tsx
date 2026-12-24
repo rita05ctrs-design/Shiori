@@ -28,7 +28,11 @@ export default async function DiscoverPage() {
         </div>
       }
     >
-      <DiscoverClient initialItems={initial.items} initialTotal={initial.total} />
+      <DiscoverClient
+        initialItems={initial.items}
+        initialTotal={initial.total}
+        initialDegraded={initial.degraded}
+      />
     </Suspense>
   );
 }

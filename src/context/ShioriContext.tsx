@@ -132,6 +132,8 @@ const STORAGE_KEYS = {
   pendingSync: "shiori_pending_sync_v1",
   /** E-mail that signed up asking for an empty library. */
   freshStart: "shiori_fresh_start_v1",
+  /** Set once the visitor was invited to create an account. */
+  signupInvite: "shiori_signup_invite_v1",
 };
 
 export const DEFAULT_DISPLAY_PREFS: DisplayPreferences = {
@@ -217,9 +219,11 @@ interface ShioriContextValue {
         | "startedAt"
         | "completedAt"
       >
-    >
+    >,
+    options?: { quiet?: boolean }
   ) => void;
-  quickAdd: (media: MediaItem, status?: LibraryStatus) => void;
+  /** `quiet` skips the confirmation message, for several titles added at once. */
+  quickAdd: (media: MediaItem, status?: LibraryStatus, options?: { quiet?: boolean }) => void;
   incrementProgress: (mediaId: number, delta?: number) => void;
   incrementVolumeProgress: (mediaId: number, delta?: number) => void;
   toggleFavorite: (mediaId: number) => void;
@@ -1286,7 +1290,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
             lastSyncWarnRef.current = Date.now();
             toast({
               title: "Hors ligne · sauvegarde locale active",
-              description: "Impossible de joindre le serveur Shiori. Aucune donnée n'est perdue.",
+              description: "Tes changements restent sur cet appareil. Rien n'est perdu.",
               variant: "warning",
             });
           }
@@ -2658,10 +2662,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         setProfile((prev) => ({ ...prev, avatarUrl: res.url }));
         toast({
           title: "Photo de profil mise à jour",
-          description:
-            res.storage === "supabase"
-              ? "Image hébergée sur Supabase Storage et appliquée partout."
-              : "Photo appliquée partout dans Shiori.",
+          description: "Elle apparaît maintenant partout dans Shiori.",
           variant: "success",
         });
         return { ok: true, url: res.url, storage: res.storage };
@@ -3069,7 +3070,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           | "startedAt"
           | "completedAt"
         >
-      >
+      >,
+      options?: { quiet?: boolean }
     ) => {
       const mediaId = Number(isLibraryEntry(media) ? media.mediaId : media.id);
       const currentLib = libraryRef.current;
@@ -3238,18 +3240,39 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
-      toast({
-        title: existing ? "Bibliothèque mise à jour" : "Ajouté à votre bibliothèque",
-        description: `${merged.title} · ${getStatusLabel(merged.status, merged.type)}`,
-        variant: "success",
-        coverImage: merged.coverImage,
-        status: merged.status,
-        mediaId: merged.mediaId,
-        celebrate: !existing || merged.status === "COMPLETED",
-      });
+      if (!options?.quiet) {
+        toast({
+          title: existing ? "Bibliothèque mise à jour" : "Ajouté à votre bibliothèque",
+          description: `${merged.title} · ${getStatusLabel(merged.status, merged.type)}`,
+          variant: "success",
+          coverImage: merged.coverImage,
+          status: merged.status,
+          mediaId: merged.mediaId,
+          celebrate: !existing || merged.status === "COMPLETED",
+        });
+      }
+
+      // Asked once, when the list starts to be worth keeping
+      if (!existing && !isAuthenticated && nextLib.length >= 3) {
+        try {
+          if (localStorage.getItem(STORAGE_KEYS.signupInvite)) return;
+          localStorage.setItem(STORAGE_KEYS.signupInvite, "1");
+        } catch {
+          return;
+        }
+        toast({
+          title: "Ne perds pas ta liste",
+          description: "Un compte gratuit la garde partout.",
+          variant: "info",
+          durationMs: 15_000,
+          action: { label: "Créer un compte", onClick: () => openAuthModal("signup") },
+        });
+      }
     },
     [
       commitLibrary,
+      isAuthenticated,
+      openAuthModal,
       syncAndTrackEntryToCloud,
       addActivity,
       pushNotification,
@@ -3261,8 +3284,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
   );
 
   const quickAdd = useCallback(
-    (media: MediaItem, status: LibraryStatus = "WATCHING") => {
-      upsertEntry(media, { status });
+    (media: MediaItem, status: LibraryStatus = "WATCHING", options?: { quiet?: boolean }) => {
+      upsertEntry(media, { status }, options);
     },
     [upsertEntry]
   );
@@ -3964,7 +3987,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           title: `Profil @${data.user.name} importé !`,
           description: `${data.counts.anime} animes · ${data.counts.manga} mangas${
             finalSupabaseSync.authenticated && finalSupabaseSync.statsSaved
-              ? " · Sauvegardé dans Supabase"
+              ? " · Sauvegardé sur ton compte"
               : ""
           }`,
           variant: "success",
@@ -3976,7 +3999,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       } catch {
         return {
           ok: false,
-          error: "Impossible de joindre l'API AniList. Vérifiez votre connexion internet.",
+          error: "AniList ne répond pas. Vérifiez votre connexion internet.",
         };
       }
     },
@@ -4200,7 +4223,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         setReadNotifIds([]);
         setDismissedNotifIds([]);
         toast({
-          title: "Connecté via Supabase",
+          title: "Connexion réussie",
           description: `Bienvenue, ${name}`,
           variant: "success",
           celebrate: true,
@@ -4344,7 +4367,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           setDismissedNotifIds([]);
           toast({
             title: `Bienvenue sur Shiori, ${displayName} !`,
-            description: "Compte Supabase créé et connecté.",
+            description: "Votre compte est créé.",
             variant: "success",
             celebrate: true,
           });
@@ -4352,7 +4375,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         }
 
         toast({
-          title: "Compte Supabase créé",
+          title: "Votre compte est créé",
           description: "Vérifiez votre boîte e-mail pour confirmer votre inscription.",
           variant: "success",
           celebrate: true,
@@ -4418,7 +4441,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       return {
         ok: false,
         message:
-          "Google OAuth utilise Supabase : renseignez NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_ANON_KEY dans .env.local puis activez le fournisseur Google dans votre tableau de bord Supabase.",
+          "La connexion avec Google est indisponible pour le moment. Utilisez votre e-mail.",
       };
     }
 

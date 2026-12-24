@@ -13,9 +13,7 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
-  ShieldCheck,
   Sparkles,
-  Cloud,
   Library,
   Check,
 } from "lucide-react";
@@ -173,19 +171,6 @@ export function AuthModal() {
                   <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-gradient-to-br from-accent-hover to-accent-deep border border-white/20 text-accent-fg font-serif text-xs shadow">
                     栞
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[10.5px] font-mono uppercase tracking-[0.14em] px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300">
-                    {supabaseReady ? (
-                      <>
-                        <Cloud className="w-3 h-3" />
-                        <span>{tr("Cloud Supabase actif")}</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShieldCheck className="w-3 h-3" />
-                        <span>{tr("Inscriptions actives")}</span>
-                      </>
-                    )}
-                  </span>
                 </div>
                 <h3 className="text-xl font-bold text-white tracking-tight">
                   {tab === "signup"
@@ -270,11 +255,6 @@ export function AuthModal() {
                   />
                 </svg>
                 <span>{tr("Continuer avec Google")}</span>
-                {!supabaseReady && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.08] text-[#9A9EAE]">
-                    Supabase
-                  </span>
-                )}
               </motion.button>
 
               <div className="flex items-center gap-3 text-[10.5px] font-mono uppercase tracking-widest text-[#686D82]">

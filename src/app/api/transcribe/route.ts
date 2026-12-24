@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { refuseOverAiQuota } from "@/lib/server/ai-quota";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/server/rate-limit";
 
 export const runtime = "nodejs";
@@ -215,6 +216,9 @@ export async function POST(request: NextRequest) {
       { status: 413 }
     );
   }
+
+  const refused = await refuseOverAiQuota(request, "chat");
+  if (refused) return refused;
 
   const rawLang = typeof formData.get("lang") === "string" ? String(formData.get("lang")).trim() : "fr";
   const fileName = "name" in fileField && typeof fileField.name === "string" ? fileField.name : "voice.webm";

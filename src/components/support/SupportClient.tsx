@@ -103,7 +103,7 @@ export function SupportClient({ donation }: SupportClientProps) {
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.05] border border-white/[0.1] text-[11px] font-medium text-[#CFD3E0]">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                {tr("100% gratuit · Sans publicité intrusive")}
+                {tr("Gratuit et sans publicité")}
               </span>
             </div>
 
@@ -112,7 +112,7 @@ export function SupportClient({ donation }: SupportClientProps) {
             </h1>
 
             <p className="text-sm sm:text-base text-[#B6BAC9] leading-relaxed">
-              {tr("Shiori est un projet indépendant, 100 % gratuit et sans publicité, développé par 6t79. Aucun frais de serveur ou d'hébergement ne vous est inventé ici : le seul coût financé aujourd'hui est Antigravity, l'IA utilisée pour concevoir, coder et faire évoluer l'application. Chaque soutien est totalement libre et facultatif.")}
+              {tr("Shiori est un projet indépendant créé par 6t79, gratuit et sans publicité. Les dons paient Antigravity, l'IA qui aide à développer le site. Donner est libre et facultatif.")}
             </p>
 
             {/* Primary Configurable Donation Action */}
