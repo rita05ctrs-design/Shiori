@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { ContentWarningBadge } from "@/components/media/ContentWarningBadge";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { cn, getDisplayTitle } from "@/lib/utils";
@@ -81,6 +82,7 @@ export function StarterPicker({
                   alt=""
                   className={cn("w-full h-full object-cover", picked && "opacity-60")}
                 />
+                <ContentWarningBadge media={media} className="absolute top-2 left-2" />
                 {picked && (
                   <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-accent text-accent-fg flex items-center justify-center">
                     <Check className="w-4 h-4 stroke-[3]" />

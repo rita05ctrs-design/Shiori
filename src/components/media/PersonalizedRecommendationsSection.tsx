@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { ContentWarningBadge } from "@/components/media/ContentWarningBadge";
 import { RevealSection } from "@/components/motion/MotionPrimitives";
 import { PosterTiltSurface } from "@/components/motion/PosterTiltSurface";
 import { useDragScroll } from "@/hooks/useDragScroll";
@@ -271,6 +272,8 @@ export function PersonalizedRecommendationsSection() {
                         )}
                         {m.type === "MANGA" ? "Manga" : "Anime"}
                       </span>
+
+                      <ContentWarningBadge media={m} className="absolute top-8 left-2 z-10" />
 
                       {/* Score Pill */}
                       {m.averageScore && (

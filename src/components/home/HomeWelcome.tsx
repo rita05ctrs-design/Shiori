@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { ContentWarningBadge } from "@/components/media/ContentWarningBadge";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { MediaItem } from "@/types/media";
@@ -56,9 +57,10 @@ export function HomeWelcome({ items, onStart }: { items: MediaItem[]; onStart: (
             <Link
               key={media.id}
               href={`/media/${media.id}`}
-              className="block aspect-[2/3] rounded-xl overflow-hidden border border-white/10 hover:border-white/30 transition-colors bg-[#121521]"
+              className="relative block aspect-[2/3] rounded-xl overflow-hidden border border-white/10 hover:border-white/30 transition-colors bg-[#121521]"
             >
               <img src={media.coverImage.large} alt={title} className="w-full h-full object-cover" />
+              <ContentWarningBadge media={media} className="absolute top-2 left-2" />
             </Link>
           );
         })}

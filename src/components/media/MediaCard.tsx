@@ -9,10 +9,7 @@ import { usePosterTilt } from "@/hooks/usePosterTilt";
 import { useLongPress } from "@/hooks/useLongPress";
 import { StreamingIconsStrip } from "@/components/media/WhereToWatchSection";
 import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
-import {
-  getContentWarningToneClasses,
-  resolveContentWarning,
-} from "@/lib/content-warnings";
+import { ContentWarningBadge } from "@/components/media/ContentWarningBadge";
 import {
   cn,
   formatScore,
@@ -41,17 +38,6 @@ export const MediaCard = React.memo(function MediaCard({
   const entry = getEntry(media.id);
   const title = getDisplayTitle(media);
   const statusCfg = entry ? STATUS_CONFIG[entry.status] : null;
-  const contentWarning = resolveContentWarning(media);
-  const warningTone = contentWarning
-    ? getContentWarningToneClasses(contentWarning.level)
-    : null;
-  const warningTooltip = contentWarning
-    ? `${tr(contentWarning.labelKey)} — ${tr(contentWarning.detailKey)}${
-        contentWarning.nudityRank !== null
-          ? ` (${tr("Intensité nudité AniList : {pct}%", { pct: contentWarning.nudityRank })})`
-          : ""
-      }`
-    : undefined;
   const epStatus = resolveRealtimeEpisodeStatus({
     type: media.type,
     episodes: media.episodes,
@@ -156,17 +142,7 @@ export const MediaCard = React.memo(function MediaCard({
                 </span>
               )}
             </div>
-            {contentWarning && warningTone && (
-              <span
-                title={warningTooltip}
-                className={cn(
-                  "px-1.5 py-[2px] rounded-md border text-[9px] sm:text-[9.5px] font-bold uppercase tracking-wider leading-tight pointer-events-auto cursor-help",
-                  warningTone.cardBadge
-                )}
-              >
-                {tr(contentWarning.badgeKey)}
-              </span>
-            )}
+            <ContentWarningBadge media={media} />
           </div>
 
           {/* Top Right: Objective Community Score Pill */}
