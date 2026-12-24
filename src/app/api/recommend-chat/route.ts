@@ -7,6 +7,7 @@ import {
   verifySessionToken,
 } from "@/lib/server/auth-store";
 import { getAniListConnection } from "@/lib/server/anilist-oauth";
+import { refuseOverAiQuota } from "@/lib/server/ai-quota";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/server/rate-limit";
 import { getSeedData } from "@/lib/anilist";
 import { normalizeStreamingLinks } from "@/lib/streaming";
@@ -1536,6 +1537,11 @@ export async function POST(request: NextRequest) {
       { ok: false, error: "Veuillez saisir une question ou une envie d'animé ou de manga." },
       { status: 400 }
     );
+  }
+
+  if (sanitizeApiKey(process.env.GEMINI_API_KEY)) {
+    const refused = await refuseOverAiQuota(request, "chat");
+    if (refused) return refused;
   }
 
   const clientLibrary = sanitizeClientLibrary(body.clientLibrary);

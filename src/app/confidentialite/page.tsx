@@ -54,6 +54,8 @@ export default function PrivacyPage() {
         <li>
           Google Gemini répond dans l&apos;assistant : vos messages, votre pseudo et votre liste lui
           sont envoyés quand vous l&apos;utilisez, ainsi que votre voix si vous dictez.
+          Pour limiter les abus, une empreinte non lisible de votre adresse IP est gardée deux jours
+          au plus.
         </li>
         <li>
           Google Traduction et MyMemory reçoivent le texte des synopsis, sans information sur vous.

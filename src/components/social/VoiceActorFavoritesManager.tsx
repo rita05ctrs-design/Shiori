@@ -56,7 +56,7 @@ export function VoiceActorFavoritesManager({
         <div>
           <span className="inline-flex items-center gap-1.5 text-[10.5px] font-mono uppercase tracking-[0.16em] text-accent-soft">
             <Mic2 className="w-3.5 h-3.5 text-accent" />
-            {tr("Seiyuu & Doublage · API AniList")}
+            {tr("Voix et doublage")}
           </span>
           <h2 className="text-base sm:text-lg font-semibold text-white mt-0.5">
             {tr("Voice Actors favoris ({n})", { n: favoriteStaff.length })}

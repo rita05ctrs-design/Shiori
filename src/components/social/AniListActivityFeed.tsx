@@ -146,7 +146,7 @@ export function AniListActivityFeed() {
     if (!anilistConnection.connected) {
       toast({
         title: tr("Connexion AniList requise"),
-        description: tr("Connectez votre compte AniList (OAuth) pour liker sur AniList."),
+        description: tr("Connectez votre compte AniList pour aimer cette activité."),
         variant: "info",
       });
       return;
@@ -211,7 +211,7 @@ export function AniListActivityFeed() {
     if (!anilistConnection.connected) {
       toast({
         title: tr("Connexion AniList requise"),
-        description: tr("Connectez votre compte AniList (OAuth) pour répondre sur AniList."),
+        description: tr("Connectez votre compte AniList pour répondre."),
         variant: "info",
       });
       return;
@@ -660,7 +660,7 @@ export function AniListActivityFeed() {
                         placeholder={
                           anilistConnection.connected
                             ? tr("Répondre sur AniList...")
-                            : tr("Connectez AniList (OAuth) pour répondre...")
+                            : tr("Connectez AniList pour répondre...")
                         }
                         className="flex-1 h-8 px-3 rounded-lg bg-obsidian border border-white/[0.09] text-base sm:text-xs text-white placeholder:text-[#656A7E] focus:outline-none focus:border-sky-400"
                       />

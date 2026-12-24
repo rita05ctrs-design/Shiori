@@ -599,6 +599,8 @@ export interface DiscoverParams {
 }
 
 export interface DiscoverResult {
+  /** AniList did not answer: the items come from the small built-in catalog. */
+  degraded?: boolean;
   items: MediaItem[];
   hasNextPage: boolean;
   total: number;
@@ -1105,6 +1107,7 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
     }
     return {
       items: filtered.slice(0, perPage),
+      degraded: true,
       hasNextPage: false,
       total: filtered.length,
       page: 1,

@@ -175,9 +175,14 @@ const SORT_OPTIONS: LuxurySelectOption[] = [
 interface DiscoverClientProps {
   initialItems: MediaItem[];
   initialTotal: number;
+  initialDegraded?: boolean;
 }
 
-export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientProps) {
+export function DiscoverClient({
+  initialItems,
+  initialTotal,
+  initialDegraded = false,
+}: DiscoverClientProps) {
   const searchParams = useSearchParams();
   const searchParamsKey = searchParams.toString();
   const { library, contentLanguage } = useShiori();
@@ -312,6 +317,7 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
   const [filtersReady, setFiltersReady] = useState(false);
 
   const [items, setItems] = useState<MediaItem[]>(initialItems);
+  const [loadError, setLoadError] = useState(initialDegraded);
   const [total, setTotal] = useState<number>(initialTotal);
   const [page, setPage] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(true);
@@ -771,12 +777,17 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
       const reqId = ++reqIdRef.current;
       if (append) setLoadingMore(true);
       else setLoading(true);
+      setLoadError(false);
 
       try {
         const res = await fetch(`/api/anilist?${baseQueryKey}&page=${targetPage}`);
         if (!res.ok) throw new Error("fetch failed");
         const data = await res.json();
         if (reqId !== reqIdRef.current || navigatingAwayRef.current) return;
+
+        // The built-in catalog holds a few titles only: never pass it off as the next page
+        if (data.degraded && append) throw new Error("AniList unavailable");
+        setLoadError(Boolean(data.degraded));
 
         const nextItems: MediaItem[] = data.items ?? [];
         const nextHasPage = Boolean(data.hasNextPage);
@@ -791,13 +802,15 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
         totalRef.current = nextTotal;
         hasNextPageRef.current = nextHasPage;
 
-        persistCurrentResultsToCache(
-          baseQueryKey,
-          mergedItems,
-          targetPage,
-          nextHasPage,
-          nextTotal
-        );
+        if (!data.degraded) {
+          persistCurrentResultsToCache(
+            baseQueryKey,
+            mergedItems,
+            targetPage,
+            nextHasPage,
+            nextTotal
+          );
+        }
 
         setItems(mergedItems);
         setHasNextPage(nextHasPage);
@@ -810,7 +823,15 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
           restoreScrollPosition(options.restoreScrollY);
         }
       } catch {
-        // keep current items on error
+        if (reqId !== reqIdRef.current || navigatingAwayRef.current) return;
+        setLoadError(true);
+        if (!append) {
+          // The titles on screen answer the previous filters
+          itemsRef.current = [];
+          setItems([]);
+          setTotal(0);
+          setHasNextPage(false);
+        }
       } finally {
         if (reqId === reqIdRef.current) {
           setLoading(false);
@@ -977,7 +998,11 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
             if (matchingScroll.scrollY > 0) {
               restoreScrollPosition(matchingScroll.scrollY);
             }
+          } else {
+            setLoadError(true);
           }
+        } catch {
+          if (reqId === reqIdRef.current) setLoadError(true);
         } finally {
           if (reqId === reqIdRef.current) {
             setLoading(false);
@@ -2477,6 +2502,22 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
             </div>
           ))}
         </div>
+      ) : loadError && items.length === 0 ? (
+        <div role="alert" className="rounded-2xl card-surface py-16 px-6 text-center">
+          <h3 className="text-base font-semibold text-white">
+            {tr("Le catalogue ne répond pas")}
+          </h3>
+          <p className="text-sm text-[#A8ADBE] mt-1 max-w-md mx-auto">
+            {tr("Vos filtres sont gardés. Réessayez dans un instant.")}
+          </p>
+          <button
+            type="button"
+            onClick={() => void fetchResults(1, false)}
+            className="mt-5 px-5 py-2.5 rounded-full bg-accent text-accent-fg text-sm font-semibold hover:bg-accent-hover cursor-pointer"
+          >
+            {tr("Réessayer")}
+          </button>
+        </div>
       ) : visibleItems.length === 0 ? (
         <div className="rounded-2xl card-surface py-16 px-6 text-center">
           <Sparkles className="w-8 h-8 text-[#52576B] mx-auto mb-3" />
@@ -2516,7 +2557,20 @@ export function DiscoverClient({ initialItems, initialTotal }: DiscoverClientPro
             ))}
           </div>
 
-          {hasNextPage && (
+          {loadError && (
+            <div role="alert" className="pt-4 flex flex-wrap items-center justify-center gap-3 text-sm text-[#D6D9E6]">
+              <span>{tr("Le catalogue ne répond pas : cette liste est incomplète.")}</span>
+              <button
+                type="button"
+                onClick={() => (hasNextPage ? void fetchResults(page + 1, true) : void fetchResults(1, false))}
+                className="py-2 underline underline-offset-4 cursor-pointer"
+              >
+                {tr("Réessayer")}
+              </button>
+            </div>
+          )}
+
+          {hasNextPage && !loadError && (
             <div className="pt-4 flex justify-center">
               <motion.button
                 type="button"

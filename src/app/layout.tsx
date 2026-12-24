@@ -47,7 +47,7 @@ const jetbrainsMono = localFont({
 const SITE_URL = "https://shiori-lac.vercel.app";
 const SITE_TITLE = "Shiori — Suivi Anime & Manga";
 const SITE_DESCRIPTION =
-  "Suivez, découvrez et organisez vos animés et mangas dans une interface nocturne d'exception. Calendrier des sorties et saisons, découverte par envies, statistiques détaillées et synchronisation bidirectionnelle AniList & Supabase.";
+  "Retrouvez votre épisode, la date du prochain et où le regarder. Importez votre liste AniList ou MyAnimeList. Gratuit, en français et sans compte obligatoire.";
 
 export const viewport: Viewport = {
   width: "device-width",

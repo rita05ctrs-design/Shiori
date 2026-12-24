@@ -1072,22 +1072,6 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Recomendados para você",
     ja: "あなたへのおすすめ",
   },
-  "Basé sur tes affinités ({genres}) — absents de ta liste": {
-    en: "Based on your tastes ({genres}) — not in your list",
-    es: "Basado en tus gustos ({genres}) — fuera de tu lista",
-    de: "Basierend auf deinem Geschmack ({genres}) — nicht in deiner Liste",
-    it: "Basato sui tuoi gusti ({genres}) — non nella tua lista",
-    pt: "Com base nos seus gostos ({genres}) — fora da sua lista",
-    ja: "好みの傾向（{genres}）に基づく未登録作品",
-  },
-  "Des pépites calibrées sur tes meilleures notes": {
-    en: "Hidden gems tailored to your highest scores",
-    es: "Joyas adaptadas a tus mejores notas",
-    de: "Geheimtipps passend zu deinen Top-Bewertungen",
-    it: "Perle calibrate sui tuoi voti migliori",
-    pt: "Joias selecionadas pelas suas melhores notas",
-    ja: "あなたの高評価作品から厳選した名作",
-  },
   "Défilement...": {
     en: "Scrolling...",
     es: "Desplazando...",
@@ -2141,14 +2125,6 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     it: "Tendenze della stagione",
     pt: "Tendências da temporada",
     ja: "今期のトレンド",
-  },
-  "Carrousel immersif des animés les plus suivis": {
-    en: "Immersive carousel of the most-followed anime",
-    es: "Carrusel inmersivo de los animes más seguidos",
-    de: "Karussell der meistverfolgten Animes",
-    it: "Carosello immersivo degli anime più seguiti",
-    pt: "Carrossel imersivo dos animes mais seguidos",
-    ja: "注目度の高いアニメカルーセル",
   },
   "Sorties de la semaine": {
     en: "This week's releases",

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 interface RateBucket {
   count: number;
@@ -17,7 +17,7 @@ function getStore(): Map<string, RateBucket> {
   return globalRateStore.__shioriRateLimitMap;
 }
 
-export function getClientIp(request: NextRequest): string {
+export function getClientIp(request: { headers: Headers }): string {
   const xff = request.headers.get("x-forwarded-for");
   if (xff) {
     const first = xff.split(",")[0]?.trim();

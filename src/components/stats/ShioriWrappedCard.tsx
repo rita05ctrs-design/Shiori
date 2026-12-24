@@ -288,13 +288,13 @@ export function ShioriWrappedCard() {
         <div>
           <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-accent flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{tr("Bilan annuel personnalisé · 100% données réelles")}</span>
+            <span>{tr("Bilan de l'année")}</span>
           </p>
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gradient-editorial mt-0.5">
             Shiori Wrapped {wrapped.year}
           </h2>
           <p className="text-xs text-[#9EA3B5] mt-1">
-            {tr("Votre rétrospective éditoriale générée en direct depuis votre bibliothèque et vos notes.")}
+            {tr("Calculé d'après votre liste et vos notes.")}
           </p>
         </div>
 
