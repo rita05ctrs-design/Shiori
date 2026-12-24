@@ -95,7 +95,6 @@ export function AniListImportCard() {
         title: tr("AniList connecté (@{user})", { user: connectedUser || "AniList" }),
         description: tr("La synchronisation bidirectionnelle vers AniList est maintenant active."),
         variant: "success",
-        celebrate: true,
       });
 
       // Clean callback params from URL without reloading

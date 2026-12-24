@@ -21,7 +21,6 @@ export function PwaInstallCard() {
           title: copy.installed,
           description: copy.subtitle,
           variant: "success",
-          celebrate: true,
         });
       }
     } finally {

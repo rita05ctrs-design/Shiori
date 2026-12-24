@@ -22,6 +22,7 @@ import {
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
+import { ProgressFill, ProgressPop } from "@/components/motion/EpisodeProgress";
 import { cn, STATUS_CONFIG } from "@/lib/utils";
 import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
 import type { LibraryStatus, MediaDetail } from "@/types/media";
@@ -83,16 +84,6 @@ const SCORE_VERDICT: Record<number, string> = {
   1: "À éviter",
 };
 
-const BURST_PARTICLES = [
-  { x: -34, y: -22, color: "var(--shiori-accent)", size: 6 },
-  { x: 34, y: -20, color: "var(--shiori-secondary)", size: 5 },
-  { x: -24, y: 20, color: "var(--shiori-accent-hover)", size: 4 },
-  { x: 26, y: 18, color: "#34D399", size: 5 },
-  { x: 0, y: -32, color: "#F0B95B", size: 6 },
-  { x: -42, y: 0, color: "#38BDF8", size: 4 },
-  { x: 42, y: -2, color: "#A78BFA", size: 4 },
-];
-
 interface LibraryTrackerCardProps {
   media: MediaDetail;
   title: string;
@@ -114,8 +105,6 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
   const entry = getEntry(media.id);
   const [menuOpen, setMenuOpen] = useState(false);
   const [hoverScore, setHoverScore] = useState<number | null>(null);
-  const [celebrationKey, setCelebrationKey] = useState<number>(0);
-  const [plusPulseKey, setPlusPulseKey] = useState<number>(0);
   const [heartBurstKey, setHeartBurstKey] = useState<number>(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -158,17 +147,8 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
   }, []);
 
   const handleSelectStatus = (status: LibraryStatus) => {
-    const wasTracked = Boolean(entry);
     upsertEntry(media, { status });
     setMenuOpen(false);
-    if (!wasTracked || status === "COMPLETED" || entry?.status !== status) {
-      setCelebrationKey(Date.now());
-    }
-  };
-
-  const handleIncrement = (delta: number) => {
-    incrementProgress(media.id, delta);
-    if (delta > 0) setPlusPulseKey(Date.now());
   };
 
   const handleToggleFav = () => {
@@ -225,43 +205,6 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
           : "bg-gradient-to-b from-[#171926]/95 via-[#10121C]/95 to-[#161015]/95 border border-accent/30 shadow-[0_18px_50px_rgb(var(--shiori-accent-rgb)/0.14)]"
       )}
     >
-      {/* Celebratory Shiori Stamp Burst Overlay */}
-      <AnimatePresence>
-        {celebrationKey > 0 && (
-          <motion.div
-            key={celebrationKey}
-            initial={{ opacity: 1 }}
-            animate={{ opacity: 0 }}
-            transition={{ duration: 0.9, delay: 0.1 }}
-            className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl z-20 flex items-center justify-center"
-          >
-            {/* Expanding luminous halo */}
-            <motion.div
-              initial={{ scale: 0.3, opacity: 0.8 }}
-              animate={{ scale: 2.2, opacity: 0 }}
-              transition={{ duration: 0.75, ease: CINEMA_EASE }}
-              className="w-24 h-24 rounded-full border-2 border-accent/70 shadow-[0_0_32px_rgb(var(--shiori-accent-rgb)/0.8)]"
-            />
-            {/* Floating sparkles */}
-            {BURST_PARTICLES.map((p, i) => (
-              <motion.span
-                key={i}
-                initial={{ x: 0, y: 0, scale: 0, opacity: 1 }}
-                animate={{ x: p.x * 1.6, y: p.y * 1.6, scale: [0, 1.3, 0], opacity: [1, 1, 0] }}
-                transition={{ duration: 0.75, ease: CINEMA_EASE }}
-                style={{
-                  backgroundColor: p.color,
-                  width: p.size,
-                  height: p.size,
-                  boxShadow: `0 0 10px ${p.color}`,
-                }}
-                className="absolute rounded-full"
-              />
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* Header Row */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -552,14 +495,7 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
                 <span className="text-[#8E93A6]">{t("detail.progress")}</span>
                 <span className="text-white font-semibold flex items-center gap-1 flex-wrap justify-end">
                   <span>{unitShort}</span>
-                  <motion.span
-                    key={entry.progress}
-                    initial={{ scale: 1.35, color: "#F0B95B" }}
-                    animate={{ scale: 1, color: "#FFFFFF" }}
-                    transition={{ duration: 0.32 }}
-                  >
-                    {entry.progress}
-                  </motion.span>
+                  <ProgressPop value={entry.progress} />
                   {isLiveAiringAnime && epStatus.currentAiredEpisode !== null ? (
                     <>
                       <span className="text-[#F0B95B]/90">
@@ -602,20 +538,15 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
                     className="absolute inset-y-0 left-0 rounded-full bg-[#F0B95B]/35 transition-all duration-300"
                   />
                 )}
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${pct}%` }}
-                  transition={{ type: "spring", stiffness: 200, damping: 24 }}
-                  className="relative z-10 h-full rounded-full bg-gradient-to-r from-accent via-accent-hover to-[#F0B95B] shadow-[0_0_12px_rgb(var(--shiori-accent-rgb)/0.7)]"
-                />
+                <ProgressFill pct={pct} />
               </div>
 
-              {/* Stepper with floating +1 burst */}
+              {/* Stepper */}
               <div className="flex items-center gap-2 pt-0.5">
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.88 }}
-                  onClick={() => handleIncrement(-1)}
+                  onClick={() => incrementProgress(media.id, -1)}
                   disabled={entry.progress <= 0}
                   aria-label={tr("Diminuer la progression")}
                   className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] disabled:opacity-35 flex items-center justify-center text-white cursor-pointer"
@@ -624,25 +555,11 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
                 </motion.button>
 
                 <div className="relative flex-1">
-                  <AnimatePresence>
-                    {plusPulseKey > 0 && (
-                      <motion.span
-                        key={plusPulseKey}
-                        initial={{ opacity: 1, y: 0, scale: 0.8 }}
-                        animate={{ opacity: 0, y: -30, scale: 1.15 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.6, ease: CINEMA_EASE }}
-                        className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 font-mono text-xs font-bold text-[#F0B95B] drop-shadow-[0_0_8px_rgba(240,185,91,0.9)]"
-                      >
-                        +1 {unitShort}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
                   <motion.button
                     type="button"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.94 }}
-                    onClick={() => handleIncrement(1)}
+                    onClick={() => incrementProgress(media.id, 1)}
                     disabled={Boolean(totalUnits && entry.progress >= totalUnits)}
                     className="w-full h-9 rounded-xl bg-accent hover:bg-accent-hover disabled:opacity-40 text-accent-fg text-xs font-semibold flex items-center justify-center gap-1.5 shadow-[0_6px_20px_rgb(var(--shiori-accent-rgb)/0.35)] transition-colors cursor-pointer"
                   >

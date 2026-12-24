@@ -25,6 +25,7 @@ import {
   useWatchingAiring,
 } from "@/hooks/useWatchingAiring";
 import { getProgressPercent } from "@/lib/library-utils";
+import { ProgressFill, ProgressPop } from "@/components/motion/EpisodeProgress";
 import { cn } from "@/lib/utils";
 
 interface ContinueWatchingSectionProps {
@@ -329,7 +330,9 @@ export function ContinueWatchingSection({
                     <div className="flex items-center justify-between gap-2 text-[11.5px] font-mono">
                       <span className="text-[#C5C9D8] truncate">
                         {unitShort}{" "}
-                        <strong className="text-white font-bold">{entry.progress}</strong>
+                        <strong className="text-white font-bold">
+                          <ProgressPop value={entry.progress} />
+                        </strong>
                         {live && live.latestAiredEpisode > 0 ? (
                           <>
                             <span className="text-[#F0B95B]/90">
@@ -381,10 +384,7 @@ export function ContinueWatchingSection({
                           className="absolute inset-y-0 left-0 rounded-full bg-[#F0B95B]/35 transition-all duration-300"
                         />
                       )}
-                      <div
-                        style={{ width: `${watchedBarPct}%` }}
-                        className="relative z-10 h-full rounded-full bg-gradient-to-r from-accent via-accent-hover to-[#F0B95B] shadow-[0_0_12px_rgba(229,72,77,0.45)] transition-all duration-300"
-                      />
+                      <ProgressFill pct={watchedBarPct} />
                     </div>
                   </div>
                 </div>

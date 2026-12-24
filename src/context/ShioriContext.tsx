@@ -2648,7 +2648,6 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           description: staff.name,
           coverImage: staff.image,
           variant: "success",
-          celebrate: true,
         });
       }
     },
@@ -2828,7 +2827,6 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
             title: msg,
             description: "Retrouvez vos amis dans Communauté → Amis et Messagerie.",
             variant: "success",
-            celebrate: true,
           });
           return { ok: true, status: "ACCEPTED", message: msg };
         } else {
@@ -2870,7 +2868,6 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           toast({
             title: `${target.displayName || `@${target.username}`} ajouté à vos amis !`,
             variant: "success",
-            celebrate: true,
           });
         }
       } catch {
@@ -3241,14 +3238,21 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!options?.quiet) {
+        // Adding a title seen long ago is not finishing it
+        const justFinished =
+          merged.status === "COMPLETED" && Boolean(existing) && existing?.status !== "COMPLETED";
         toast({
-          title: existing ? "Bibliothèque mise à jour" : "Ajouté à votre bibliothèque",
+          title: justFinished
+            ? "Série terminée !"
+            : existing
+              ? "Bibliothèque mise à jour"
+              : "Ajouté à votre bibliothèque",
           description: `${merged.title} · ${getStatusLabel(merged.status, merged.type)}`,
           variant: "success",
           coverImage: merged.coverImage,
           status: merged.status,
           mediaId: merged.mediaId,
-          celebrate: !existing || merged.status === "COMPLETED",
+          celebrate: justFinished,
         });
       }
 
@@ -3592,7 +3596,6 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         description: existing.title,
         coverImage: existing.coverImage,
         mediaId: existing.mediaId,
-        celebrate: updated.isFavorite,
       });
     },
     [commitLibrary, syncAndTrackEntryToCloud, profile, pushMutationToAniList, publishCommunityActivity, toast]
@@ -3992,7 +3995,6 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           }`,
           variant: "success",
           coverImage: data.entries[0]?.coverImage,
-          celebrate: true,
         });
 
         return { ok: true, data: mergedResponse };
@@ -4226,7 +4228,6 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           title: "Connexion réussie",
           description: `Bienvenue, ${name}`,
           variant: "success",
-          celebrate: true,
         });
         return { ok: true, message: "Connexion réussie !" };
       }
@@ -4297,7 +4298,6 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         title: `Bon retour, ${data.user.displayName} !`,
         description: `Session synchronisée (@${data.user.username})`,
         variant: "success",
-        celebrate: true,
       });
       return { ok: true, message: "Connexion réussie !" };
     },
@@ -4369,7 +4369,6 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
             title: `Bienvenue sur Shiori, ${displayName} !`,
             description: "Votre compte est créé.",
             variant: "success",
-            celebrate: true,
           });
           return { ok: true, message: "Compte créé et connecté !" };
         }
@@ -4378,7 +4377,6 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           title: "Votre compte est créé",
           description: "Vérifiez votre boîte e-mail pour confirmer votre inscription.",
           variant: "success",
-          celebrate: true,
         });
         return { ok: true, message: "Vérifiez votre e-mail de confirmation." };
       }
@@ -4428,7 +4426,6 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         title: `Bienvenue sur Shiori, ${data.user.displayName} !`,
         description: `Compte @${data.user.username} créé et activé.`,
         variant: "success",
-        celebrate: true,
       });
       return { ok: true, message: `Compte @${data.user.username} créé avec succès !` };
     },

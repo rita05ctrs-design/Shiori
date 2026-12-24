@@ -26,6 +26,7 @@ import {
   groupWeeklyLibraryByDay,
   isWeeklyTrackedEntry,
 } from "@/lib/weekly-library";
+import { ProgressFill, ProgressPop } from "@/components/motion/EpisodeProgress";
 import { cn } from "@/lib/utils";
 import type { WatchingAiringItem } from "@/app/api/anilist/watching-airing/route";
 
@@ -571,7 +572,7 @@ export function LibraryWeeklyTab({
                                   <span className="text-[#C5C9D8] truncate">
                                     {unitShort}{" "}
                                     <strong className="text-white font-bold">
-                                      {entry.progress}
+                                      <ProgressPop value={entry.progress} />
                                     </strong>
                                     {metrics.latestAiredEpisode > 0 ? (
                                       <>
@@ -609,10 +610,7 @@ export function LibraryWeeklyTab({
                                       className="absolute inset-y-0 left-0 rounded-full bg-[#F0B95B]/35 transition-all duration-300"
                                     />
                                   )}
-                                  <div
-                                    style={{ width: `${watchedBarPct}%` }}
-                                    className="relative z-10 h-full rounded-full bg-gradient-to-r from-accent via-accent-hover to-[#F0B95B] transition-all duration-300"
-                                  />
+                                  <ProgressFill pct={watchedBarPct} />
                                 </div>
                               </div>
                             </div>

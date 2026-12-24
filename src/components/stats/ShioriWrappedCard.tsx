@@ -260,7 +260,6 @@ export function ShioriWrappedCard() {
     toast({
       title: tr("Carte Shiori Wrapped {year} téléchargée", { year: wrapped.year }),
       variant: "success",
-      celebrate: true,
     });
   };
 
