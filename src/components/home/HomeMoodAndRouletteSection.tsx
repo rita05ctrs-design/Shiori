@@ -15,6 +15,7 @@ import {
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { RevealSection } from "@/components/motion/MotionPrimitives";
+import { ContentWarningBadge } from "@/components/media/ContentWarningBadge";
 import { TranslatedSynopsis } from "@/components/media/TranslatedSynopsis";
 import { MOOD_PRESETS } from "@/lib/discover-taxonomy";
 import {
@@ -147,6 +148,7 @@ export function HomeMoodAndRouletteSection({
                     {formatScore(picked.averageScore)}
                   </span>
                 )}
+                <ContentWarningBadge media={picked} />
                 <span className="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.08] font-mono text-[10.5px] text-[#C8CCE0]">
                   {tFormat(picked.format)}
                   {picked.episodes ? ` · ${picked.episodes} ${t("common.epShort")}` : ""}

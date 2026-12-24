@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSeedData } from "@/lib/anilist";
+import { enrichMediaWithMalScores } from "@/lib/community-ratings";
+import { extractContentWarningFlags } from "@/lib/content-warnings";
 import type { MediaItem, MediaType, PersonalizedRecommendation } from "@/types/media";
 
 export const runtime = "nodejs";
@@ -9,6 +11,7 @@ const ANILIST_ENDPOINT = "https://graphql.anilist.co";
 
 const REC_MEDIA_FIELDS = `
   id
+  idMal
   type
   title { romaji english native }
   coverImage { extraLarge large color }
@@ -28,6 +31,7 @@ const REC_MEDIA_FIELDS = `
   popularity
   favourites
   genres
+  tags { name rank isMediaSpoiler }
   studios(isMain: true) { nodes { name } }
   trailer { id site }
   nextAiringEpisode { airingAt timeUntilAiring episode }
@@ -35,8 +39,11 @@ const REC_MEDIA_FIELDS = `
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normalizeRecMedia(raw: any): MediaItem {
+  const contentWarningFlags = extractContentWarningFlags(raw.tags);
   return {
     id: Number(raw.id),
+    idMal: raw.idMal ?? null,
+    ...(contentWarningFlags ? { contentWarningFlags } : {}),
     type: (raw.type === "MANGA" ? "MANGA" : "ANIME") as MediaType,
     title: {
       romaji: raw.title?.romaji ?? "Sans titre",
@@ -276,8 +283,12 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // The nudity warning needs the MyAnimeList age rating, as on the other posters
+    const picked = recommendations.slice(0, 10);
+    const enriched = await enrichMediaWithMalScores(picked.map((r) => r.media));
+
     return NextResponse.json({
-      recommendations: recommendations.slice(0, 10),
+      recommendations: picked.map((r, i) => ({ ...r, media: enriched[i] })),
       analyzedGenres: fallbackGenres,
       analyzedSeeds: pickedSeeds.map((s) => s.title),
     });

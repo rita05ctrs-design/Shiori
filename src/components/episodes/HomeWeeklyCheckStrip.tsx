@@ -18,6 +18,7 @@ import {
   Plus,
   Minus,
 } from "lucide-react";
+import { ContentWarningBadge } from "@/components/media/ContentWarningBadge";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { getSettingsCopy } from "@/lib/settings-translations";
@@ -751,6 +752,7 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
                                   ? copy.aired
                                   : copy.available}
                             </ProgressPop>
+                            <ContentWarningBadge media={slot.media} className="ml-1" />
                             <p className="text-[12.5px] font-semibold text-[#F4F3EE] truncate mt-1">
                               {title}
                             </p>
