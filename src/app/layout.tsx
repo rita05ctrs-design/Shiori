@@ -89,9 +89,6 @@ export const metadata: Metadata = {
   creator: "Shiori",
   publisher: "Shiori",
   category: "entertainment",
-  alternates: {
-    canonical: "/",
-  },
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },
@@ -113,24 +110,11 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "fr_FR",
-    url: SITE_URL,
     siteName: "Shiori",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-    images: [
-      {
-        url: "/icon-512.png",
-        width: 512,
-        height: 512,
-        alt: "Shiori — Suivi Anime & Manga",
-      },
-    ],
   },
+  // Title, description and image are inherited from each page and its `opengraph-image`
   twitter: {
     card: "summary_large_image",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-    images: ["/icon-512.png"],
   },
   robots: {
     index: true,

@@ -1,9 +1,12 @@
 import React from "react";
+import type { Metadata } from "next";
 import { fetchHomeData } from "@/lib/anilist";
 import { getSiteConfig } from "@/lib/server/site-config";
 import { HomeDashboardClient } from "@/components/home/HomeDashboardClient";
 
 export const revalidate = 300;
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const [data, siteConfig] = await Promise.all([

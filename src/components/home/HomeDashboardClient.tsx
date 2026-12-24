@@ -24,6 +24,7 @@ import {
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { HeroShowcase } from "@/components/media/HeroShowcase";
+import { HomeWelcome } from "@/components/home/HomeWelcome";
 import { HomeWeeklyCheckStrip } from "@/components/episodes/HomeWeeklyCheckStrip";
 import { PersonalizedRecommendationsSection } from "@/components/media/PersonalizedRecommendationsSection";
 import { HomeMoodAndRouletteSection } from "@/components/home/HomeMoodAndRouletteSection";
@@ -99,6 +100,7 @@ export function HomeDashboardClient({
     moveHomeSection,
     resetHomeSections,
     setCommandOpen,
+    hydrated,
   } = useShiori();
   const [customizing, setCustomizing] = useState(false);
 
@@ -151,6 +153,8 @@ export function HomeDashboardClient({
         );
 
       case "recommendations":
+        // Nothing to base a personal suggestion on yet
+        if (library.length === 0) return null;
         return <PersonalizedRecommendationsSection key="recommendations" />;
 
       case "catalog_rails":
@@ -352,9 +356,19 @@ export function HomeDashboardClient({
 
   return (
     <div className="pb-24 md:pb-12">
+      {/* Until the list is read from storage both are rendered, and CSS shows the right one:
+          <html data-returning> is set before first paint (see THEME_BOOT_SCRIPT) */}
+      {!hydrated || library.length === 0 ? (
+        <HomeWelcome items={data.trending} />
+      ) : (
+        <h1 className="sr-only">Shiori</h1>
+      )}
+
       {/* Compact Cinematic Hero Showcase */}
-      {heroVisible ? (
-        <HeroShowcase items={data.hero} featuredHero={featuredHero} />
+      {hydrated && library.length === 0 ? null : heroVisible ? (
+        <div className={hydrated ? undefined : "home-hero-pending"}>
+          <HeroShowcase items={data.hero} featuredHero={featuredHero} />
+        </div>
       ) : (
         <div className="pt-[calc(5rem+env(safe-area-inset-top))] sm:pt-24" />
       )}

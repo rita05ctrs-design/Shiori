@@ -1,42 +1,34 @@
-import React from "react";
-import Link from "next/link";
+import React, { cache } from "react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { fetchMediaDetail } from "@/lib/anilist";
+import { buildMediaSeo } from "@/lib/media-seo";
 import { verifyStreamingLinksServer } from "@/lib/server/verify-streaming-links";
 import { MediaDetailClient } from "@/components/media/MediaDetailClient";
 
 export const revalidate = 300;
 
-export default async function MediaDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const numericId = Number(id);
-  const media = !Number.isNaN(numericId) ? await fetchMediaDetail(numericId) : null;
+type PageProps = { params: Promise<{ id: string }> };
 
-  if (!media) {
-    return (
-      <div className="pt-36 pb-24 max-w-xl mx-auto px-4 text-center">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-          404 · Œuvre introuvable
-        </p>
-        <h1 className="text-3xl font-bold text-white mt-2">
-          Impossible de trouver cette fiche
-        </h1>
-        <p className="text-sm text-[#8A8FA4] mt-2">
-          L&apos;identifiant demandé ne correspond à aucun anime ou manga disponible.
-        </p>
-        <Link
-          href="/discover"
-          className="mt-6 inline-flex items-center px-5 py-2.5 rounded-full bg-accent hover:bg-accent-hover text-accent-fg text-sm font-semibold transition-colors"
-        >
-          Retourner au catalogue
-        </Link>
-      </div>
-    );
-  }
+const getMedia = cache(async (rawId: string) => {
+  const id = Number(rawId);
+  const media = Number.isInteger(id) && id > 0 ? await fetchMediaDetail(id) : null;
+  return media ?? notFound();
+});
 
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const media = await getMedia((await params).id);
+  const { title, description } = buildMediaSeo(media);
+  return {
+    title,
+    description,
+    alternates: { canonical: `/media/${media.id}` },
+    ...(media.isAdult ? { robots: { index: false, follow: false } } : {}),
+  };
+}
+
+export default async function MediaDetailPage({ params }: PageProps) {
+  const media = await getMedia((await params).id);
   const verifiedStreamingLinks = await verifyStreamingLinksServer(media.streamingLinks);
 
   return (

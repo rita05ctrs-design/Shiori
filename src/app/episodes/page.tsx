@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Épisodes de la Semaine",
   description:
     "Cochez en 1 clic Oui ou Non pour chaque épisode d'anime sorti cette semaine, avec suivi des épisodes en retard et synchronisation AniList automatique.",
+  alternates: { canonical: "/episodes" },
 };
 
 export default async function EpisodesPage() {

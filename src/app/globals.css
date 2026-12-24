@@ -864,3 +864,9 @@ html[data-motion="reduced"] .group:hover .shiori-poster-img,
 html[data-motion="reduced"] .shiori-detail-poster:hover {
   transform: none !important;
 }
+
+/* First paint of the home page, before the saved list is read (HomeDashboardClient) */
+html:not([data-returning]) .home-hero-pending,
+html[data-returning] .home-welcome:has(~ .home-hero-pending) {
+  display: none;
+}

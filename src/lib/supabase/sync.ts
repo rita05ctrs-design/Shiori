@@ -16,6 +16,7 @@ import type {
   UserRole,
 } from "@/types/media";
 import { normalizeContentLanguage } from "@/lib/i18n";
+import { pickServerOwnedStats } from "@/lib/library-utils";
 import { resolvePublicProfileRole } from "@/lib/server/role-resolver";
 
 let volumesColumnsSupported = true;
@@ -382,25 +383,15 @@ export async function syncPublicProfileToCloud(
     is_activity_public: payload.isActivityPublic,
   };
 
-  // Preserve any Creator-owned `_shioriAdminGrants` stored on `stats_summary` so debounced
-  // profile syncs never overwrite special badge grants.
-  let preservedAdminGrants: unknown;
-  try {
-    const { data: existingStatsRow } = await supabase
-      .from("profiles")
-      .select("stats_summary")
-      .eq("id", userId)
-      .maybeSingle();
-    if (
-      existingStatsRow?.stats_summary &&
-      typeof existingStatsRow.stats_summary === "object" &&
-      "_shioriAdminGrants" in (existingStatsRow.stats_summary as Record<string, unknown>)
-    ) {
-      preservedAdminGrants = (existingStatsRow.stats_summary as Record<string, unknown>)
-        ._shioriAdminGrants;
-    }
-  } catch {
-    // non-fatal
+  // `stats_summary` also stores server-owned `_shiori*` keys (badge grants, episode ratings, site
+  // config). If they can't be read, skip this sync rather than erase them.
+  const { data: existingStatsRow, error: existingStatsError } = await supabase
+    .from("profiles")
+    .select("stats_summary")
+    .eq("id", userId)
+    .maybeSingle();
+  if (existingStatsError && !isAnyMissingColumnError(existingStatsError)) {
+    return { synced: false, error: existingStatsError.message };
   }
 
   const fullRow = {
@@ -413,9 +404,7 @@ export async function syncPublicProfileToCloud(
       ...payload.stats,
       libraryPreview: (payload.libraryPreview ?? []).slice(0, 80),
       sharedCollections: (payload.sharedCollections ?? []).slice(0, 12),
-      ...(preservedAdminGrants !== undefined
-        ? { _shioriAdminGrants: preservedAdminGrants }
-        : {}),
+      ...pickServerOwnedStats(existingStatsRow?.stats_summary),
     },
     unlocked_badges: payload.unlockedBadges.slice(0, 60),
     pinned_badges: payload.pinnedBadges.slice(0, 3),
@@ -596,16 +585,6 @@ export async function syncAniListImportWithClient(
   }
   const uniqueEntries = Array.from(dedupedMap.values());
 
-  if (mode === "replace") {
-    const { error: delErr } = await supabase
-      .from("library_entries")
-      .delete()
-      .eq("user_id", user.id);
-    if (delErr) {
-      return { entriesSaved: 0, statsSaved: false, error: delErr.message };
-    }
-  }
-
   let entriesSaved = 0;
   const BATCH_SIZE = 100;
   for (let i = 0; i < uniqueEntries.length; i += BATCH_SIZE) {
@@ -634,6 +613,23 @@ export async function syncAniListImportWithClient(
       };
     }
     entriesSaved += slice.length;
+  }
+
+  // "replace": old titles go only once every new one is saved, so a failure never empties the list
+  if (mode === "replace") {
+    const existing = await fetchLibraryRows(supabase, user.id, "media_id");
+    if (!existing) {
+      return { entriesSaved, statsSaved: false, error: "Anciens titres non supprimés." };
+    }
+    const staleIds = existing.map((row) => Number(row.media_id)).filter((id) => !dedupedMap.has(id));
+    for (let i = 0; i < staleIds.length; i += BATCH_SIZE) {
+      const { error: delErr } = await supabase
+        .from("library_entries")
+        .delete()
+        .eq("user_id", user.id)
+        .in("media_id", staleIds.slice(i, i + BATCH_SIZE));
+      if (delErr) return { entriesSaved, statsSaved: false, error: delErr.message };
+    }
   }
 
   // Save User.statistics (anime & manga) into public.user_anilist_stats
@@ -746,17 +742,31 @@ export async function removeEntryFromCloud(userId: string, mediaId: number) {
   return { synced: !error, error: error?.message };
 }
 
+/** Reads every library row page by page: PostgREST silently caps a single response at 1000 rows. */
+async function fetchLibraryRows(supabase: SupabaseClient, userId: string, columns: string) {
+  const PAGE = 1000;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rows: any[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("library_entries")
+      .select(columns)
+      .eq("user_id", userId)
+      .order("media_id")
+      .range(from, from + PAGE - 1);
+    if (error || !data) return null;
+    rows.push(...data);
+    if (data.length < PAGE) return rows;
+  }
+}
+
 export async function fetchCloudLibrary(userId: string): Promise<LibraryEntry[] | null> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) return null;
 
-  const { data, error } = await supabase
-    .from("library_entries")
-    .select("*")
-    .eq("user_id", userId)
-    .order("updated_at", { ascending: false });
-
-  if (error || !data) return null;
+  const data = await fetchLibraryRows(supabase, userId, "*");
+  if (!data) return null;
+  data.sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
 
   return data.map((row) => ({
     mediaId: row.media_id,

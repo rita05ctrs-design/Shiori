@@ -342,6 +342,69 @@ export function mergeLibraryWithPendingMutations(
   return Array.from(byId.values());
 }
 
+/**
+ * Combines a guest library with the account's cloud library at sign-in, without losing either.
+ * On conflict the cloud entry wins (score, notes, dates), unless the guest progressed further.
+ * `toUpload` lists only the entries the cloud does not have yet.
+ */
+export function mergeGuestLibrary(
+  cloudEntries: readonly LibraryEntry[],
+  guestEntries: readonly LibraryEntry[]
+): { library: LibraryEntry[]; toUpload: LibraryEntry[] } {
+  const byId = new Map(sanitizeLibraryEntries(cloudEntries).map((e) => [e.mediaId, e]));
+  const toUpload: LibraryEntry[] = [];
+
+  for (const guest of sanitizeLibraryEntries(guestEntries)) {
+    const cloud = byId.get(guest.mediaId);
+    if (cloud && guest.progress <= cloud.progress) continue;
+    const merged: LibraryEntry = cloud
+      ? {
+          ...cloud,
+          progress: guest.progress,
+          progressVolumes: Math.max(cloud.progressVolumes ?? 0, guest.progressVolumes ?? 0),
+          status: guest.status,
+          score: cloud.score ?? guest.score,
+          notes: cloud.notes || guest.notes,
+          completedAt: cloud.completedAt ?? guest.completedAt,
+          updatedAt: guest.updatedAt,
+        }
+      : guest;
+    byId.set(guest.mediaId, merged);
+    toUpload.push(merged);
+  }
+
+  return { library: Array.from(byId.values()), toUpload };
+}
+
+/** Restores the pending cloud writes saved in localStorage, only for the account that made them. */
+export function parsePendingMutations(
+  raw: string | null,
+  userId: string
+): Map<number, PendingLibraryMutation> {
+  const out = new Map<number, PendingLibraryMutation>();
+  if (!raw) return out;
+  try {
+    const saved = JSON.parse(raw) as { userId?: string; items?: unknown };
+    if (saved?.userId !== userId || !Array.isArray(saved.items)) return out;
+    for (const item of saved.items as PendingLibraryMutation[]) {
+      if (!item || !Number.isFinite(item.mutatedAt)) continue;
+      const mediaId = Number(item.type === "upsert" ? item.entry?.mediaId : item.mediaId);
+      if (Number.isInteger(mediaId) && mediaId > 0) out.set(mediaId, item);
+    }
+  } catch {
+    // corrupted storage: nothing to restore
+  }
+  return out;
+}
+
+/** Server-owned `_shiori*` keys kept in `stats_summary`: a profile sync must never drop them. */
+export function pickServerOwnedStats(summary: unknown): Record<string, unknown> {
+  if (!summary || typeof summary !== "object" || Array.isArray(summary)) return {};
+  return Object.fromEntries(
+    Object.entries(summary as Record<string, unknown>).filter(([key]) => key.startsWith("_shiori"))
+  );
+}
+
 export interface RealtimeEpisodeStatus {
   totalEpisodes: number | null;
   currentAiredEpisode: number | null;

@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Communauté & Activité",
   description:
     "Suivez en temps réel l'activité des membres Shiori, découvrez les profils publics, leurs Voice Actors favoris et échangez par commentaires.",
+  alternates: { canonical: "/community" },
 };
 
 export default function CommunityPage() {

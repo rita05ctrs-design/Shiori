@@ -39,6 +39,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    // `/anime/:id` used to serve a copy of `/media/:id`
+    return [{ source: "/anime/:id", destination: "/media/:id", permanent: true }];
+  },
   async headers() {
     const securityHeaders = [
       {

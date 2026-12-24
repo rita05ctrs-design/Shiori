@@ -161,6 +161,14 @@ export function Footer() {
           <span>
             © {new Date().getFullYear()} Shiori (栞) · {t("footer.rights")}
           </span>
+          <nav className="flex items-center gap-4 text-[#9A9EAE]">
+            <Link href="/mentions-legales" className="py-1 hover:text-white transition-colors">
+              {tr("Mentions légales")}
+            </Link>
+            <Link href="/confidentialite" className="py-1 hover:text-white transition-colors">
+              {tr("Confidentialité")}
+            </Link>
+          </nav>
           <span className="text-[11px] text-[#7D8296]">{t("footer.catalogBy")}</span>
         </div>
       </div>

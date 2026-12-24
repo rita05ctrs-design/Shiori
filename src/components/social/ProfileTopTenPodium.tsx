@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, Crown, Share2, Star, Trophy } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import type { MediaType, PublicProfileMediaSummary } from "@/types/media";
 
@@ -79,10 +80,12 @@ export function ProfileTopTenPodium({
           title: `Top ${topTen.length} — ${displayName} · Shiori`,
           text,
         });
+        track("share");
         return;
       }
       if (typeof navigator !== "undefined" && navigator.clipboard) {
         await navigator.clipboard.writeText(text);
+        track("share");
         setCopied(true);
         setTimeout(() => setCopied(false), 2200);
       }

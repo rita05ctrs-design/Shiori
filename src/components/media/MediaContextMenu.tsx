@@ -16,6 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
+import { track } from "@/lib/track";
 import { useTranslation } from "@/hooks/useTranslation";
 import { cn, formatScore, getDisplayTitle, STATUS_CONFIG } from "@/lib/utils";
 import type { LibraryEntry, MediaItem, MediaType } from "@/types/media";
@@ -133,10 +134,12 @@ export function MediaContextMenu() {
     try {
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
         await navigator.share({ title: meta.title, url: shareUrl });
+        track("share");
         return;
       }
       if (typeof navigator !== "undefined" && navigator.clipboard) {
         await navigator.clipboard.writeText(shareUrl);
+        track("share");
         toast({ title: tr("Copié !"), description: meta.title, variant: "success" });
       }
     } catch {

@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient as createSupabaseAdminClient } from "@supabase/supabase-js";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import {
   isSecureRequest,
@@ -46,22 +45,11 @@ export async function GET() {
       return NextResponse.json({ error: "Service Supabase indisponible." }, { status: 503 });
     }
 
-    const [
-      { data: profileRow },
-      { data: libraryRows },
-      { data: collectionRows },
-      { data: badgeRows },
-      { data: notifRows },
-      { data: blockRows },
-      { data: friendRows },
-      { data: activityRows },
-      { data: dmRows },
-      { data: anilistStatsRow },
-    ] = await Promise.all([
+    const results = await Promise.all([
       supabase
         .from("profiles")
         .select(
-          "id, username, display_name, email, bio, avatar_url, banner_url, accent_color, is_activity_public, preferred_language, notification_prefs, favorite_staff, favorite_media, stats_summary, unlocked_badges, pinned_badges, anilist_username, anilist_user_id, anilist_connected_at, created_at, updated_at"
+          "id, username, display_name, bio, avatar_url, banner_url, accent_color, is_activity_public, preferred_language, notification_prefs, favorite_staff, favorite_media, stats_summary, unlocked_badges, pinned_badges, anilist_username, anilist_user_id, anilist_connected_at, created_at, updated_at"
         )
         .eq("id", actor.id)
         .maybeSingle(),
@@ -81,12 +69,35 @@ export async function GET() {
         .or(`sender_id.eq.${actor.id},recipient_id.eq.${actor.id}`),
       supabase.from("user_anilist_stats").select("*").eq("user_id", actor.id).maybeSingle(),
     ]);
+    // An incomplete export must not pass for a complete one
+    if (results.some((res) => res.error)) {
+      console.error("[account] export failed", results.map((res) => res.error?.code ?? null));
+      return NextResponse.json(
+        { error: "Export incomplet, réessayez dans un instant." },
+        { status: 502 }
+      );
+    }
+    const [
+      { data: profileRow },
+      { data: libraryRows },
+      { data: collectionRows },
+      { data: badgeRows },
+      { data: notifRows },
+      { data: blockRows },
+      { data: friendRows },
+      { data: activityRows },
+      { data: dmRows },
+      { data: anilistStatsRow },
+    ] = results;
 
     return NextResponse.json({
       schemaVersion: "shiori-export-v2",
       exportedAt,
       source: "supabase",
-      profile: profileRow ?? { id: actor.id, username: actor.username, displayName: actor.displayName },
+      profile: {
+        ...(profileRow ?? { id: actor.id, username: actor.username, displayName: actor.displayName }),
+        email: actor.email ?? null,
+      },
       library: libraryRows ?? [],
       collections: collectionRows ?? [],
       badges: badgeRows ?? [],
@@ -168,59 +179,34 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "Service Supabase indisponible." }, { status: 503 });
     }
 
-    // 1) Delete user-owned rows explicitly under user's own RLS session (defense-in-depth)
-    const cleanupOps = [
-      supabase.from("library_entries").delete().eq("user_id", actor.id),
-      supabase.from("user_collections").delete().eq("user_id", actor.id),
-      supabase.from("user_badges").delete().eq("user_id", actor.id),
-      supabase.from("notifications").delete().eq("user_id", actor.id),
-      supabase.from("user_blocks").delete().eq("blocker_id", actor.id),
-      supabase.from("activity_likes").delete().eq("user_id", actor.id),
-      supabase.from("activity_comments").delete().eq("user_id", actor.id),
-      supabase.from("activity_events").delete().eq("user_id", actor.id),
-      supabase
-        .from("friendships")
-        .delete()
-        .or(`requester_id.eq.${actor.id},addressee_id.eq.${actor.id}`),
-      supabase.from("user_anilist_stats").delete().eq("user_id", actor.id),
-    ];
-    await Promise.allSettled(cleanupOps);
+    // Avatar files are not linked to the account row, so they go first
+    const avatars = supabase.storage.from("avatars");
+    const { data: files, error: listError } = await avatars.list(actor.id, { limit: 1000 });
+    const paths = (files ?? []).map((file) => `${actor.id}/${file.name}`);
+    const { error: filesError } = paths.length > 0 ? await avatars.remove(paths) : { error: null };
 
-    // 2) Delete profile row (requires DELETE RLS policy on public.profiles)
-    const { error: profileDeleteError } = await supabase
-      .from("profiles")
-      .delete()
-      .eq("id", actor.id);
-
-    // 3) If server has SUPABASE_SERVICE_ROLE_KEY configured, also remove auth.users entry
-    let authUserDeleted = false;
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (supabaseUrl && serviceRoleKey) {
-      try {
-        const admin = createSupabaseAdminClient(supabaseUrl, serviceRoleKey, {
-          auth: { autoRefreshToken: false, persistSession: false },
-        });
-        const { error: adminErr } = await admin.auth.admin.deleteUser(actor.id);
-        if (!adminErr) {
-          authUserDeleted = true;
-        }
-      } catch {
-        // non-fatal, reported transparently below
-      }
+    // Deletes the login itself; every table follows by cascade, all or nothing
+    // (supabase/migrations/20261224_delete_own_account.sql)
+    const { error: deleteError } =
+      listError || filesError ? { error: null } : await supabase.rpc("delete_own_account");
+    const failure = listError ?? filesError ?? deleteError;
+    if (failure) {
+      console.error("[account] deletion failed", failure.message);
+      return NextResponse.json(
+        { error: "La suppression a échoué : votre compte existe toujours. Réessayez plus tard." },
+        { status: 502 }
+      );
     }
 
-    await supabase.auth.signOut().catch(() => {});
+    await supabase.auth.signOut({ scope: "local" }).catch(() => {});
 
     const res = NextResponse.json({
       ok: true,
       deleted: true,
       mode: "supabase",
-      profileDeleted: !profileDeleteError || authUserDeleted,
-      authUserDeleted,
-      note: authUserDeleted
-        ? "Compte et toutes les données associées supprimés définitivement."
-        : "Vos données applicatives ont été supprimées et votre session fermée. La suppression définitive de l'identifiant d'authentification requiert SUPABASE_SERVICE_ROLE_KEY côté serveur.",
+      profileDeleted: true,
+      authUserDeleted: true,
+      note: "Votre compte et toutes les données associées ont été supprimés définitivement.",
     });
     await clearAniListConnection(res).catch(() => {});
     return res;

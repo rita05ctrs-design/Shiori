@@ -385,7 +385,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                 )}
 
                 {/* Main Title */}
-                <motion.h1
+                <motion.h2
                   variants={{
                     hidden: { opacity: 0, y: 16 },
                     visible: {
@@ -397,7 +397,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                   className="text-3xl sm:text-5xl lg:text-[56px] font-bold tracking-tight text-gradient-editorial leading-[1.06] max-w-3xl"
                 >
                   {title}
-                </motion.h1>
+                </motion.h2>
 
                 {/* Genres & Studio */}
                 <motion.div

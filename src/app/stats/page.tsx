@@ -105,6 +105,13 @@ export default function StatsPage() {
             {t("stats.title")}
           </h1>
           <p className="text-sm text-[#8A8FA4]">{t("stats.subtitle")}</p>
+          <Link
+            href="/wrapped"
+            className="inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-accent-soft hover:text-white transition-colors"
+          >
+            <span>{tr("Voir mon bilan de l'année")}</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
 
         {/* Scope Switcher: Global / Animes / Mangas */}

@@ -101,12 +101,7 @@ set search_path = public
 as $$
   select exists (
     select 1 from public.profiles
-    where id = auth.uid()
-      and (
-        role = 'creator'
-        or lower(regexp_replace(coalesce(username, ''), '[^a-zA-Z0-9]', '', 'g')) in ('6t79', 'enzolepg63')
-        or lower(regexp_replace(coalesce(display_name, ''), '[^a-zA-Z0-9]', '', 'g')) in ('6t79', 'enzolepg63')
-      )
+    where id = auth.uid() and role = 'creator'
   );
 $$;
 
@@ -124,16 +119,18 @@ as $$
 $$;
 
 -- Sécurité : empêcher un utilisateur standard d'auto-escalader son propre rôle via le client
+-- security invoker : current_user doit être le rôle de l'appelant.
 create or replace function public.prevent_role_self_escalation()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = public
 as $$
 begin
-  if new.role is distinct from old.role then
-    if current_setting('request.jwt.claim.role', true) <> 'service_role'
-       and not public.is_shiori_creator() then
+  if current_user in ('anon', 'authenticated') and not public.is_shiori_creator() then
+    if tg_op = 'INSERT' then
+      new.role := 'user';
+    else
       new.role := old.role;
     end if;
   end if;
@@ -143,7 +140,7 @@ $$;
 
 drop trigger if exists guard_profiles_role_change on public.profiles;
 create trigger guard_profiles_role_change
-  before update on public.profiles
+  before insert or update on public.profiles
   for each row execute function public.prevent_role_self_escalation();
 
 -- Sécurité : ne jamais exposer anilist_access_token au rôle anon
@@ -613,11 +610,13 @@ create policy "Users can view their own friendships"
 
 drop policy if exists "Users can send friend requests" on public.friendships;
 create policy "Users can send friend requests"
-  on public.friendships for insert with check (auth.uid() = requester_id);
+  on public.friendships for insert with check (auth.uid() = requester_id and status = 'PENDING');
 
 drop policy if exists "Addressees can accept friend requests" on public.friendships;
 create policy "Addressees can accept friend requests"
-  on public.friendships for update using (auth.uid() = addressee_id);
+  on public.friendships for update
+  using (auth.uid() = addressee_id)
+  with check (auth.uid() = addressee_id);
 
 drop policy if exists "Participants can remove friendships" on public.friendships;
 create policy "Participants can remove friendships"
@@ -648,17 +647,10 @@ drop policy if exists "Anyone can read cached media translations" on public.medi
 create policy "Anyone can read cached media translations"
   on public.media_translations for select using (true);
 
+-- Écriture par le serveur uniquement (clé service_role), jamais par les visiteurs.
 drop policy if exists "Anyone can cache media translations" on public.media_translations;
-create policy "Anyone can cache media translations"
-  on public.media_translations for insert
-  with check (lang in ('fr', 'es', 'it') and char_length(translated_description) between 1 and 20000);
-
 drop policy if exists "Anyone can refresh cached media translations" on public.media_translations;
 drop policy if exists "Authenticated users can refresh cached media translations" on public.media_translations;
-create policy "Authenticated users can refresh cached media translations"
-  on public.media_translations for update to authenticated
-  using (lang in ('fr', 'es', 'it'))
-  with check (lang in ('fr', 'es', 'it') and char_length(translated_description) between 1 and 20000);
 
 -- ----------------------------------------------------------------------------
 -- 5G. PARAMÈTRES GLOBAUX DU SITE (site_settings : Sélection Hero & Bannière)
@@ -690,10 +682,13 @@ create policy "Only creator can delete site settings"
 
 grant usage on schema public to anon, authenticated;
 grant select on public.public_profiles, public.activity_events, public.activity_likes, public.activity_comments, public.user_badges, public.site_settings to anon, authenticated;
-grant select, insert on public.media_translations to anon, authenticated;
-grant update on public.media_translations to authenticated;
+grant select on public.media_translations to anon, authenticated;
+revoke insert, update, delete on public.media_translations from anon, authenticated;
 grant select, insert, update, delete on public.profiles, public.library_entries, public.user_anilist_stats, public.notifications, public.activity_events, public.activity_likes, public.activity_comments, public.direct_messages, public.user_badges, public.friendships, public.site_settings to authenticated;
 revoke all on public.direct_messages, public.friendships from anon;
+-- Accepter une demande ne permet pas d'en changer les participants.
+revoke update on public.friendships from authenticated;
+grant update (status, updated_at) on public.friendships to authenticated;
 
 -- ----------------------------------------------------------------------------
 -- 6. TRIGGERS (auto-creation du profil + updated_at)
@@ -851,3 +846,55 @@ begin
     end;
   end loop;
 end $$;
+
+-- Suppression de son propre compte (cascade sur toutes les tables liées)
+create or replace function public.delete_own_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Authentification requise';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+revoke all on function public.delete_own_account() from public, anon;
+grant execute on function public.delete_own_account() to authenticated;
+
+-- Mesure d'audience sans cookie : totaux par jour, aucune donnée personnelle
+create table if not exists public.analytics_daily (
+  day date not null default current_date,
+  event text not null,
+  count bigint not null default 0,
+  primary key (day, event)
+);
+
+alter table public.analytics_daily enable row level security;
+revoke all on public.analytics_daily from anon, authenticated;
+grant select on public.analytics_daily to authenticated;
+
+drop policy if exists "Only creator can read analytics" on public.analytics_daily;
+create policy "Only creator can read analytics"
+  on public.analytics_daily for select to authenticated using (public.is_shiori_creator());
+
+create or replace function public.track_event(event_name text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if event_name in ('new_visitor', 'return_7d', 'list_add', 'signup', 'share') then
+    insert into public.analytics_daily as a (day, event, count)
+    values (current_date, event_name, 1)
+    on conflict (day, event) do update set count = a.count + 1;
+  end if;
+end;
+$$;
+
+revoke all on function public.track_event(text) from public;
+grant execute on function public.track_event(text) to anon, authenticated;

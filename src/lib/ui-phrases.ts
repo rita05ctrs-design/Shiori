@@ -2,6 +2,7 @@ import type { ContentLanguage } from "@/types/media";
 import { UI_PHRASES_SOCIAL } from "./ui-phrases-social.ts";
 import { UI_PHRASES_EXTRA_A } from "./ui-phrases-extra-a.ts";
 import { UI_PHRASES_EXTRA_B } from "./ui-phrases-extra-b.ts";
+import { UI_PHRASES_EXTRA_C } from "./ui-phrases-extra-c.ts";
 
 export type PhraseMap = Record<Exclude<ContentLanguage, "fr">, string>;
 
@@ -2892,6 +2893,7 @@ export const UI_PHRASES: Record<string, PhraseMap> = {
   ...UI_PHRASES_SOCIAL,
   ...UI_PHRASES_EXTRA_A,
   ...UI_PHRASES_EXTRA_B,
+  ...UI_PHRASES_EXTRA_C,
 };
 
 export function translatePhrase(

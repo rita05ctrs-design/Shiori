@@ -2994,3 +2994,95 @@ test("discover-taxonomy: specific scenario presets are valid, unique & cover gam
     false
   );
 });
+
+test("sign-in: guest library merges into the account without losing either side", async () => {
+  const { mergeGuestLibrary } = await import("../src/lib/library-utils.ts");
+  const cloud = [
+    makeEntry({ mediaId: 1, title: "Terminé", status: "COMPLETED", progress: 12, totalUnits: 12, score: 9, notes: "cloud" }),
+    makeEntry({ mediaId: 2, title: "En retard", status: "WATCHING", progress: 3, totalUnits: 24, score: 8, notes: "garder" }),
+  ];
+  const guest = [
+    makeEntry({ mediaId: 1, title: "Terminé", status: "PLAN_TO_WATCH", progress: 0, totalUnits: 12, score: null, notes: "" }),
+    makeEntry({ mediaId: 2, title: "En retard", status: "WATCHING", progress: 7, totalUnits: 24, score: 5, notes: "" }),
+    makeEntry({ mediaId: 3, title: "Nouveau", status: "WATCHING", progress: 1, totalUnits: 12 }),
+  ];
+  const { library, toUpload } = mergeGuestLibrary(cloud, guest);
+  const byId = new Map(library.map((e) => [e.mediaId, e]));
+  assert.equal(library.length, 3);
+  assert.equal(byId.get(1)?.status, "COMPLETED", "a guest 'à voir' never downgrades a finished title");
+  assert.equal(byId.get(2)?.progress, 7);
+  assert.equal(byId.get(2)?.score, 8, "the account score wins");
+  assert.equal(byId.get(2)?.notes, "garder");
+  assert.deepEqual(toUpload.map((e) => e.mediaId).sort(), [2, 3]);
+  assert.equal(mergeGuestLibrary([], guest).library.length, 3);
+  assert.equal(mergeGuestLibrary(cloud, []).toUpload.length, 0);
+});
+
+test("cloud sync: pending changes are restored for their own account only", async () => {
+  const { parsePendingMutations } = await import("../src/lib/library-utils.ts");
+  const entry = makeEntry({ mediaId: 21, title: "One Piece", progress: 5 });
+  const raw = JSON.stringify({
+    userId: "a",
+    items: [
+      { type: "upsert", entry, mutatedAt: 1 },
+      { type: "delete", mediaId: 7, mutatedAt: 2 },
+      { type: "upsert", mutatedAt: 3 },
+      null,
+    ],
+  });
+  assert.deepEqual([...parsePendingMutations(raw, "a").keys()], [21, 7]);
+  assert.equal(parsePendingMutations(raw, "b").size, 0);
+  assert.equal(parsePendingMutations("{oops", "a").size, 0);
+  assert.equal(parsePendingMutations(null, "a").size, 0);
+});
+
+test("profile sync: server-owned _shiori* stats survive", async () => {
+  const { pickServerOwnedStats } = await import("../src/lib/library-utils.ts");
+  assert.deepEqual(
+    pickServerOwnedStats({ totalEntries: 3, _shioriEpisodeRatings: { a: 1 }, _shioriSiteConfig: 2 }),
+    { _shioriEpisodeRatings: { a: 1 }, _shioriSiteConfig: 2 }
+  );
+  assert.deepEqual(pickServerOwnedStats(null), {});
+});
+
+test("wrapped share link: round-trips and rejects anything else", async () => {
+  const { ARCHETYPE_KEYS, encodeWrappedShare, parseWrappedShare } = await import(
+    "../src/lib/wrapped-share.ts"
+  );
+  const { computeShioriWrapped } = await import("../src/lib/stats.ts");
+  const wrapped = computeShioriWrapped([
+    makeEntry({ mediaId: 21, title: "One Piece", progress: 100, score: 8.5 }),
+  ]);
+  const share = parseWrappedShare(encodeWrappedShare(wrapped));
+  assert.equal(share?.episodes, wrapped.episodesWatched);
+  assert.equal(share?.meanScore, wrapped.meanScore);
+  assert.equal(share?.archetype, wrapped.archetype.title);
+  assert.deepEqual(share?.mediaIds, [21]);
+  assert.ok(parseWrappedShare(encodeWrappedShare(computeShioriWrapped([]))), "an empty recap still parses");
+
+  for (const bad of ["", "2026", "2026-1-1-1-999-curateur-", "2026-1-1-1-80-pirate-21", "2026-1-1-1-80-toString-21", "2026-1-1-1-80-curateur-1.2.3.4", "2026-1-1-1-80-curateur-<b>"]) {
+    assert.equal(parseWrappedShare(bad), null, bad);
+  }
+
+  const statsSource = fs.readFileSync(path.resolve("src/lib/stats.ts"), "utf8");
+  for (const title of Object.values(ARCHETYPE_KEYS)) {
+    assert.ok(statsSource.includes(`title: "${title}"`), `unknown archetype: ${title}`);
+  }
+});
+
+test("media SEO: title and description only state known facts", async () => {
+  const { buildMediaSeo } = await import("../src/lib/media-seo.ts");
+  const seo = buildMediaSeo({
+    type: "ANIME",
+    title: { romaji: "Sousou no Frieren", english: "Frieren", native: null },
+    seasonYear: 2023,
+    startYear: 2023,
+    episodes: 28,
+    chapters: null,
+    status: "FINISHED",
+    studio: null,
+  });
+  assert.equal(seo.name, "Frieren");
+  assert.match(seo.description, /Animé, 2023, 28 épisodes\./);
+  assert.doesNotMatch(seo.description, /null|undefined/);
+});
