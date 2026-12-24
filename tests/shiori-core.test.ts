@@ -3086,3 +3086,18 @@ test("media SEO: title and description only state known facts", async () => {
   assert.match(seo.description, /Animé, 2023, 28 épisodes\./);
   assert.doesNotMatch(seo.description, /null|undefined/);
 });
+
+test("cloud sync: decimal scores are rounded before reaching integer columns", async () => {
+  const { toDbInteger } = await import("../src/lib/library-utils.ts");
+  assert.equal(toDbInteger(67.4), 67);
+  assert.equal(toDbInteger(12), 12);
+  assert.equal(toDbInteger(0), 0);
+  assert.equal(toDbInteger(null), null);
+  assert.equal(toDbInteger(undefined), null);
+  assert.equal(toDbInteger(Number.NaN), null);
+
+  const sync = fs.readFileSync(path.join(process.cwd(), "src/lib/supabase/sync.ts"), "utf8");
+  for (const column of ["total_units", "duration", "average_score", "total_volumes"]) {
+    assert.match(sync, new RegExp(`${column}: toDbInteger\\(`));
+  }
+});

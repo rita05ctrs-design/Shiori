@@ -16,7 +16,7 @@ import type {
   UserRole,
 } from "@/types/media";
 import { normalizeContentLanguage } from "@/lib/i18n";
-import { pickServerOwnedStats } from "@/lib/library-utils";
+import { pickServerOwnedStats, toDbInteger } from "@/lib/library-utils";
 import { resolvePublicProfileRole } from "@/lib/server/role-resolver";
 
 let volumesColumnsSupported = true;
@@ -62,12 +62,12 @@ function entryToRow(userId: string, entry: LibraryEntry, includeOptional = volum
     title: (entry.title || "Sans titre").slice(0, 300),
     cover_image: entry.coverImage || "",
     banner_image: entry.bannerImage ?? null,
-    total_units: entry.totalUnits ?? null,
-    duration: entry.duration ?? null,
+    total_units: toDbInteger(entry.totalUnits),
+    duration: toDbInteger(entry.duration),
     genres: Array.isArray(entry.genres) ? entry.genres : [],
     studio: entry.studio ?? null,
     format: entry.format ?? null,
-    average_score: entry.averageScore ?? null,
+    average_score: toDbInteger(entry.averageScore),
     status: entry.status,
     progress: Math.max(0, Math.floor(Number(entry.progress) || 0)),
     score: safeScore,
@@ -86,7 +86,7 @@ function entryToRow(userId: string, entry: LibraryEntry, includeOptional = volum
       typeof entry.seasonYear === "number" && Number.isFinite(entry.seasonYear)
         ? Math.floor(entry.seasonYear)
         : null,
-    total_volumes: entry.totalVolumes ?? null,
+    total_volumes: toDbInteger(entry.totalVolumes),
     progress_volumes: Math.max(0, Math.floor(Number(entry.progressVolumes) || 0)),
   };
 }
