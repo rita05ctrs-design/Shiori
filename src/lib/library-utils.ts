@@ -280,6 +280,11 @@ export type PendingLibraryMutation =
   | { type: "upsert"; entry: LibraryEntry; mutatedAt: number }
   | { type: "delete"; mediaId: number; mutatedAt: number };
 
+/** Integer columns reject decimals (a MyAnimeList score gives 67.4) and one bad row fails the whole batch. */
+export function toDbInteger(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.round(value)) : null;
+}
+
 /**
  * Deduplicates library entries by numeric `mediaId` (keeping the newest `updatedAt`)
  * and normalizes progress/mediaId types so lookups and updates never miss.
