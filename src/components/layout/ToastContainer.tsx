@@ -17,13 +17,40 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { cn, STATUS_CONFIG } from "@/lib/utils";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
 
-const SPARKLE_RAYS = [
-  { x: -18, y: -16, delay: 0.05 },
-  { x: 18, y: -18, delay: 0.08 },
-  { x: -22, y: 6, delay: 0.12 },
-  { x: 22, y: 8, delay: 0.1 },
-  { x: 0, y: -24, delay: 0.06 },
+/** Finished title: the only celebration of the site, launched from the poster. */
+const BURST = [
+  { x: -46, y: -52, size: 7, color: "var(--shiori-accent)" },
+  { x: -8, y: -78, size: 6, color: "#F0B95B" },
+  { x: 38, y: -66, size: 7, color: "#34D399" },
+  { x: 86, y: -48, size: 5, color: "#38BDF8" },
+  { x: 118, y: -18, size: 6, color: "#F0B95B" },
+  { x: 70, y: 30, size: 5, color: "#A78BFA" },
+  { x: 22, y: 50, size: 6, color: "var(--shiori-accent-hover)" },
+  { x: -34, y: 38, size: 5, color: "#F0B95B" },
 ];
+
+function FinishedBurst() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute left-9 top-1/2 z-20">
+      <motion.span
+        initial={{ opacity: 0.8, scale: 0.4 }}
+        animate={{ opacity: 0, scale: 2.4 }}
+        transition={{ duration: 0.7, delay: 0.12, ease: CINEMA_EASE }}
+        className="absolute -left-10 -top-10 w-20 h-20 rounded-full border-2 border-[#F0B95B]"
+      />
+      {BURST.map((p, i) => (
+        <motion.span
+          key={i}
+          initial={{ opacity: 0, x: 0, y: 0, scale: 0.5 }}
+          animate={{ opacity: [0, 1, 1, 0], x: p.x, y: p.y, scale: 1 }}
+          transition={{ duration: 0.9, delay: 0.12 + i * 0.03, ease: CINEMA_EASE }}
+          style={{ width: p.size, height: p.size, backgroundColor: p.color }}
+          className="absolute rounded-full"
+        />
+      ))}
+    </div>
+  );
+}
 
 export function ToastContainer() {
   const { toasts, dismissToast } = useShiori();
@@ -44,8 +71,12 @@ export function ToastContainer() {
               animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 32, scale: 0.94 }}
               transition={{ type: "spring", stiffness: 380, damping: 28, mass: 0.85 }}
-              className={cn(
-                "pointer-events-auto relative overflow-hidden rounded-2xl backdrop-blur-2xl border shadow-[0_24px_60px_rgba(0,0,0,0.75)]",
+              className="pointer-events-auto relative"
+            >
+              {t.celebrate && <FinishedBurst />}
+              <div
+                className={cn(
+                  "relative overflow-hidden rounded-2xl backdrop-blur-2xl border shadow-[0_24px_60px_rgba(0,0,0,0.75)]",
                 t.celebrate
                   ? "bg-gradient-to-br from-[#191522]/96 via-[#12141F]/96 to-[#1A1015]/96 border-accent/35"
                   : "bg-[#131622]/95 border-white/[0.12]"
@@ -95,27 +126,6 @@ export function ToastContainer() {
                       <Bookmark className="w-3 h-3 text-white fill-white" />
                     </motion.div>
 
-                    {/* Celebratory micro-sparkles */}
-                    {t.celebrate &&
-                      SPARKLE_RAYS.map((ray, i) => (
-                        <motion.span
-                          key={i}
-                          aria-hidden="true"
-                          initial={{ opacity: 0, scale: 0, x: 0, y: 0 }}
-                          animate={{
-                            opacity: [0, 1, 0],
-                            scale: [0.2, 1.15, 0],
-                            x: ray.x,
-                            y: ray.y,
-                          }}
-                          transition={{
-                            duration: 0.7,
-                            delay: ray.delay,
-                            ease: CINEMA_EASE,
-                          }}
-                          className="pointer-events-none absolute top-0 right-0 w-1.5 h-1.5 rounded-full bg-[#F0B95B] shadow-[0_0_8px_#F0B95B]"
-                        />
-                      ))}
                   </div>
                 ) : (
                   <div className="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/[0.09] flex items-center justify-center shrink-0">
@@ -205,6 +215,7 @@ export function ToastContainer() {
                     : "bg-white/25"
                 )}
               />
+              </div>
             </motion.div>
           );
         })}

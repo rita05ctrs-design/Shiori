@@ -84,6 +84,7 @@ import {
   type LibraryViewMode,
   type PersistedLibraryState,
 } from "@/lib/filter-persistence";
+import { ProgressFill, ProgressPop } from "@/components/motion/EpisodeProgress";
 import { cn, STATUS_CONFIG } from "@/lib/utils";
 import {
   getYearEraOptions,
@@ -1639,7 +1640,7 @@ function LibraryPageInner() {
 
                         <div className="flex items-center justify-between gap-2 text-xs font-mono">
                           <span className="text-[#B6BAC9] truncate">
-                            {unit} <strong className="text-white">{entry.progress}</strong>
+                            {unit} <strong className="text-white"><ProgressPop value={entry.progress} /></strong>
                             {liveAiring && liveAiring.latestAiredEpisode > 0 ? (
                               <>
                                 {`/${liveAiring.latestAiredEpisode}`}
@@ -1674,10 +1675,7 @@ function LibraryPageInner() {
                               className="absolute inset-y-0 left-0 rounded-full bg-[#F0B95B]/35 transition-all duration-300"
                             />
                           )}
-                          <div
-                            style={{ width: `${barPct}%` }}
-                            className="relative z-10 h-full rounded-full bg-gradient-to-r from-accent to-[#F0B95B] transition-all duration-300"
-                          />
+                          <ProgressFill pct={barPct} />
                         </div>
 
                         <div className="flex items-center gap-2 pt-1">
@@ -1837,7 +1835,7 @@ function LibraryPageInner() {
                       <Minus className="w-3 h-3" />
                     </button>
                     <span className="min-w-[88px] sm:min-w-[108px] text-center font-mono text-xs text-[#D8DBE6] whitespace-nowrap">
-                      {unit} <strong className="text-white">{entry.progress}</strong>
+                      {unit} <strong className="text-white"><ProgressPop value={entry.progress} /></strong>
                       {liveAiring && liveAiring.latestAiredEpisode > 0 ? (
                         <>
                           {`/${liveAiring.latestAiredEpisode}`}
@@ -1977,7 +1975,7 @@ function LibraryPageInner() {
                               <Minus className="w-3 h-3" />
                             </button>
                             <span className="min-w-[76px] text-center text-[#D8DBE6] whitespace-nowrap">
-                              {unit} <strong className="text-white">{entry.progress}</strong>
+                              {unit} <strong className="text-white"><ProgressPop value={entry.progress} /></strong>
                               {liveAiring && liveAiring.latestAiredEpisode > 0 ? (
                                 <>
                                   {`/${liveAiring.latestAiredEpisode}`}

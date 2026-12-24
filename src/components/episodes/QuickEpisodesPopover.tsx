@@ -18,6 +18,7 @@ import {
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { getSettingsCopy } from "@/lib/settings-translations";
+import { ProgressPop } from "@/components/motion/EpisodeProgress";
 import { cn } from "@/lib/utils";
 import type { WatchingAiringItem } from "@/app/api/anilist/watching-airing/route";
 
@@ -71,7 +72,6 @@ export function QuickEpisodesPopover() {
   const [tab, setTab] = useState<"week" | "today">("week");
   const [loading, setLoading] = useState(false);
   const [airingItems, setAiringItems] = useState<WatchingAiringItem[]>([]);
-  const [flashId, setFlashId] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const watchingAnime = useMemo(
@@ -222,12 +222,6 @@ export function QuickEpisodesPopover() {
     return { shows, eps };
   }, [quickRows]);
 
-  const handleStep = (mediaId: number, delta: 1 | -1) => {
-    incrementProgress(mediaId, delta);
-    setFlashId(mediaId);
-    setTimeout(() => setFlashId((prev) => (prev === mediaId ? null : prev)), 620);
-  };
-
   return (
     <div className="relative" ref={containerRef}>
       <motion.button
@@ -347,7 +341,6 @@ export function QuickEpisodesPopover() {
                   const e = row.entry;
                   const canInc = !e.totalUnits || e.progress < e.totalUnits;
                   const canDec = e.progress > 0;
-                  const isFlashing = flashId === e.mediaId;
                   const airHint = row.latestAiredAt
                     ? formatShortBroadcastDay(
                         row.latestAiredAt,
@@ -364,8 +357,7 @@ export function QuickEpisodesPopover() {
                         "p-2 rounded-xl border flex items-center gap-2.5 transition-all",
                         row.hasNewAired
                           ? "bg-accent/[0.08] border-accent/38"
-                          : "bg-obsidian/65 border-white/[0.07] hover:border-white/[0.15]",
-                        isFlashing && "ring-2 ring-emerald-400/75"
+                          : "bg-obsidian/65 border-white/[0.07] hover:border-white/[0.15]"
                       )}
                     >
                       <Link
@@ -421,7 +413,7 @@ export function QuickEpisodesPopover() {
                             {row.isOngoingAiring ? (
                               <>
                                 {t("common.epShort")}{" "}
-                                <strong className="text-white">{e.progress}</strong>
+                                <strong className="text-white"><ProgressPop value={e.progress} /></strong>
                                 {`/${row.latestAiredEpisode}`}
                                 {row.plannedTotal && row.plannedTotal > row.latestAiredEpisode && (
                                   <span className="ml-1 text-[10px] text-[#7E8398]">
@@ -432,7 +424,7 @@ export function QuickEpisodesPopover() {
                             ) : (
                               <>
                                 {t("common.epShort")}{" "}
-                                <strong className="text-white">{e.progress}</strong>
+                                <strong className="text-white"><ProgressPop value={e.progress} /></strong>
                                 {row.plannedTotal ? `/${row.plannedTotal}` : ""}
                               </>
                             )}
@@ -445,7 +437,7 @@ export function QuickEpisodesPopover() {
                           <motion.button
                             type="button"
                             whileTap={{ scale: 0.9 }}
-                            onClick={() => handleStep(e.mediaId, -1)}
+                            onClick={() => incrementProgress(e.mediaId, -1)}
                             title={`${copy.notWatched} (-1)`}
                             aria-label={`${copy.notWatched} (-1) · ${e.title}`}
                             className="w-7.5 h-8.5 rounded-lg bg-white/[0.05] hover:bg-rose-500/20 border border-white/[0.09] hover:border-rose-400/40 text-[#9A9EAE] hover:text-rose-200 flex items-center justify-center transition-colors cursor-pointer"
@@ -457,7 +449,7 @@ export function QuickEpisodesPopover() {
                           <motion.button
                             type="button"
                             whileTap={{ scale: 0.92 }}
-                            onClick={() => handleStep(e.mediaId, 1)}
+                            onClick={() => incrementProgress(e.mediaId, 1)}
                             aria-label={`+1 ${copy.watched} · ${e.title}`}
                             className="h-8.5 px-2.5 sm:px-3 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-[11.5px] font-bold inline-flex items-center gap-1 shadow-[0_6px_16px_rgb(var(--shiori-accent-rgb)/0.38)] transition-colors cursor-pointer"
                           >

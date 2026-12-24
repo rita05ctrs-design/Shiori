@@ -20,6 +20,7 @@ import {
   FolderHeart,
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
+import { ProgressFill } from "@/components/motion/EpisodeProgress";
 import { useTranslation } from "@/hooks/useTranslation";
 import { clampProgress, resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
@@ -422,12 +423,7 @@ export function QuickEditModal() {
 
                 {/* Live Glowing Progress Fill */}
                 <div className="h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
-                  <motion.div
-                    initial={false}
-                    animate={{ width: `${pct}%` }}
-                    transition={{ type: "spring", stiffness: 220, damping: 24 }}
-                    className="h-full rounded-full bg-gradient-to-r from-accent via-accent-hover to-[#F0B95B]"
-                  />
+                  <ProgressFill pct={pct} />
                 </div>
 
                 <div className="flex items-center gap-2.5">

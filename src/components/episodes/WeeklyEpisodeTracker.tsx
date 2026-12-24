@@ -22,6 +22,7 @@ import {
   Flame,
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
+import { ProgressFill, ProgressPop } from "@/components/motion/EpisodeProgress";
 import { useTranslation } from "@/hooks/useTranslation";
 import { getSettingsCopy } from "@/lib/settings-translations";
 import {
@@ -203,7 +204,6 @@ export function WeeklyEpisodeTracker({
   const [scopeInitialized, setScopeInitialized] = useState(false);
   const [filterTab, setFilterTab] = useState<FilterTab>("all");
   const [search, setSearch] = useState("");
-  const [flashId, setFlashId] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
   const [nowMs, setNowMs] = useState<number>(() => renderedAtMs ?? 1764000000000);
 
@@ -491,8 +491,6 @@ export function WeeklyEpisodeTracker({
    */
   const handlePlusOneWatched = (row: WeeklyEpisodeRow) => {
     const existing = getEntry(row.mediaId);
-    setFlashId(row.mediaId);
-    setTimeout(() => setFlashId((prev) => (prev === row.mediaId ? null : prev)), 700);
 
     if (existing) {
       incrementProgress(row.mediaId, 1);
@@ -699,12 +697,7 @@ export function WeeklyEpisodeTracker({
 
         {/* Animated Weekly Completion Bar */}
         <div className="h-2 w-full rounded-full bg-white/[0.07] overflow-hidden">
-          <motion.div
-            initial={false}
-            animate={{ width: `${stats.pct}%` }}
-            transition={{ type: "spring", stiffness: 200, damping: 26 }}
-            className="h-full rounded-full bg-gradient-to-r from-accent via-accent-hover to-emerald-400"
-          />
+          <ProgressFill pct={stats.pct} className="to-emerald-400" />
         </div>
 
         {/* Filter Pills + Search */}
@@ -839,7 +832,6 @@ export function WeeklyEpisodeTracker({
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 {group.rows.map((row) => {
                   const title = getDisplayTitle(row.media);
-                  const isFlashing = flashId === row.mediaId;
                   const hasAired = row.latestAiredEpisode > 0;
                   const nextStepEp = row.userProgress + 1;
                   const canIncrement =
@@ -855,8 +847,7 @@ export function WeeklyEpisodeTracker({
                           ? "border-emerald-500/35 bg-emerald-500/[0.04]"
                           : hasAired && row.isWatching
                             ? "border-accent/40 bg-accent/[0.04]"
-                            : "border-white/[0.08] hover:border-white/[0.18]",
-                        isFlashing && "ring-2 ring-emerald-400/75"
+                            : "border-white/[0.08] hover:border-white/[0.18]"
                       )}
                     >
                       {/* Thumbnail Poster */}
@@ -933,10 +924,10 @@ export function WeeklyEpisodeTracker({
                           {row.inUserList && (
                             <>
                               <span className="text-white/20">·</span>
-                              <span className="font-mono text-white/85">
+                              <ProgressPop value={row.userProgress} className="font-mono text-white/85">
                                 {tr("Vu : {unit} {n}", { unit: t("common.epShort"), n: row.userProgress })}
                                 {row.media.episodes ? `/${row.media.episodes}` : ""}
-                              </span>
+                              </ProgressPop>
                             </>
                           )}
                           {primaryStream && (

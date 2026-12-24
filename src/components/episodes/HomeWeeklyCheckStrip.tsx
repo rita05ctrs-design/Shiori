@@ -22,6 +22,7 @@ import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { getSettingsCopy } from "@/lib/settings-translations";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
+import { ProgressFill, ProgressPop } from "@/components/motion/EpisodeProgress";
 import { cn, formatCountdown, getDisplayTitle } from "@/lib/utils";
 import { isWeeklyTrackedEntry } from "@/lib/weekly-library";
 import type { AiringScheduleItem, LibraryEntry, MediaItem } from "@/types/media";
@@ -134,7 +135,6 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
   const [scopeInitialized, setScopeInitialized] = useState(false);
   const [tab, setTab] = useState<StripTab>("today");
   const [tabInitialized, setTabInitialized] = useState(false);
-  const [flashId, setFlashId] = useState<number | null>(null);
   const [initialTrackedIds, setInitialTrackedIds] = useState<Set<number> | null>(null);
   const [liveUserAiring, setLiveUserAiring] = useState<WatchingAiringItem[]>([]);
 
@@ -352,11 +352,6 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
   }, [isWatchingFallbackMode, watchingAnimeEntries, visibleSlots, getEntry, nowSec]);
 
   if (allWeekSlots.length === 0 && watchingAnimeEntries.length === 0) return null;
-
-  const triggerFlash = (mediaId: number) => {
-    setFlashId(mediaId);
-    setTimeout(() => setFlashId((prev) => (prev === mediaId ? null : prev)), 620);
-  };
 
   const previewCovers: { id: string | number; src: string }[] = isWatchingFallbackMode
     ? watchingAnimeEntries.slice(0, 3).map((e) => ({ id: e.mediaId, src: e.coverImage }))
@@ -595,12 +590,7 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
               {/* Slim Progress Bar */}
               {!isWatchingFallbackMode && scopedWeekSlots.length > 0 && (
                 <div className="h-1 w-full rounded-full bg-white/[0.07] overflow-hidden">
-                  <motion.div
-                    initial={false}
-                    animate={{ width: `${summary.pct}%` }}
-                    transition={{ type: "spring", stiffness: 220, damping: 26 }}
-                    className="h-full rounded-full bg-gradient-to-r from-accent via-accent-hover to-emerald-400"
-                  />
+                  <ProgressFill pct={summary.pct} className="to-emerald-400" />
                 </div>
               )}
 
@@ -634,14 +624,12 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
                   {watchingAnimeEntries.slice(0, 8).map((entry) => {
                     const canInc = !entry.totalUnits || entry.progress < entry.totalUnits;
                     const canDec = entry.progress > 0;
-                    const isFlashing = flashId === entry.mediaId;
 
                     return (
                       <div
                         key={entry.mediaId}
                         className={cn(
-                          "w-[236px] shrink-0 rounded-2xl p-2.5 border bg-white/[0.035] border-white/[0.08] transition-all duration-200 flex flex-col justify-between gap-2.5",
-                          isFlashing && "ring-2 ring-emerald-400/75"
+                          "w-[236px] shrink-0 rounded-2xl p-2.5 border bg-white/[0.035] border-white/[0.08] transition-all duration-200 flex flex-col justify-between gap-2.5"
                         )}
                       >
                         <Link
@@ -657,13 +645,10 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
                             className="w-11 h-15 rounded-xl object-cover border border-white/12 shrink-0"
                           />
                           <div className="min-w-0 flex-1">
-                            <span
-                              key={entry.progress}
-                              className="shiori-count-pop inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded-md border font-semibold bg-accent/18 text-accent-soft border-accent/35"
-                            >
+                            <ProgressPop value={entry.progress} className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded-md border font-semibold bg-accent/18 text-accent-soft border-accent/35">
                               {t("common.epShort")} {entry.progress}
                               {entry.totalUnits ? `/${entry.totalUnits}` : ""}
-                            </span>
+                            </ProgressPop>
                             <p className="text-[12.5px] font-semibold text-[#F4F3EE] truncate mt-1">
                               {entry.title}
                             </p>
@@ -694,7 +679,6 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
                             onClick={() => {
                               if (!canInc) return;
                               incrementProgress(entry.mediaId, 1);
-                              triggerFlash(entry.mediaId);
                             }}
                             className="h-8 rounded-lg text-[11.5px] font-bold inline-flex items-center justify-center gap-1 transition-all cursor-pointer bg-accent text-accent-fg shadow-[0_4px_14px_rgb(var(--shiori-accent-rgb)/0.38)] disabled:opacity-45"
                           >
@@ -716,7 +700,6 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
                       : Math.max(1, slot.episode - 1);
                     const isWatched = Boolean(entry && entry.progress >= targetEp);
                     const title = getDisplayTitle(slot.media);
-                    const isFlashing = flashId === slot.media.id;
 
                     return (
                       <div
@@ -725,8 +708,7 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
                           "w-[236px] shrink-0 rounded-2xl p-2.5 border transition-all duration-200 flex flex-col justify-between gap-2.5",
                           isWatched
                             ? "bg-emerald-500/[0.07] border-emerald-500/38"
-                            : "bg-white/[0.035] border-white/[0.08]",
-                          isFlashing && "ring-2 ring-emerald-400/75"
+                            : "bg-white/[0.035] border-white/[0.08]"
                         )}
                       >
                         <Link
@@ -752,10 +734,10 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <span
-                              key={`${slot.id}-${isWatched ? "w" : "u"}`}
+                            <ProgressPop
+                              value={isWatched ? 1 : 0}
                               className={cn(
-                                "shiori-count-pop inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded-md border font-semibold",
+                                "inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded-md border font-semibold",
                                 isWatched
                                   ? "bg-emerald-500/18 text-emerald-300 border-emerald-400/35"
                                   : "bg-accent/18 text-accent-soft border-accent/35"
@@ -768,7 +750,7 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
                                 : isAired
                                   ? copy.aired
                                   : copy.available}
-                            </span>
+                            </ProgressPop>
                             <p className="text-[12.5px] font-semibold text-[#F4F3EE] truncate mt-1">
                               {title}
                             </p>
@@ -817,7 +799,6 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
                                     total && targetEp >= total ? "COMPLETED" : "WATCHING",
                                   progress: targetEp,
                                 });
-                                triggerFlash(slot.media.id);
                               }
                             }}
                             className={cn(
