@@ -161,15 +161,9 @@ function ContextMenuPanel({
       const next = current === -1 ? (step === 1 ? 0 : -1) : (current + step) % items.length;
       items.at(next)?.focus({ preventScroll: true });
     };
-    // The page holds still under the open menu, which stays next to its poster (Ctrl + wheel still zooms)
-    const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey) e.preventDefault();
-    };
     window.addEventListener("keydown", onKey);
-    window.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("wheel", onWheel);
       // Leave focus alone when an action already moved it, such as opening the editor
       const active = document.activeElement;
       if (!active || active === document.body || panel?.contains(active)) {
