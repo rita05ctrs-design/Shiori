@@ -51,7 +51,7 @@ function getWritableAuthDir(): string | null {
   if (resolvedAuthDir) return resolvedAuthDir;
   for (const dir of [PROJECT_DATA_DIR, TMP_DATA_DIR]) {
     try {
-      if (!fs.existsSync(dir)) {
+      if (!fs.existsSync(/* turbopackIgnore: true */ dir)) {
         fs.mkdirSync(dir, { recursive: true });
       }
       fs.accessSync(dir, fs.constants.W_OK);

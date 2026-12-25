@@ -93,7 +93,7 @@ shiori/
 │   ├── offline.html                          # Page de repli hors-ligne
 │   └── sw.js                                 # Service Worker PWA (network-first + precache)
 ├── src/
-│   ├── middleware.ts                         # Rafraîchissement SSR des sessions Supabase
+│   ├── proxy.ts                              # Rafraîchissement SSR des sessions Supabase
 │   ├── app/
 │   │   ├── layout.tsx                        # Layout racine, polices, métadonnées, viewport safe-area
 │   │   ├── template.tsx                      # Transitions de pages

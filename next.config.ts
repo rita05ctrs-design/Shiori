@@ -2,8 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // Share images read the logo from disk: Vercel only ships files listed here
-  outputFileTracingIncludes: { "/**/opengraph-image": ["./public/icon-192.png"] },
+  // Share images read the logo and font from disk: Vercel only ships files listed here
+  outputFileTracingIncludes: {
+    "/**/opengraph-image": ["./public/icon-192.png", "./src/assets/noto-sans-regular.ttf"],
+  },
   images: {
     unoptimized: true,
     remotePatterns: [

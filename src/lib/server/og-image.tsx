@@ -29,7 +29,11 @@ export async function renderOgImage(card: {
   const covers = (await Promise.all((card.covers ?? []).slice(0, 3).map(loadCover))).filter(
     (c): c is string => c !== null
   );
-  const icon = await readFile(join(process.cwd(), "public/icon-192.png"), "base64");
+  const [icon, font] = await Promise.all([
+    readFile(join(process.cwd(), "public/icon-192.png"), "base64"),
+    // The default font of Next.js 16 leaves uneven gaps between words
+    readFile(join(process.cwd(), "src/assets/noto-sans-regular.ttf")),
+  ]);
   const title = card.title.length > 80 ? `${card.title.slice(0, 79)}…` : card.title;
   const single = covers.length === 1;
 
@@ -90,6 +94,6 @@ export async function renderOgImage(card: {
         )}
       </div>
     ),
-    OG_SIZE
+    { ...OG_SIZE, fonts: [{ name: "Noto Sans", data: font }] }
   );
 }
