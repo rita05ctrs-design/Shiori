@@ -6,13 +6,16 @@ import { buildMediaSeo } from "@/lib/media-seo";
 import { verifyStreamingLinksServer } from "@/lib/server/verify-streaming-links";
 import { MediaDetailClient } from "@/components/media/MediaDetailClient";
 
+// Each page is kept ready from its first visit, then refreshed behind the scenes. If AniList is down
+// at that moment, the last good page stays. "force-static" also covers the uncached side requests.
+export const dynamic = "force-static";
 export const revalidate = 300;
 
 type PageProps = { params: Promise<{ id: string }> };
 
 const getMedia = cache(async (rawId: string) => {
   const id = Number(rawId);
-  const media = Number.isInteger(id) && id > 0 ? await fetchMediaDetail(id) : null;
+  const media = Number.isInteger(id) && id > 0 ? await fetchMediaDetail(id, { demoFallback: false }) : null;
   return media ?? notFound();
 });
 

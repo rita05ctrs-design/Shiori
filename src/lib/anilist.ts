@@ -1271,7 +1271,11 @@ async function expandSeasonTimelineGraph(
   return nodesById;
 }
 
-export async function fetchMediaDetail(id: number): Promise<MediaDetail | null> {
+/** `demoFallback: false` throws during an outage, so that a kept page is never replaced by demo data. */
+export async function fetchMediaDetail(
+  id: number,
+  { demoFallback = true } = {}
+): Promise<MediaDetail | null> {
   try {
     const query = `
       query ($id: Int) {
@@ -1352,6 +1356,7 @@ export async function fetchMediaDetail(id: number): Promise<MediaDetail | null> 
     return detail;
   } catch (err) {
     if (err instanceof Error && err.message === "AniList HTTP 404") return null;
+    if (!demoFallback) throw err;
     const seed = getSeedData();
     const match = seed.all.find((m) => m.id === id);
     // An AniList outage must not look like a missing title (a 404 would unindex the page)
