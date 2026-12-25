@@ -137,8 +137,9 @@ function ContextMenuPanel({
     const fitsRight = point.x + w + EDGE_GAP <= window.innerWidth;
     const left = Math.max(EDGE_GAP, fitsRight ? point.x : point.x - w);
     const top = Math.max(EDGE_GAP, Math.min(point.y, window.innerHeight - h - EDGE_GAP));
-    panel.style.left = `${left}px`;
-    panel.style.top = `${top}px`;
+    // Page coordinates: the menu stays on its poster and scrolls away with it
+    panel.style.left = `${left + window.scrollX}px`;
+    panel.style.top = `${top + window.scrollY}px`;
     panel.style.transformOrigin = `${point.x - left}px ${point.y - top}px`;
   }, [anchored, point]);
 
@@ -219,7 +220,10 @@ function ContextMenuPanel({
 
   return (
     <div
-      className="fixed inset-0 z-[210] touch-none select-none"
+      className={cn(
+        "z-[210] touch-none select-none",
+        anchored ? "absolute left-0 top-0" : "fixed inset-0"
+      )}
       onClickCapture={(e) => {
         // Lifting the finger that opened the sheet can still click whatever is now under it
         if (!anchored && performance.now() - openedAt < 300) e.stopPropagation();
@@ -249,7 +253,7 @@ function ContextMenuPanel({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: anchored ? 0.12 : 0.24 }}
-        className={cn("absolute inset-0", anchored ? "bg-black/25" : "bg-black/60")}
+        className={cn("fixed inset-0", anchored ? "bg-black/25" : "bg-black/60")}
       />
 
       <motion.div
