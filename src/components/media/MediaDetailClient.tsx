@@ -32,6 +32,7 @@ import {
   WhereToWatchSection,
 } from "@/components/media/WhereToWatchSection";
 import { computeGenreIntensities } from "@/lib/genre-intensity";
+import { buildMediaSeo } from "@/lib/media-seo";
 import {
   buildQuickProgressRanges,
   getDefaultQuickProgressRangeIndex,
@@ -118,6 +119,12 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
       progress: epNum,
     });
   };
+
+  // Prefetched links carry no title (see generateMetadata), and an outage page has none either
+  const tabTitle = `${buildMediaSeo(media).title} | Shiori`;
+  useEffect(() => {
+    document.title = tabTitle;
+  }, [tabTitle]);
 
   // Paginated Quick Progress (36 episodes/chapters per tab, strictly capped to real-time aired or final episode)
   const [liveNowMs, setLiveNowMs] = useState<number | undefined>(undefined);
