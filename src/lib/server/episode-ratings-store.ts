@@ -31,7 +31,7 @@ function getWritablePath(): string | null {
   if (resolvedDir) return path.join(resolvedDir, "episode-ratings.json");
   for (const dir of [PROJECT_DATA_DIR, TMP_DATA_DIR]) {
     try {
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      if (!fs.existsSync(/* turbopackIgnore: true */ dir)) fs.mkdirSync(dir, { recursive: true });
       fs.accessSync(dir, fs.constants.W_OK);
       resolvedDir = dir;
       return path.join(dir, "episode-ratings.json");
