@@ -393,26 +393,32 @@ interface ShioriContextValue {
   }) => Promise<{ ok: boolean; message: string }>;
 
   // Modals & UI Overlays
-  commandOpen: boolean;
   setCommandOpen: (open: boolean) => void;
-  authModalOpen: boolean;
-  authModalTab: "signin" | "signup";
   setAuthModalOpen: (open: boolean) => void;
   openAuthModal: (tab?: "signin" | "signup") => void;
-  editingMedia: MediaItem | LibraryEntry | null;
   openQuickEdit: (media: MediaItem | LibraryEntry) => void;
   closeQuickEdit: () => void;
-  trailerVideo: { id: string; title: string } | null;
   openTrailer: (id: string, title: string) => void;
   closeTrailer: () => void;
 
   // Toasts
-  toasts: ToastMessage[];
   toast: (t: Omit<ToastMessage, "id">) => void;
   dismissToast: (id: string) => void;
 }
 
 const ShioriContext = createContext<ShioriContextValue | null>(null);
+
+// Kept apart from ShioriContext: a toast or a window opening would re-render every poster on the page.
+interface ShioriOverlaysValue {
+  commandOpen: boolean;
+  authModalOpen: boolean;
+  authModalTab: "signin" | "signup";
+  editingMedia: MediaItem | LibraryEntry | null;
+  trailerVideo: { id: string; title: string } | null;
+  toasts: ToastMessage[];
+}
+
+const ShioriOverlaysContext = createContext<ShioriOverlaysValue | null>(null);
 
 function isLibraryEntry(item: MediaItem | LibraryEntry): item is LibraryEntry {
   return "mediaId" in item;
@@ -4606,7 +4612,19 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     [mergedNotifications]
   );
 
-  const value: ShioriContextValue = {
+  const closeQuickEdit = useCallback(() => setEditingMedia(null), []);
+  const openTrailer = useCallback(
+    (id: string, title: string) => setTrailerVideo({ id, title }),
+    []
+  );
+  const closeTrailer = useCallback(() => setTrailerVideo(null), []);
+
+  const overlays = useMemo(
+    () => ({ commandOpen, authModalOpen, authModalTab, editingMedia, trailerVideo, toasts }),
+    [commandOpen, authModalOpen, authModalTab, editingMedia, trailerVideo, toasts]
+  );
+
+  const currentValue: ShioriContextValue = {
     library,
     hydrated,
     getEntry,
@@ -4702,24 +4720,32 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     blockUser,
     unblockUser,
     reportContent,
-    commandOpen,
     setCommandOpen,
-    authModalOpen,
-    authModalTab,
     setAuthModalOpen,
     openAuthModal,
-    editingMedia,
-    openQuickEdit: (media) => setEditingMedia(media),
-    closeQuickEdit: () => setEditingMedia(null),
-    trailerVideo,
-    openTrailer: (id, title) => setTrailerVideo({ id, title }),
-    closeTrailer: () => setTrailerVideo(null),
-    toasts,
+    openQuickEdit: setEditingMedia,
+    closeQuickEdit,
+    openTrailer,
+    closeTrailer,
     toast,
     dismissToast,
   };
 
-  return <ShioriContext.Provider value={value}>{children}</ShioriContext.Provider>;
+  // The keys never change, so the dependency list keeps a fixed length
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const value = useMemo(() => currentValue, Object.values(currentValue));
+
+  return (
+    <ShioriContext.Provider value={value}>
+      <ShioriOverlaysContext.Provider value={overlays}>{children}</ShioriOverlaysContext.Provider>
+    </ShioriContext.Provider>
+  );
+}
+
+export function useShioriOverlays() {
+  const ctx = useContext(ShioriOverlaysContext);
+  if (!ctx) throw new Error("useShioriOverlays must be used within a ShioriProvider");
+  return ctx;
 }
 
 export function useShiori() {

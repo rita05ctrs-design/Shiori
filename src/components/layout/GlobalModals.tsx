@@ -2,7 +2,7 @@
 
 import React from "react";
 import dynamic from "next/dynamic";
-import { useShiori } from "@/context/ShioriContext";
+import { useShioriOverlays } from "@/context/ShioriContext";
 
 const CommandPalette = dynamic(
   () => import("@/components/layout/CommandPalette").then((m) => m.CommandPalette),
@@ -34,7 +34,7 @@ const AuthModal = dynamic(
  * reducing initial JS parsed on every route (especially on mobile).
  */
 export function GlobalModals() {
-  const { commandOpen, editingMedia, trailerVideo, authModalOpen } = useShiori();
+  const { commandOpen, editingMedia, trailerVideo, authModalOpen } = useShioriOverlays();
 
   return (
     <>

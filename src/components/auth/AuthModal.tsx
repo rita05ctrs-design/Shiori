@@ -17,7 +17,7 @@ import {
   Library,
   Check,
 } from "lucide-react";
-import { useShiori } from "@/context/ShioriContext";
+import { useShiori, useShioriOverlays } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
 import { cn } from "@/lib/utils";
@@ -39,8 +39,6 @@ function getPasswordStrength(pw: string): {
 
 export function AuthModal() {
   const {
-    authModalOpen,
-    authModalTab,
     setAuthModalOpen,
     supabaseReady,
     library,
@@ -49,6 +47,7 @@ export function AuthModal() {
     signInWithGoogle,
     requestPasswordReset,
   } = useShiori();
+  const { authModalOpen, authModalTab } = useShioriOverlays();
   const { tr } = useTranslation();
 
   const [tab, setTab] = useState<"signup" | "signin">("signup");
