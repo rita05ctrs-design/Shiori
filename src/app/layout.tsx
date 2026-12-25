@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { ShioriProvider } from "@/context/ShioriContext";
 import { MotionRoot } from "@/components/motion/MotionRoot";
+import { PosterFlight } from "@/components/motion/PosterFlight";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { GlobalModals } from "@/components/layout/GlobalModals";
@@ -150,6 +151,7 @@ export default function RootLayout({
             <main className="flex-1 w-full min-w-0">{children}</main>
             <Footer />
             <GlobalModals />
+            <PosterFlight />
             <ScrollToTopButton />
             <ShioriAiFloatingWidget />
             <ToastContainer />

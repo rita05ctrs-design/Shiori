@@ -20,6 +20,8 @@ import {
   getSupabaseBrowserClient,
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
+import { unsubscribeFromPush } from "@/lib/push-reminders";
+import { computeStreak, localDay, mergeActiveDays, withActiveDay } from "@/lib/active-days";
 import {
   backfillCloudActivities,
   ensureSupabaseProfile,
@@ -113,6 +115,7 @@ const STORAGE_KEYS = {
   readNotifs: "shiori_read_notifs_v1",
   dismissedNotifs: "shiori_dismissed_notifs_v1",
   activity: "shiori_activity_v1",
+  activeDays: "shiori_active_days_v1",
   anilistStats: "shiori_anilist_stats_v1",
   ambiance: "shiori_ambiance_v1",
   theme: THEME_STORAGE_KEY,
@@ -215,6 +218,7 @@ interface ShioriContextValue {
         | "progressVolumes"
         | "score"
         | "isFavorite"
+        | "rewatches"
         | "notes"
         | "startedAt"
         | "completedAt"
@@ -354,6 +358,7 @@ interface ShioriContextValue {
   displayPrefs: DisplayPreferences;
   updateDisplayPrefs: (updates: Partial<DisplayPreferences>) => void;
   homeSections: HomeSectionPreference[];
+  activeDays: string[];
   toggleHomeSection: (id: HomeSectionId) => void;
   moveHomeSection: (id: HomeSectionId, direction: "up" | "down") => void;
   resetHomeSections: () => void;
@@ -659,6 +664,9 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemeSettings>(DEFAULT_THEME);
   const [displayPrefs, setDisplayPrefs] = useState<DisplayPreferences>(DEFAULT_DISPLAY_PREFS);
   const [homeSections, setHomeSections] = useState<HomeSectionPreference[]>(DEFAULT_HOME_SECTIONS);
+  const [activeDays, setActiveDays] = useState<string[]>([]);
+  // Whose cloud preferences were read: writing before that would erase another device's days
+  const [cloudPrefsReadFor, setCloudPrefsReadFor] = useState<string | null>(null);
   const [collections, setCollections] = useState<CustomCollection[]>([]);
   const [blockedUsers, setBlockedUsers] = useState<UserBlockRecord[]>([]);
   const [contentLanguage, setContentLanguageState] = useState<ContentLanguage>(
@@ -814,6 +822,20 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         if (savedActivity) {
           const parsed = JSON.parse(savedActivity);
           if (Array.isArray(parsed)) setActivity(parsed);
+        }
+        const savedDays = localStorage.getItem(STORAGE_KEYS.activeDays);
+        if (savedDays) {
+          setActiveDays(mergeActiveDays(JSON.parse(savedDays)));
+        } else if (savedActivity) {
+          // First visit since streaks exist: start from the progress already in the history
+          const past: unknown = JSON.parse(savedActivity);
+          setActiveDays(
+            mergeActiveDays(
+              (Array.isArray(past) ? (past as ActivityEvent[]) : [])
+                .filter((e) => /^(Épisode|Chapitre|A terminé) /.test(e.action))
+                .map((e) => localDay(new Date(e.createdAt)))
+            )
+          );
         }
       }
       const savedAniListStats = localStorage.getItem(STORAGE_KEYS.anilistStats);
@@ -1001,6 +1023,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           if (Array.isArray(cloudUiPrefs.homeSections)) {
             setHomeSections(normalizeHomeSections(cloudUiPrefs.homeSections));
           }
+          setActiveDays((prev) => mergeActiveDays(prev, cloudUiPrefs.activeDays));
+          setCloudPrefsReadFor(user.id);
         }
         if (cloudLib !== null) {
           // Google creates the account during its redirect: a guest arriving with a brand-new one
@@ -1029,6 +1053,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           commitLibrary(mergedLib);
           if (mergedLib.length === 0) {
             setActivity([]);
+            setActiveDays([]);
             setFavoriteOrder([]);
           }
           // Drop pending changes the cloud already superseded, then send the rest with the guest titles
@@ -1459,8 +1484,10 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
               new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
           )
           .slice(0, 50),
+        // Sorted by score they would rarely fit, and the pick for two needs them
+        ...library.filter((e) => e.status === "PLAN_TO_WATCH" && !favIds.has(e.mediaId)).slice(0, 40),
       ]
-        .slice(0, 80)
+        .filter((e, i, all) => all.findIndex((o) => o.mediaId === e.mediaId) === i)
         .map((e) => ({
           mediaId: e.mediaId,
           type: e.type,
@@ -1759,6 +1786,15 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
+      localStorage.setItem(STORAGE_KEYS.activeDays, JSON.stringify(activeDays));
+    } catch {
+      // ignore
+    }
+  }, [activeDays, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
       if (anilistStats) {
         localStorage.setItem(STORAGE_KEYS.anilistStats, JSON.stringify(anilistStats));
       } else {
@@ -1875,17 +1911,28 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
   }, [collections, hydrated]);
 
   useEffect(() => {
-    if (!hydrated || profile.mode !== "supabase") return;
+    if (!hydrated || profile.mode !== "supabase" || cloudPrefsReadFor !== profile.id) return;
     const timer = setTimeout(() => {
       void syncUiPreferencesToCloud(profile.id, {
         theme: theme as unknown as Record<string, unknown>,
         ambiance: ambiance as unknown as Record<string, unknown>,
         displayPrefs: displayPrefs as unknown as Record<string, unknown>,
         homeSections,
+        activeDays,
       });
     }, 900);
     return () => clearTimeout(timer);
-  }, [hydrated, profile.id, profile.mode, theme, ambiance, displayPrefs, homeSections]);
+  }, [
+    hydrated,
+    profile.id,
+    profile.mode,
+    cloudPrefsReadFor,
+    theme,
+    ambiance,
+    displayPrefs,
+    homeSections,
+    activeDays,
+  ]);
 
   const updateDisplayPrefs = useCallback((updates: Partial<DisplayPreferences>) => {
     setDisplayPrefs((prev) => ({ ...prev, ...updates }));
@@ -2394,8 +2441,9 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         profile,
         favoriteStaff,
         socialInteractionsCount,
+        bestStreak: computeStreak(activeDays).best,
       }),
-    [library, profile, favoriteStaff, socialInteractionsCount]
+    [library, profile, favoriteStaff, socialInteractionsCount, activeDays]
   );
 
   const evaluatedBadges = useMemo(
@@ -3063,6 +3111,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           | "progressVolumes"
           | "score"
           | "isFavorite"
+          | "rewatches"
           | "notes"
           | "startedAt"
           | "completedAt"
@@ -3147,6 +3196,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           : currentLib.map((e, i) => (i === idx ? merged : e));
       commitLibrary(nextLib);
       if (!existing) track("list_add");
+      else if (nextProgress > existing.progress) setActiveDays((prev) => withActiveDay(prev));
 
       const unitLabel = merged.type === "MANGA" ? "Ch." : "Ép.";
       addActivity(
@@ -3317,6 +3367,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
 
       const nextLib = currentLib.map((e) => (e.mediaId === targetId ? updated : e));
       commitLibrary(nextLib);
+      if (delta > 0) setActiveDays((prev) => withActiveDay(prev));
 
       const unit = existing.type === "MANGA" ? "Chapitre" : "Épisode";
       addActivity(
@@ -3676,6 +3727,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           displayPrefs,
           homeSections,
           contentLanguage,
+          activeDays,
         },
         notifications,
         activity,
@@ -3696,6 +3748,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     displayPrefs,
     homeSections,
     contentLanguage,
+    activeDays,
     notifications,
     activity,
   ]);
@@ -3722,6 +3775,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           };
         }
 
+        await unsubscribeFromPush();
         const supabase = getSupabaseBrowserClient();
         if (supabase) {
           await supabase.auth.signOut().catch(() => {});
@@ -3745,6 +3799,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         commitLibrary([]);
         setNotifications(createDefaultNotifications());
         setActivity([]);
+        setActiveDays([]);
         setFavoriteStaff([]);
         setFavoriteOrder([]);
         setCollections([]);
@@ -4357,6 +4412,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
             setCollections([]);
             setAnilistStats(null);
             setActivity([]);
+            setActiveDays([]);
           }
           // Always start a newly registered account with clean badges & notifications (never leak guest badges!)
           hasStoredBadgesRef.current = false;
@@ -4480,6 +4536,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOutSupabase = useCallback(async () => {
+    // Before the session ends: the next person on this device must not get these alerts
+    await unsubscribeFromPush();
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
       await supabase.auth.signOut().catch(() => {});
@@ -4492,6 +4550,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         STORAGE_KEYS.profile,
         STORAGE_KEYS.notifications,
         STORAGE_KEYS.activity,
+        STORAGE_KEYS.activeDays,
         STORAGE_KEYS.anilistStats,
         STORAGE_KEYS.favoriteStaff,
         STORAGE_KEYS.favoriteOrder,
@@ -4521,6 +4580,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     commitLibrary([]);
     setNotifications(createDefaultNotifications());
     setActivity([]);
+    setActiveDays([]);
     setFavoriteStaff([]);
     setFavoriteOrder([]);
     setCollections([]);
@@ -4707,6 +4767,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     displayPrefs,
     updateDisplayPrefs,
     homeSections,
+    activeDays,
     toggleHomeSection,
     moveHomeSection,
     resetHomeSections,

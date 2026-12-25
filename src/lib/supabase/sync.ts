@@ -72,6 +72,7 @@ function entryToRow(userId: string, entry: LibraryEntry, includeOptional = volum
     progress: Math.max(0, Math.floor(Number(entry.progress) || 0)),
     score: safeScore,
     is_favorite: Boolean(entry.isFavorite),
+    rewatch_count: Math.max(0, Math.floor(Number(entry.rewatches) || 0)),
     notes: entry.notes ?? "",
     started_at: toSafeIsoDate(entry.startedAt),
     completed_at: toSafeIsoDate(entry.completedAt),
@@ -402,7 +403,7 @@ export async function syncPublicProfileToCloud(
     favorite_media: payload.favoriteMedia.slice(0, 40),
     stats_summary: {
       ...payload.stats,
-      libraryPreview: (payload.libraryPreview ?? []).slice(0, 80),
+      libraryPreview: (payload.libraryPreview ?? []).slice(0, 120),
       sharedCollections: (payload.sharedCollections ?? []).slice(0, 12),
       ...pickServerOwnedStats(existingStatsRow?.stats_summary),
     },
@@ -788,6 +789,7 @@ export async function fetchCloudLibrary(userId: string): Promise<LibraryEntry[] 
     progressVolumes: typeof row.progress_volumes === "number" ? row.progress_volumes : 0,
     score: row.score !== null ? Number(row.score) : null,
     isFavorite: Boolean(row.is_favorite),
+    rewatches: row.rewatch_count ?? 0,
     notes: row.notes ?? "",
     updatedAt: row.updated_at,
     startedAt: row.started_at,
@@ -1008,8 +1010,10 @@ export interface CloudUiPreferences {
   ambiance?: Record<string, unknown>;
   displayPrefs?: Record<string, unknown>;
   homeSections?: { id: string; visible: boolean }[];
+  activeDays?: string[];
 }
 
+/** `null` means the read failed: saving over it would erase what the cloud holds. */
 export async function fetchCloudUiPreferences(
   userId: string
 ): Promise<CloudUiPreferences | null> {
@@ -1021,9 +1025,8 @@ export async function fetchCloudUiPreferences(
       .select("ui_preferences")
       .eq("id", userId)
       .maybeSingle();
-    if (error || !data?.ui_preferences || typeof data.ui_preferences !== "object") {
-      return null;
-    }
+    if (error) return null;
+    if (!data?.ui_preferences || typeof data.ui_preferences !== "object") return {};
     return data.ui_preferences as CloudUiPreferences;
   } catch {
     return null;

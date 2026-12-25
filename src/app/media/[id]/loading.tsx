@@ -13,7 +13,7 @@ export default function MediaDetailLoading() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
           {/* Left Poster + Card */}
           <div className="lg:col-span-3 space-y-5">
-            <div className="w-36 sm:w-56 lg:w-full aspect-[2/3] rounded-2xl bg-white/[0.06] border border-white/[0.1]" />
+            <div data-poster-slot className="w-36 sm:w-56 lg:w-full aspect-[2/3] rounded-2xl bg-white/[0.06] border border-white/[0.1]" />
             <div className="h-44 rounded-2xl card-surface" />
           </div>
 

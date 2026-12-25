@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { EpisodeDiscussion, SpoilerGate } from "@/components/media/EpisodeDiscussion";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import {
   getEpisodeScoreTier,
@@ -1164,6 +1165,16 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
                   </div>
                 </div>
 
+                <SpoilerGate
+                  key={activeEpisode.number}
+                  episode={activeEpisode.number}
+                  watched={
+                    userEntry?.status === "COMPLETED" ||
+                    (userEntry?.progress ?? 0) >= activeEpisode.number
+                  }
+                >
+                <EpisodeDiscussion mediaId={media.id} episode={activeEpisode.number} />
+
                 {/* Community Reviews on Shiori */}
                 {communityMap[activeEpisode.number]?.recentReviews?.length ? (
                   <div className="space-y-2">
@@ -1211,6 +1222,7 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
                     </div>
                   </div>
                 ) : null}
+                </SpoilerGate>
 
                 {/* Direct IMDb Link Footer */}
                 {(activeEpisode.imdbEpisodeUrl || guide?.imdbUrl) && (

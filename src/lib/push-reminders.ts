@@ -1,7 +1,10 @@
-import type { LibraryEntry } from "@/types/media";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { ContentLanguage, LibraryEntry } from "@/types/media";
 
 const ENABLED_STORAGE_KEY = "shiori_browser_alerts_v1";
 const NOTIFIED_EPISODES_KEY = "shiori_notified_eps_v1";
+/** Set while the server announces new episodes to this browser, even with the site closed. */
+const PUSH_KEY = "shiori_push_v1";
 const MAX_NOTIFIED_MEMORY = 150;
 
 export type BrowserNotifPermission = NotificationPermission | "unsupported";
@@ -40,6 +43,54 @@ export async function requestBrowserNotificationPermission(): Promise<BrowserNot
     return await Notification.requestPermission();
   } catch {
     return Notification.permission;
+  }
+}
+
+export function isPushSubscribed(): boolean {
+  try {
+    return window.localStorage.getItem(PUSH_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Lets the server reach this browser. False when it cannot: alerts then need the site open. */
+export async function subscribeToPush(userId: string, lang: ContentLanguage): Promise<boolean> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase || !("PushManager" in window) || Notification.permission !== "granted") return false;
+  try {
+    const { key } = await fetch("/api/push/key").then((r) => r.json());
+    if (!key) return false;
+    const reg = await navigator.serviceWorker.ready;
+    // A fresh address each time: the old one may belong to another account
+    await (await reg.pushManager.getSubscription())?.unsubscribe();
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    const { endpoint, keys } = sub.toJSON();
+    const { error } = await supabase
+      .from("push_subscriptions")
+      .insert({ user_id: userId, endpoint, p256dh: keys?.p256dh, auth: keys?.auth, lang });
+    if (error) {
+      await sub.unsubscribe();
+      return false;
+    }
+    window.localStorage.setItem(PUSH_KEY, "1");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function unsubscribeFromPush(): Promise<void> {
+  if (typeof window === "undefined" || !isPushSubscribed()) return;
+  try {
+    window.localStorage.removeItem(PUSH_KEY);
+    const reg = await navigator.serviceWorker.getRegistration("/");
+    const sub = await reg?.pushManager.getSubscription();
+    if (!sub) return;
+    await getSupabaseBrowserClient()?.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+    await sub.unsubscribe();
+  } catch {
+    // The server drops the address at its next refused delivery
   }
 }
 
@@ -179,6 +230,7 @@ export async function checkAndNotifyEpisodeReleases(
 
       // 1) Newly aired episode (within last 36 hours) that user hasn't watched yet
       if (
+        !isPushSubscribed() &&
         item.latestAiredEpisode > entry.progress &&
         item.latestAiredAt &&
         nowSec - item.latestAiredAt <= 36 * 3600

@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useShiori } from "@/context/ShioriContext";
-import { checkAndNotifyEpisodeReleases } from "@/lib/push-reminders";
+import {
+  checkAndNotifyEpisodeReleases,
+  isBrowserAlertsEnabled,
+  isPushSubscribed,
+  subscribeToPush,
+} from "@/lib/push-reminders";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -72,7 +77,7 @@ export function usePwaInstall() {
  * native `beforeinstallprompt` event so Desktop & Mobile users can install Shiori as a native app.
  */
 export function PwaRegistrar() {
-  const { library, hydrated, profile } = useShiori();
+  const { library, hydrated, profile, contentLanguage } = useShiori();
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -105,6 +110,14 @@ export function PwaRegistrar() {
       window.removeEventListener("appinstalled", onAppInstalled);
     };
   }, []);
+
+  // Alerts already allowed on this device: reconnect them after a sign-in
+  useEffect(() => {
+    if (!hydrated || profile.mode !== "supabase") return;
+    if (!isBrowserAlertsEnabled() || isPushSubscribed()) return;
+    void subscribeToPush(profile.id, contentLanguage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- not again on a language change
+  }, [hydrated, profile.mode, profile.id]);
 
   // Periodic background episode release notifications when user opted into PWA system alerts
   useEffect(() => {

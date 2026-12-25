@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { TonightForTwo } from "@/components/social/TonightForTwo";
 import { computeProfileAffinity } from "@/lib/affinity";
 import { cn } from "@/lib/utils";
 import type { PublicUserProfile } from "@/types/media";
@@ -192,6 +193,8 @@ export function ProfileAffinityCard({ targetProfile }: ProfileAffinityCardProps)
           </div>
         </div>
       </div>
+
+      <TonightForTwo friend={targetProfile} />
 
       {/* EXPANDABLE SIDE-BY-SIDE FRIEND COMPARATOR */}
       <AnimatePresence initial={false}>

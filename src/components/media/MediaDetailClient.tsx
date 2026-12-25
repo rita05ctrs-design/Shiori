@@ -269,6 +269,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
             >
               <div
                 ref={detailPosterRef}
+                data-poster-slot
                 {...detailPosterHandlers}
                 className="shiori-poster-shell shiori-detail-poster relative aspect-[2/3] w-full rounded-2xl border border-white/[0.14] shadow-[0_24px_60px_rgba(0,0,0,0.75)] bg-[#131622]"
               >

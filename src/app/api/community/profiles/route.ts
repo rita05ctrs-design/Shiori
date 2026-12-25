@@ -208,7 +208,7 @@ export async function POST(request: NextRequest) {
       joinedAt: typeof body?.joinedAt === "string" ? body.joinedAt : new Date().toISOString(),
       favoriteStaff: Array.isArray(body?.favoriteStaff) ? body.favoriteStaff.slice(0, 30) : [],
       favoriteMedia: Array.isArray(body?.favoriteMedia) ? body.favoriteMedia.slice(0, 40) : [],
-      libraryPreview: Array.isArray(body?.libraryPreview) ? body.libraryPreview.slice(0, 80) : [],
+      libraryPreview: Array.isArray(body?.libraryPreview) ? body.libraryPreview.slice(0, 120) : [],
       sharedCollections: Array.isArray(body?.sharedCollections)
         ? body.sharedCollections.slice(0, 12)
         : [],

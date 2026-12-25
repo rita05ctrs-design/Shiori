@@ -376,6 +376,16 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     unitLabel: "notes attribuées",
   },
   {
+    id: "streak_7",
+    title: "Flamme Quotidienne",
+    description: "Cocher un épisode ou un chapitre 7 jours d'affilée.",
+    category: "milestone",
+    rarity: "silver",
+    iconKey: "flame",
+    target: 7,
+    unitLabel: "jours d'affilée",
+  },
+  {
     id: "perfect_tens",
     title: "Chasseur de Chefs-d'œuvre",
     description: "Décerner la note parfaite (10/10) à 10 œuvres inoubliables.",
@@ -632,6 +642,7 @@ export interface BadgeEvaluationMetrics {
   favoriteStaffCount: number;
   hasCustomAvatar: boolean;
   socialInteractionsCount: number;
+  bestStreak?: number;
 }
 
 export function extractBadgeMetrics(input: {
@@ -639,6 +650,7 @@ export function extractBadgeMetrics(input: {
   profile: Pick<UserProfile, "avatarUrl">;
   favoriteStaff: FavoriteVoiceActor[];
   socialInteractionsCount: number;
+  bestStreak?: number;
 }): BadgeEvaluationMetrics {
   const { library, profile, favoriteStaff, socialInteractionsCount } = input;
 
@@ -697,6 +709,7 @@ export function extractBadgeMetrics(input: {
     favoriteStaffCount,
     hasCustomAvatar,
     socialInteractionsCount,
+    bestStreak: input.bestStreak ?? 0,
   };
 }
 
@@ -765,6 +778,9 @@ export function evaluateAllBadges(
       case "critic_300":
       case "critic_600":
         current = metrics.scoredCount;
+        break;
+      case "streak_7":
+        current = metrics.bestStreak ?? 0;
         break;
       case "perfect_tens":
         current = metrics.perfectScoresCount;

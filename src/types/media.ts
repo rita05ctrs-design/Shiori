@@ -195,6 +195,7 @@ export interface LibraryEntry {
   status: LibraryStatus;
   progress: number;
   progressVolumes?: number; // read volumes/tomes for MANGA
+  rewatches?: number; // times watched or read again
   score: number | null; // 0 to 10 (0.5 step)
   isFavorite: boolean;
   notes: string;
@@ -309,6 +310,16 @@ export interface SharedPublicCollection {
 
 export type ReportTargetType = "profile" | "activity" | "comment" | "message";
 export type ReportReason = "spam" | "harassment" | "inappropriate" | "spoiler" | "other";
+
+export interface EpisodeCommentItem {
+  id: string;
+  userId: string;
+  username: string | null;
+  displayName: string;
+  avatarUrl: string | null;
+  body: string;
+  createdAt: string;
+}
 
 export interface UserBlockRecord {
   id: string;

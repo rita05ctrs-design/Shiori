@@ -118,10 +118,28 @@ export async function GET() {
   }
   comments.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
+  // Reports hold members' names and words: only the service key can read them all
+  const { data: reportRows } =
+    (await getSupabaseAdminClient()
+      ?.from("content_reports")
+      .select("id, reporter_id, target_type, target_id, target_user_id, reason, details, created_at")
+      .order("created_at", { ascending: false })
+      .limit(40)) ?? {};
+  const cloudReports = (reportRows ?? []).map((r) => ({
+    id: r.id,
+    reporterId: r.reporter_id,
+    targetType: r.target_type,
+    targetId: r.target_id,
+    targetUserId: r.target_user_id,
+    reason: r.reason,
+    details: r.details,
+    createdAt: r.created_at,
+  }));
+
   return NextResponse.json({
     activities: activities.slice(0, 80),
     comments: comments.slice(0, 120),
-    reports: (localDb.reports ?? []).slice(0, 40),
+    reports: [...cloudReports, ...(localDb.reports ?? [])].slice(0, 40),
   });
 }
 

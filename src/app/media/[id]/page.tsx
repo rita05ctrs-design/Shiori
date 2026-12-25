@@ -1,6 +1,6 @@
 import React, { cache } from "react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import { fetchMediaDetail } from "@/lib/anilist";
 import { buildMediaSeo } from "@/lib/media-seo";
 import { verifyStreamingLinksServer } from "@/lib/server/verify-streaming-links";
@@ -17,7 +17,13 @@ const getMedia = cache(async (rawId: string) => {
 });
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const media = await getMedia((await params).id);
+  const { id } = await params;
+  const media = await getMedia(id).catch((err) => {
+    // 404s must go through; for an outage, error.tsx takes over and only needs a title
+    unstable_rethrow(err);
+    return null;
+  });
+  if (!media) return { title: { absolute: "Shiori" }, robots: { index: false } };
   const { title, description } = buildMediaSeo(media);
   return {
     title,

@@ -118,6 +118,25 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+// New episode announced by the server, even when Shiori is closed
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    // Browsers require a notification for every push: the generic one below is shown
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Shiori", {
+      body: data.body || "",
+      icon: data.icon || "/icon-192.png",
+      badge: "/icon-192.png",
+      tag: data.tag,
+      data: { url: data.url || "/episodes" },
+    })
+  );
+});
+
 // Focus or open the target anime / episodes route when the user clicks an episode reminder notification
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

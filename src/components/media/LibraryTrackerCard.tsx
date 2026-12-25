@@ -614,6 +614,40 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
               )}
             </div>
 
+            {entry.status === "COMPLETED" && (
+              <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] text-xs">
+                <span className="text-[#8E93A6]">
+                  {media.type === "MANGA" ? tr("Relu") : tr("Revu")}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={!entry.rewatches}
+                    onClick={() =>
+                      upsertEntry(entry, { rewatches: (entry.rewatches ?? 0) - 1 }, { quiet: true })
+                    }
+                    aria-label={tr("Enlever une fois")}
+                    className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] disabled:opacity-35 flex items-center justify-center text-white cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="min-w-14 text-center font-mono font-semibold text-white">
+                    {tr("{n} fois", { n: entry.rewatches ?? 0 })}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      upsertEntry(entry, { rewatches: (entry.rewatches ?? 0) + 1 }, { quiet: true })
+                    }
+                    aria-label={tr("Ajouter une fois")}
+                    className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] flex items-center justify-center text-white cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Inline Interactive 1–10 Star Score Picker */}
             <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-2.5">
               <div className="flex items-center justify-between gap-2 text-xs">

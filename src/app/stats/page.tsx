@@ -24,6 +24,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
+import { StreakStrip } from "@/components/home/StreakStrip";
 import { useTranslation } from "@/hooks/useTranslation";
 import { computeLibraryAnalytics } from "@/lib/stats";
 import { cn } from "@/lib/utils";
@@ -221,6 +222,7 @@ export default function StatsPage() {
           {/* TAB 1: RÉSUMÉ (Essential numbers, status bars & top genres) */}
           {activeTab === "overview" && (
             <div className="space-y-6">
+              <StreakStrip />
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
                 <div className="rounded-2xl card-surface p-4 sm:p-5">
                   <div className="flex items-center justify-between text-[#858A9E]">

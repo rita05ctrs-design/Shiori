@@ -277,6 +277,7 @@ async function fetchAllCollectionEntries(
           progress: Math.max(0, Number(raw?.progress ?? 0)),
           score: normalizedScore,
           isFavorite: favoriteIds.has(mediaId),
+          ...(Number(raw?.repeat) > 0 ? { rewatches: Number(raw.repeat) } : {}),
           notes: typeof raw?.notes === "string" ? raw.notes : "",
           updatedAt: updatedIso,
           startedAt: formatFuzzyDate(raw?.startedAt),

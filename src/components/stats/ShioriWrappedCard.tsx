@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles,
+  Play,
   Download,
   Copy,
   Share2,
@@ -25,6 +26,7 @@ import { computeShioriWrapped } from "@/lib/stats";
 import { track } from "@/lib/track";
 import { encodeWrappedShare } from "@/lib/wrapped-share";
 import { cn } from "@/lib/utils";
+import { WrappedStory } from "@/components/stats/WrappedStory";
 
 const TOTAL_SLIDES = 4;
 
@@ -38,6 +40,7 @@ export function ShioriWrappedCard() {
   const [selectedYear, setSelectedYear] = useState<number>(initialWrapped.year);
   const [slide, setSlide] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
 
   const wrapped = useMemo(
     () => computeShioriWrapped(library, activity, selectedYear),
@@ -320,8 +323,25 @@ export function ShioriWrappedCard() {
 
           <button
             type="button"
-            onClick={() => void handleShareLink()}
+            onClick={() => setStoryOpen(true)}
             className="h-9 px-4 rounded-full bg-white text-[#090A0F] hover:bg-[#ECEBE6] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>{tr("Lancer mon bilan")}</span>
+          </button>
+          {storyOpen && (
+            <WrappedStory
+              wrapped={wrapped}
+              busiestMonth={busiestMonthLabel}
+              onShare={() => void handleShareLink()}
+              onClose={() => setStoryOpen(false)}
+            />
+          )}
+
+          <button
+            type="button"
+            onClick={() => void handleShareLink()}
+            className="h-9 px-3.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.12] text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{tr("Partager le lien")}</span>

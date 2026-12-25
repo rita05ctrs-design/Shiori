@@ -32,6 +32,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
+import { usePwaInstall } from "@/components/pwa/PwaRegistrar";
 import { useTranslation } from "@/hooks/useTranslation";
 import { CONTENT_LANGUAGES } from "@/lib/i18n";
 import { getSettingsCopy } from "@/lib/settings-translations";
@@ -50,6 +51,8 @@ import {
   requestBrowserNotificationPermission,
   sendShioriSystemNotification,
   setBrowserAlertsEnabled,
+  subscribeToPush,
+  unsubscribeFromPush,
   type BrowserNotifPermission,
 } from "@/lib/push-reminders";
 import { cn } from "@/lib/utils";
@@ -139,6 +142,7 @@ export default function SettingsPage() {
   const [browserNotifPerm, setBrowserNotifPerm] =
     useState<BrowserNotifPermission>("default");
   const [browserAlertsOn, setBrowserAlertsOn] = useState(false);
+  const { isIos, isStandalone } = usePwaInstall();
 
   useEffect(() => {
     setBrowserNotifPerm(getBrowserNotificationPermission());
@@ -149,6 +153,7 @@ export default function SettingsPage() {
     if (browserAlertsOn) {
       setBrowserAlertsEnabled(false);
       setBrowserAlertsOn(false);
+      void unsubscribeFromPush();
       toast({
         title: tr("Alertes système désactivées"),
         description: tr("Les notifications restent visibles dans la cloche Shiori."),
@@ -163,6 +168,8 @@ export default function SettingsPage() {
       setBrowserAlertsEnabled(true);
       setBrowserAlertsOn(true);
       updateNotificationPrefs({ airingAlerts: true });
+      const always =
+        profile.mode === "supabase" && (await subscribeToPush(profile.id, contentLanguage));
       await sendShioriSystemNotification({
         title: tr("Alertes Shiori activées !"),
         body: tr("Vous serez prévenu dès la sortie d'un nouvel épisode suivi."),
@@ -171,7 +178,9 @@ export default function SettingsPage() {
       });
       toast({
         title: tr("Notifications système activées"),
-        description: tr("Les sorties d'épisodes apparaîtront aussi sur votre appareil."),
+        description: always
+          ? tr("Vous serez prévenu même quand Shiori est fermé.")
+          : tr("Les sorties d'épisodes apparaîtront aussi sur votre appareil."),
         variant: "success",
       });
     } else if (perm === "denied") {
@@ -1052,6 +1061,11 @@ export default function SettingsPage() {
                     <p className="text-xs text-[#808599] mt-0.5">
                       {copy.account.osNotifDesc}
                     </p>
+                    {isIos && !isStandalone && (
+                      <p className="text-xs text-amber-200/90 mt-1">
+                        {tr("Sur iPhone, ajoutez d'abord Shiori à l'écran d'accueil : Partager, puis « Sur l'écran d'accueil ».")}
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {browserNotifPerm === "granted" && browserAlertsOn && (
