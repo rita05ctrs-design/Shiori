@@ -1,21 +1,29 @@
 import React, { cache } from "react";
 import type { Metadata } from "next";
+import { unstable_cache } from "next/cache";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { fetchMediaDetail } from "@/lib/anilist";
 import { buildMediaSeo } from "@/lib/media-seo";
 import { verifyStreamingLinksServer } from "@/lib/server/verify-streaming-links";
 import { MediaDetailClient } from "@/components/media/MediaDetailClient";
 
-// Each page is kept ready from its first visit, then refreshed behind the scenes. If AniList is down
-// at that moment, the last good page stays. "force-static" also covers the uncached side requests.
-export const dynamic = "force-static";
-export const revalidate = 300;
-
 type PageProps = { params: Promise<{ id: string }> };
+
+// Data is kept from the first visit, then refreshed behind the scenes; if AniList is down at that moment, the
+// last good copy stays. The page itself must stay dynamic: links to a static page preload it in full, and
+// preloading every visible poster exhausts AniList's rate limit.
+const loadMedia = unstable_cache(
+  async (id: number) => {
+    const media = await fetchMediaDetail(id, { demoFallback: false });
+    return media && { ...media, streamingLinks: await verifyStreamingLinksServer(media.streamingLinks) };
+  },
+  ["media-detail"],
+  { revalidate: 300 }
+);
 
 const getMedia = cache(async (rawId: string) => {
   const id = Number(rawId);
-  const media = Number.isInteger(id) && id > 0 ? await fetchMediaDetail(id, { demoFallback: false }) : null;
+  const media = Number.isInteger(id) && id > 0 ? await loadMedia(id) : null;
   return media ?? notFound();
 });
 
@@ -38,14 +46,5 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function MediaDetailPage({ params }: PageProps) {
   const media = await getMedia((await params).id);
-  const verifiedStreamingLinks = await verifyStreamingLinksServer(media.streamingLinks);
-
-  return (
-    <MediaDetailClient
-      media={{
-        ...media,
-        streamingLinks: verifiedStreamingLinks,
-      }}
-    />
-  );
+  return <MediaDetailClient media={media} />;
 }
