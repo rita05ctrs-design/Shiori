@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import AppErrorBoundary from "@/app/error";
 import MediaDetailLoading from "./loading";
 import { MediaDetailClient } from "@/components/media/MediaDetailClient";
-import { buildMediaSeo } from "@/lib/media-seo";
 import type { MediaDetail } from "@/types/media";
 
 /**
@@ -28,7 +27,6 @@ export default function MediaError(props: {
         if (cancelled) return;
         if (!found) return setFailed(true);
         setMedia(found);
-        document.title = `${buildMediaSeo(found).title} | Shiori`;
       })
       .catch(() => {
         if (!cancelled) setFailed(true);

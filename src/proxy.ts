@@ -2,6 +2,16 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
+  const isPrefetch =
+    request.headers.has("next-router-prefetch") || request.headers.get("purpose") === "prefetch";
+
+  // Every visible poster is a prefetched link: flag it so the title page doesn't call AniList before a click
+  if (isPrefetch && request.nextUrl.pathname.startsWith("/media/")) {
+    const headers = new Headers(request.headers);
+    headers.set("x-shiori-prefetch", "1");
+    return NextResponse.next({ request: { headers } });
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -25,9 +35,6 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const isPrefetch =
-    request.headers.get("next-router-prefetch") === "1" ||
-    request.headers.get("purpose") === "prefetch";
   if (isPrefetch) {
     return NextResponse.next();
   }

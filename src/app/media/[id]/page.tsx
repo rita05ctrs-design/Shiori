@@ -1,6 +1,7 @@
 import React, { cache } from "react";
 import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
+import { headers } from "next/headers";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { fetchMediaDetail } from "@/lib/anilist";
 import { buildMediaSeo } from "@/lib/media-seo";
@@ -28,6 +29,8 @@ const getMedia = cache(async (rawId: string) => {
 });
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  // Set by proxy.ts: a link is only being prepared, the real title comes with the click
+  if ((await headers()).has("x-shiori-prefetch")) return {};
   const { id } = await params;
   const media = await getMedia(id).catch((err) => {
     // 404s must go through; for an outage, error.tsx takes over and only needs a title

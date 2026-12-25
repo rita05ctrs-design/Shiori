@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Lets proxy.ts see which requests are only link prefetches
+  skipProxyUrlNormalize: true,
   poweredByHeader: false,
   // Share images read the logo and font from disk: Vercel only ships files listed here
   outputFileTracingIncludes: {
