@@ -136,6 +136,12 @@ select {
   contain: layout style paint;
 }
 
+/* Off-screen posts are neither drawn nor animated; each one plays its entrance when it scrolls in */
+.shiori-feed-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 236px;
+}
+
 @keyframes shiori-col-enter {
   0% {
     opacity: 0;

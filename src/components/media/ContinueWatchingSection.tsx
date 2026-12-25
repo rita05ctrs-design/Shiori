@@ -251,7 +251,7 @@ export function ContinueWatchingSection({
                     className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-500 ease-out"
                   />
                   {entry.score !== null && (
-                    <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-black/82 backdrop-blur-sm border border-[#F0B95B]/40 font-mono text-[10px] font-bold text-[#F0B95B]">
+                    <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-black/82 border border-[#F0B95B]/40 font-mono text-[10px] font-bold text-[#F0B95B]">
                       <Star className="w-2.5 h-2.5 fill-current" />
                       {entry.score.toFixed(1)}
                     </span>

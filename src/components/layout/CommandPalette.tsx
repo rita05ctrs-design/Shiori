@@ -19,7 +19,7 @@ import {
   Palette,
   Wand2,
 } from "lucide-react";
-import { useShiori } from "@/context/ShioriContext";
+import { useShiori, useShioriOverlays } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   getInstantAliasSuggestions,
@@ -47,13 +47,13 @@ const QUICK_ROUTES = [
 export function CommandPalette() {
   const router = useRouter();
   const {
-    commandOpen,
     setCommandOpen,
     library,
     getEntry,
     quickAdd,
     openQuickEdit,
   } = useShiori();
+  const { commandOpen } = useShioriOverlays();
   const { t, tr, tFormat, tStatus } = useTranslation();
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<SearchScope>("ALL");

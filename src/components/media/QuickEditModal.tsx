@@ -19,7 +19,7 @@ import {
   Sparkles,
   FolderHeart,
 } from "lucide-react";
-import { useShiori } from "@/context/ShioriContext";
+import { useShiori, useShioriOverlays } from "@/context/ShioriContext";
 import { ProgressFill } from "@/components/motion/EpisodeProgress";
 import { useTranslation } from "@/hooks/useTranslation";
 import { clampProgress, resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
@@ -84,7 +84,6 @@ function extractInfo(item: MediaItem | LibraryEntry) {
 
 export function QuickEditModal() {
   const {
-    editingMedia,
     closeQuickEdit,
     getEntry,
     upsertEntry,
@@ -92,6 +91,7 @@ export function QuickEditModal() {
     collections,
     toggleMediaInCollection,
   } = useShiori();
+  const { editingMedia } = useShioriOverlays();
   const { tr, tStatus } = useTranslation();
 
   const [status, setStatus] = useState<LibraryStatus>("WATCHING");

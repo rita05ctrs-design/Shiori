@@ -582,8 +582,9 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                       <div className="absolute bottom-0 inset-x-0 h-[3px] bg-black/60">
                         <motion.div
                           key={`${active.id}-${paused ? "p" : "r"}`}
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: paused ? 0.35 : 1 }}
+                          // A full transform string runs on the compositor; scaleX kept the page busy all the time
+                          initial={{ transform: "scaleX(0)" }}
+                          animate={{ transform: `scaleX(${paused ? 0.35 : 1})` }}
                           transition={{
                             duration: paused ? 0.2 : SLIDE_DURATION_MS / 1000,
                             ease: "linear",

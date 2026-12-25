@@ -161,9 +161,15 @@ function ContextMenuPanel({
       const next = current === -1 ? (step === 1 ? 0 : -1) : (current + step) % items.length;
       items.at(next)?.focus({ preventScroll: true });
     };
+    // The page holds still under the open menu, which stays next to its poster (Ctrl + wheel still zooms)
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) e.preventDefault();
+    };
     window.addEventListener("keydown", onKey);
+    window.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("wheel", onWheel);
       // Leave focus alone when an action already moved it, such as opening the editor
       const active = document.activeElement;
       if (!active || active === document.body || panel?.contains(active)) {
@@ -220,7 +226,6 @@ function ContextMenuPanel({
   return (
     <div
       className="fixed inset-0 z-[210] touch-none select-none"
-      onWheel={anchored ? closeContextMenu : undefined}
       onClickCapture={(e) => {
         // Lifting the finger that opened the sheet can still click whatever is now under it
         if (!anchored && performance.now() - openedAt < 300) e.stopPropagation();

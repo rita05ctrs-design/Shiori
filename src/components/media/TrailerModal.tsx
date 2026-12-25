@@ -3,11 +3,12 @@
 import React, { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Play } from "lucide-react";
-import { useShiori } from "@/context/ShioriContext";
+import { useShiori, useShioriOverlays } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 
 export function TrailerModal() {
-  const { trailerVideo, closeTrailer } = useShiori();
+  const { closeTrailer } = useShiori();
+  const { trailerVideo } = useShioriOverlays();
   const { tr } = useTranslation();
 
   useEffect(() => {

@@ -12,7 +12,7 @@ import {
   Bookmark,
   RotateCcw,
 } from "lucide-react";
-import { useShiori } from "@/context/ShioriContext";
+import { useShiori, useShioriOverlays } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { cn, STATUS_CONFIG } from "@/lib/utils";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
@@ -53,7 +53,8 @@ function FinishedBurst() {
 }
 
 export function ToastContainer() {
-  const { toasts, dismissToast } = useShiori();
+  const { dismissToast } = useShiori();
+  const { toasts } = useShioriOverlays();
   const { tr, tStatus } = useTranslation();
 
   return (

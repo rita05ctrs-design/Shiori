@@ -1485,7 +1485,7 @@ function LibraryPageInner() {
         /* GRID VIEW */
         <div className="space-y-6">
           <div className={cn("grid gap-4 sm:gap-5", gridColsClass)}>
-            {visibleEntries.map((entry) => {
+            {visibleEntries.map((entry, i) => {
               const cfg = STATUS_CONFIG[entry.status];
               const liveAiring = computeLiveAiringMetrics(entry, airingMap.get(entry.mediaId));
               const displayTotalUnits = liveAiring?.totalKnown ?? entry.totalUnits;
@@ -1497,7 +1497,10 @@ function LibraryPageInner() {
 
               return (
                 <MediaLongPressBox key={entry.mediaId} media={entry} className="group h-full">
-                  <div className="h-full rounded-2xl overflow-hidden isolate [transform:translateZ(0)] card-surface group-hover:border-white/[0.18] group-hover:-translate-y-1 group-hover:shadow-[0_18px_38px_rgba(0,0,0,0.58)] transition-[transform,border-color,box-shadow] duration-200 ease-out flex flex-col will-change-transform">
+                  <div
+                    className="shiori-card-enter h-full rounded-2xl overflow-hidden isolate card-surface group-hover:border-white/[0.18] group-hover:-translate-y-1 group-hover:shadow-[0_18px_38px_rgba(0,0,0,0.58)] transition-[transform,border-color,box-shadow] duration-200 ease-out flex flex-col"
+                    style={{ "--shiori-delay": `${(i % 12) * 30}ms` } as React.CSSProperties}
+                  >
                     <div
                       className={cn(
                         "relative bg-[#131621] overflow-hidden isolate",
@@ -1510,7 +1513,7 @@ function LibraryPageInner() {
                           alt={entry.title}
                           loading="lazy"
                           decoding="async"
-                          className="relative z-0 w-full h-full object-cover opacity-72 transform-gpu will-change-transform group-hover:scale-[1.06] transition-transform duration-500 ease-out"
+                          className="relative z-0 w-full h-full object-cover opacity-72 group-hover:scale-[1.06] transition-transform duration-500 ease-out"
                         />
                         <div className="absolute inset-0 z-[1] bg-gradient-to-t from-surface via-surface/45 to-black/25 pointer-events-none" />
                       </Link>
