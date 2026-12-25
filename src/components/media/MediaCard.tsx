@@ -6,6 +6,7 @@ import { Star, Plus, Check, Edit3 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { usePosterTilt } from "@/hooks/usePosterTilt";
+import { openContextMenu } from "@/hooks/useContextMenu";
 import { useLongPress } from "@/hooks/useLongPress";
 import { StreamingIconsStrip } from "@/components/media/WhereToWatchSection";
 import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
@@ -29,7 +30,7 @@ export const MediaCard = React.memo(function MediaCard({
   rank,
   className,
 }: MediaCardProps) {
-  const { getEntry, openQuickEdit, openContextMenu } = useShiori();
+  const { getEntry, openQuickEdit } = useShiori();
   const { t, tr, tStatus, tFormat, tGenre } = useTranslation();
   const { tiltRef, tiltHandlers } = usePosterTilt<HTMLDivElement>();
   const { isPressing, longPressHandlers } = useLongPress({

@@ -136,10 +136,7 @@ export function MediaRail({
         <div
           ref={scrollRef}
           {...dragHandlers}
-          className={cn(
-            "flex gap-3.5 sm:gap-5 overflow-x-auto overflow-y-hidden touch-rail no-scrollbar py-5 -my-4 -mx-1 px-1 select-none [transform:translateZ(0)]",
-            isDragging ? "cursor-grabbing" : "cursor-grab"
-          )}
+          className="flex gap-3.5 sm:gap-5 overflow-x-auto overflow-y-hidden touch-rail no-scrollbar py-5 -my-4 -mx-1 px-1 select-none [transform:translateZ(0)] cursor-grab"
         >
           {renderedItems}
         </div>

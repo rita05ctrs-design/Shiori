@@ -2,26 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-interface DragScrollOptions {
-  /** Multiplier for drag responsiveness (default 1.08) */
-  dragSpeed?: number;
-  /** Friction factor per 60fps frame for inertia glide (0.90–0.96, default 0.925) */
-  friction?: number;
-}
+/** How fast the rail catches up with its target, in ms (exponential follow) */
+const FOLLOW_MS = 22;
+const WHEEL_MS = 90;
+const GLIDE_MS = 260;
 
 /**
- * Locked-120fps horizontal scroll & click-drag hook:
- * - Caches maxScroll via ResizeObserver + MutationObserver (handles async items cleanly)
- * - Batches scroll & mousemove updates to rAF (0 layout thrash even on 1000Hz mice)
- * - Floating-point accumulator during inertia (eliminates Windows 1x-DPI integer scrollLeft stutter)
- * - Toggles `shiori-rail-dragging` directly on the DOM node (0 React re-renders during drag)
- * - Immediately yields to native wheel/touch input so inertia never fights user scrolling
+ * Horizontal rail scrolling:
+ * - Mouse drag, release glide and vertical wheel all ease toward one target in a single rAF loop,
+ *   so frames falling between two mouse events still move and release keeps the drag's speed
+ * - Touch and trackpad keep the browser's own scrolling
+ * - `shiori-rail-moving` shields posters from hover effects while the rail moves
  */
-export function useDragScroll<T extends HTMLElement = HTMLDivElement>(
-  options: DragScrollOptions = {}
-) {
-  const { dragSpeed = 1.08, friction = 0.925 } = options;
-
+export function useDragScroll<T extends HTMLElement = HTMLDivElement>() {
   const ref = useRef<T | null>(null);
   const trackThumbRef = useRef<HTMLDivElement | null>(null);
   const [node, setNode] = useState<T | null>(null);
@@ -37,21 +30,8 @@ export function useDragScroll<T extends HTMLElement = HTMLDivElement>(
   const boundsRef = useRef({ left: false, right: true });
   const maxScrollRef = useRef(0);
   const scrollRafRef = useRef(0);
-  const dragRafRef = useRef(0);
-  const pendingScrollLeftRef = useRef<number | null>(null);
-
-  const stateRef = useRef({
-    pointerDown: false,
-    hasDragged: false,
-    startX: 0,
-    startScrollLeft: 0,
-    lastX: 0,
-    lastTime: 0,
-    velocity: 0,
-    rafId: 0,
-    suppressClickUntil: 0,
-    lastTouchAt: 0,
-  });
+  const suppressClickUntilRef = useRef(0);
+  const motionRef = useRef({ rafId: 0, pos: 0, target: 0, tau: FOLLOW_MS, last: 0 });
 
   const syncThumbAndBounds = useCallback(() => {
     const el = ref.current;
@@ -80,6 +60,7 @@ export function useDragScroll<T extends HTMLElement = HTMLDivElement>(
     const el = ref.current;
     if (!el) return;
     maxScrollRef.current = Math.max(0, el.scrollWidth - el.clientWidth);
+    el.style.setProperty("--rail-width", `${el.scrollWidth}px`);
     syncThumbAndBounds();
   }, [syncThumbAndBounds]);
 
@@ -94,29 +75,64 @@ export function useDragScroll<T extends HTMLElement = HTMLDivElement>(
     });
   }, [syncThumbAndBounds]);
 
-  const stopInertia = useCallback(() => {
-    if (stateRef.current.rafId) {
-      cancelAnimationFrame(stateRef.current.rafId);
-      stateRef.current.rafId = 0;
-    }
-    if (dragRafRef.current) {
-      cancelAnimationFrame(dragRafRef.current);
-      dragRafRef.current = 0;
-    }
-    pendingScrollLeftRef.current = null;
+  const stopMotion = useCallback(() => {
+    cancelAnimationFrame(motionRef.current.rafId);
+    motionRef.current.rafId = 0;
   }, []);
+
+  const moveTo = useCallback((target: number, tau: number) => {
+    const el = ref.current;
+    if (!el) return;
+    const m = motionRef.current;
+    m.target = Math.max(0, Math.min(maxScrollRef.current, target));
+    m.tau = tau;
+    if (m.rafId) return;
+    // Own float position: browsers round scrollLeft, which would stall slow movement
+    m.pos = el.scrollLeft;
+    m.last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(50, Math.max(0, now - m.last));
+      m.last = now;
+      m.pos += (m.target - m.pos) * (1 - Math.exp(-dt / m.tau));
+      // A long glide ends in a crawl that keeps posters shielded from clicks: cut it, except at an edge
+      const crawls = m.tau === GLIDE_MS && m.target > 0 && m.target < maxScrollRef.current;
+      const done = Math.abs(m.target - m.pos) < (crawls ? 8 : 1);
+      el.scrollLeft = done && !crawls ? m.target : m.pos;
+      m.rafId = done ? 0 : requestAnimationFrame(step);
+    };
+    m.rafId = requestAnimationFrame(step);
+  }, []);
+
+  /** Ease the rail by a distance; repeated calls add up */
+  const glideBy = useCallback(
+    (delta: number) => {
+      const m = motionRef.current;
+      moveTo((m.rafId ? m.target : (ref.current?.scrollLeft ?? 0)) + delta, WHEEL_MS);
+    },
+    [moveTo]
+  );
 
   useEffect(() => {
     const el = node ?? ref.current;
     if (!el) return;
 
     measureMaxScroll();
-    const onWheel = () => {
-      // Immediately yield running drag inertia if user scrolls via trackpad/wheel
-      if (stateRef.current.rafId) stopInertia();
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      if (idleTimer === undefined) el.classList.add("shiori-rail-moving");
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        idleTimer = undefined;
+        el.classList.remove("shiori-rail-moving");
+      }, 110);
+      scheduleScrollSync();
+    };
+    const onWheel = (e: WheelEvent) => {
+      // The browser scrolls the rail itself on a horizontal wheel: do not fight it
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) stopMotion();
     };
 
-    el.addEventListener("scroll", scheduleScrollSync, { passive: true });
+    el.addEventListener("scroll", onScroll, { passive: true });
     el.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("resize", measureMaxScroll, { passive: true });
 
@@ -126,154 +142,74 @@ export function useDragScroll<T extends HTMLElement = HTMLDivElement>(
     const mo = new MutationObserver(() => measureMaxScroll());
     mo.observe(el, { childList: true });
 
-    const state = stateRef.current;
     return () => {
-      el.removeEventListener("scroll", scheduleScrollSync);
+      el.removeEventListener("scroll", onScroll);
       el.removeEventListener("wheel", onWheel);
       window.removeEventListener("resize", measureMaxScroll);
       ro.disconnect();
       mo.disconnect();
-      el.classList.remove("shiori-rail-dragging");
-      if (scrollRafRef.current) {
-        cancelAnimationFrame(scrollRafRef.current);
-        scrollRafRef.current = 0;
-      }
-      if (dragRafRef.current) {
-        cancelAnimationFrame(dragRafRef.current);
-        dragRafRef.current = 0;
-      }
-      if (state.rafId) {
-        cancelAnimationFrame(state.rafId);
-        state.rafId = 0;
-      }
+      clearTimeout(idleTimer);
+      el.classList.remove("shiori-rail-moving");
+      cancelAnimationFrame(scrollRafRef.current);
+      scrollRafRef.current = 0;
+      stopMotion();
     };
-  }, [node, measureMaxScroll, scheduleScrollSync, stopInertia]);
+  }, [node, measureMaxScroll, scheduleScrollSync, stopMotion]);
 
-  const onTouchStart = useCallback(() => {
-    // Mobile touch uses 100% native compositor scrolling with zero JS interference
-    stateRef.current.lastTouchAt = performance.now();
-    stateRef.current.pointerDown = false;
-    stateRef.current.hasDragged = false;
-    stopInertia();
-  }, [stopInertia]);
-
-  const onMouseDown = useCallback(
-    (e: React.MouseEvent<T>) => {
-      if (performance.now() - stateRef.current.lastTouchAt < 750) return;
-      if (e.button !== 0) return;
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent<T>) => {
+      stopMotion();
       const el = ref.current;
-      if (!el) return;
+      if (!el || e.pointerType !== "mouse" || e.button !== 0) return;
       if ((e.target as HTMLElement | null)?.closest("button")) return;
 
-      stopInertia();
       maxScrollRef.current = Math.max(0, el.scrollWidth - el.clientWidth);
+      const startX = e.clientX;
+      const startScroll = el.scrollLeft;
+      let dragging = false;
+      let lastX = startX;
+      let lastTime = e.timeStamp;
+      let velocity = 0;
 
-      const st = stateRef.current;
-      st.pointerDown = true;
-      st.hasDragged = false;
-      st.startX = e.clientX;
-      st.startScrollLeft = el.scrollLeft;
-      st.lastX = e.clientX;
-      st.lastTime = performance.now();
-      st.velocity = 0;
-
-      const flushDragScroll = () => {
-        dragRafRef.current = 0;
-        const target = pendingScrollLeftRef.current;
-        if (target !== null && ref.current) {
-          ref.current.scrollLeft = target;
-          pendingScrollLeftRef.current = null;
-        }
-      };
-
-      const handleMouseMove = (moveEvent: MouseEvent) => {
-        if (!st.pointerDown || !ref.current) return;
-        const dx = moveEvent.clientX - st.startX;
-
-        if (!st.hasDragged && Math.abs(dx) > 5) {
-          st.hasDragged = true;
-          // Direct DOM class avoids a synchronous React re-render mid-drag
-          ref.current.classList.add("shiori-rail-dragging");
+      const onMove = (ev: PointerEvent) => {
+        if (!dragging) {
+          if (Math.abs(ev.clientX - startX) <= 5) return;
+          dragging = true;
           setIsDragging(true);
         }
+        moveTo(startScroll - (ev.clientX - startX), FOLLOW_MS);
+        const dt = Math.max(1, ev.timeStamp - lastTime);
+        velocity = velocity * 0.45 + ((ev.clientX - lastX) / dt) * 0.55;
+        lastX = ev.clientX;
+        lastTime = ev.timeStamp;
+      };
 
-        if (st.hasDragged) {
-          moveEvent.preventDefault();
-          const clamped = Math.max(
-            0,
-            Math.min(maxScrollRef.current, st.startScrollLeft - dx * dragSpeed)
-          );
-          pendingScrollLeftRef.current = clamped;
-          if (!dragRafRef.current) {
-            dragRafRef.current = requestAnimationFrame(flushDragScroll);
-          }
-
-          const now = performance.now();
-          const dt = Math.max(1, now - st.lastTime);
-          const instantVel = (moveEvent.clientX - st.lastX) / dt;
-          st.velocity = st.velocity * 0.45 + instantVel * 0.55;
-          st.lastX = moveEvent.clientX;
-          st.lastTime = now;
+      const onEnd = (ev: Event) => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onEnd);
+        window.removeEventListener("pointercancel", onEnd);
+        window.removeEventListener("blur", onEnd);
+        if (!dragging) return;
+        suppressClickUntilRef.current = performance.now() + 200;
+        setIsDragging(false);
+        // Held still before letting go: stay there
+        if (ev.timeStamp - lastTime < 90 && Math.abs(velocity) > 0.1) {
+          const target = startScroll - (lastX - startX) - velocity * GLIDE_MS;
+          const beyondEdge = target < 0 || target > maxScrollRef.current;
+          moveTo(target, beyondEdge ? WHEEL_MS : GLIDE_MS);
         }
       };
 
-      const handleMouseUp = () => {
-        window.removeEventListener("mousemove", handleMouseMove);
-        window.removeEventListener("mouseup", handleMouseUp);
-        window.removeEventListener("blur", handleMouseUp);
-
-        if (dragRafRef.current) {
-          cancelAnimationFrame(dragRafRef.current);
-          dragRafRef.current = 0;
-        }
-        if (pendingScrollLeftRef.current !== null && ref.current) {
-          ref.current.scrollLeft = pendingScrollLeftRef.current;
-          pendingScrollLeftRef.current = null;
-        }
-
-        if (!st.pointerDown) return;
-        st.pointerDown = false;
-
-        if (st.hasDragged) {
-          st.suppressClickUntil = performance.now() + 200;
-          ref.current?.classList.remove("shiori-rail-dragging");
-          setIsDragging(false);
-
-          const timeSinceLastMove = performance.now() - st.lastTime;
-          if (timeSinceLastMove < 90 && Math.abs(st.velocity) > 0.1) {
-            let v = Math.max(-46, Math.min(46, st.velocity * 15 * dragSpeed));
-            // Floating-point accumulator prevents 1x-DPI integer scrollLeft stutter
-            let virtualScroll = ref.current ? ref.current.scrollLeft : 0;
-            let prevTime = performance.now();
-            const step = (now: number) => {
-              if (!ref.current) return;
-              const dtFrames = Math.min(2.2, Math.max(0.25, (now - prevTime) / 16.6667));
-              prevTime = now;
-              virtualScroll -= v * dtFrames;
-              const clampedNext = Math.max(0, Math.min(maxScrollRef.current, virtualScroll));
-              ref.current.scrollLeft = clampedNext;
-              v *= Math.pow(friction, dtFrames);
-              const hitEdge = clampedNext <= 0 || clampedNext >= maxScrollRef.current;
-              if (!hitEdge && Math.abs(v) > 0.45) {
-                st.rafId = requestAnimationFrame(step);
-              } else {
-                st.rafId = 0;
-              }
-            };
-            st.rafId = requestAnimationFrame(step);
-          }
-        }
-      };
-
-      window.addEventListener("mousemove", handleMouseMove, { passive: false });
-      window.addEventListener("mouseup", handleMouseUp);
-      window.addEventListener("blur", handleMouseUp);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onEnd);
+      window.addEventListener("pointercancel", onEnd);
+      window.addEventListener("blur", onEnd);
     },
-    [dragSpeed, friction, stopInertia]
+    [moveTo, stopMotion]
   );
 
   const onClickCapture = useCallback((e: React.MouseEvent<T>) => {
-    if (performance.now() < stateRef.current.suppressClickUntil) {
+    if (performance.now() < suppressClickUntilRef.current) {
       e.preventDefault();
       e.stopPropagation();
     }
@@ -287,13 +223,13 @@ export function useDragScroll<T extends HTMLElement = HTMLDivElement>(
     (dir: -1 | 1) => {
       const el = ref.current;
       if (!el) return;
-      stopInertia();
+      stopMotion();
       el.scrollBy({
         left: dir * Math.min(720, el.clientWidth * 0.8),
         behavior: "smooth",
       });
     },
-    [stopInertia]
+    [stopMotion]
   );
 
   return {
@@ -304,9 +240,9 @@ export function useDragScroll<T extends HTMLElement = HTMLDivElement>(
     canScrollLeft,
     canScrollRight,
     scrollByAmount,
+    glideBy,
     dragHandlers: {
-      onTouchStart,
-      onMouseDown,
+      onPointerDown,
       onClickCapture,
       onDragStart,
     },

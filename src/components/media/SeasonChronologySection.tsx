@@ -53,6 +53,7 @@ export function SeasonChronologySection({
     canScrollLeft,
     canScrollRight,
     scrollByAmount,
+    glideBy,
     dragHandlers,
   } = useDragScroll<HTMLDivElement>();
 
@@ -88,13 +89,13 @@ export function SeasonChronologySection({
 
       if (canMove) {
         e.preventDefault();
-        el.scrollLeft += e.deltaY;
+        glideBy(e.deltaY);
       }
     };
 
     el.addEventListener("wheel", handleWheel, { passive: false });
     return () => el.removeEventListener("wheel", handleWheel);
-  }, [scrollRef]);
+  }, [scrollRef, glideBy]);
 
   // Cleanly hide section if this is a standalone anime/manga with no linked seasons
   if (!timeline || timeline.length <= 1) {
@@ -228,11 +229,7 @@ export function SeasonChronologySection({
           {...dragHandlers}
           className={cn(
             "flex gap-2.5 overflow-x-auto overflow-y-hidden touch-rail no-scrollbar py-1.5 -my-1 -mx-1 px-1 select-none [transform:translateZ(0)]",
-            hasOverflow
-              ? isDragging
-                ? "cursor-grabbing"
-                : "cursor-grab"
-              : ""
+            hasOverflow && "cursor-grab"
           )}
         >
           {timeline.map((item, idx) => {
