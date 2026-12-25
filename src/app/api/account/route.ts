@@ -68,6 +68,7 @@ export async function GET() {
         .select("*")
         .or(`sender_id.eq.${actor.id},recipient_id.eq.${actor.id}`),
       supabase.from("user_anilist_stats").select("*").eq("user_id", actor.id).maybeSingle(),
+      supabase.from("episode_comments").select("*").eq("user_id", actor.id),
     ]);
     // An incomplete export must not pass for a complete one
     if (results.some((res) => res.error)) {
@@ -88,6 +89,7 @@ export async function GET() {
       { data: activityRows },
       { data: dmRows },
       { data: anilistStatsRow },
+      { data: episodeCommentRows },
     ] = results;
 
     return NextResponse.json({
@@ -108,6 +110,7 @@ export async function GET() {
         friendships: friendRows ?? [],
         blocks: blockRows ?? [],
         directMessages: dmRows ?? [],
+        episodeComments: episodeCommentRows ?? [],
       },
     });
   }

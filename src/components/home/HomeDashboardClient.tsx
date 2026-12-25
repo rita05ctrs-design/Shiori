@@ -25,6 +25,7 @@ import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { HeroShowcase } from "@/components/media/HeroShowcase";
 import { StarterPicker, StarterSchedule } from "@/components/home/HomeStarter";
+import { StreakStrip } from "@/components/home/StreakStrip";
 import { HomeWelcome } from "@/components/home/HomeWelcome";
 import { HomeWeeklyCheckStrip } from "@/components/episodes/HomeWeeklyCheckStrip";
 import { PersonalizedRecommendationsSection } from "@/components/media/PersonalizedRecommendationsSection";
@@ -407,6 +408,8 @@ export function HomeDashboardClient({
 
       {/* Horizontal 2:3 Poster Carousels directly beneath Hero (plus compact collapsible mobile episode bar) */}
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
+        <StreakStrip className="mb-3" />
+
         {/* Instant Quick-Access Strip (Anime-Sama style clarity for newcomers & regulars) */}
         <div className="mb-5 sm:mb-7 flex flex-col md:flex-row md:items-center gap-2.5">
           <button

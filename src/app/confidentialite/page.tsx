@@ -30,6 +30,11 @@ export default function PrivacyPage() {
         <li>adresse e-mail, pseudo, nom affiché, bio, images de profil ;</li>
         <li>liste, progression, notes, favoris, badges et statistiques ;</li>
         <li>amis, membres bloqués, messages privés, commentaires et notifications ;</li>
+        <li>
+          si vous activez les alertes de sortie : l&apos;adresse technique de votre navigateur, pour
+          vous prévenir quand le site est fermé. Elle est effacée quand vous les désactivez ou vous
+          déconnectez ;
+        </li>
         <li>si vous le reliez : votre compte AniList ;</li>
         <li>si vous choisissez Google : le nom, l&apos;e-mail et la photo que Google transmet.</li>
       </ul>
@@ -40,7 +45,8 @@ export default function PrivacyPage() {
 
       <h2>Ce qui est public</h2>
       <p>
-        Votre profil et votre activité sont publics par défaut. Vous pouvez masquer votre activité,
+        Votre profil et votre activité sont publics par défaut, ainsi que vos messages dans les
+        discussions d&apos;épisodes, que vous pouvez supprimer. Vous pouvez masquer votre activité,
         votre liste et vos œuvres favorites dans les <Link href="/settings#profil">réglages</Link>.
         Le pseudo, le nom affiché, l&apos;avatar, la bannière et la bio restent visibles. Un lien de
         bilan annuel n&apos;est créé que si vous le partagez ; il contient vos totaux et vos trois
@@ -50,6 +56,10 @@ export default function PrivacyPage() {
       <h2>Services utilisés</h2>
       <ul>
         <li>Vercel héberge le site et reçoit les données techniques de connexion (États-Unis).</li>
+        <li>
+          Les alertes de sortie passent par le service de notification de votre navigateur (Google,
+          Apple, Mozilla ou Microsoft). Leur contenu est chiffré : il ne peut pas le lire.
+        </li>
         <li>Supabase gère les comptes et la base de données (Irlande).</li>
         <li>
           Google Gemini répond dans l&apos;assistant : vos messages, votre pseudo et votre liste lui

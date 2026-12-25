@@ -48,14 +48,18 @@ export async function POST(request: NextRequest) {
           .map((n: unknown) => Number(n))
           .filter((n: number) => Number.isInteger(n) && n > 0)
       )
-    ).slice(0, 50);
+    )
+      .slice(0, 50)
+      .sort((a, b) => a - b);
 
     if (ids.length === 0) {
       return NextResponse.json({ items: [] });
     }
 
     const nowSec = Math.floor(Date.now() / 1000);
-    const pastStart = nowSec - 30 * 86400;
+    // Rounded so that the same list gives the same request, which the cache can then answer
+    const until = Math.ceil(nowSec / 600) * 600;
+    const pastStart = until - 30 * 86400;
 
     const query = `
       query ($ids: [Int], $pastStart: Int, $now: Int) {
@@ -95,13 +99,13 @@ export async function POST(request: NextRequest) {
       },
       body: JSON.stringify({
         query,
-        variables: { ids, pastStart, now: nowSec },
+        variables: { ids, pastStart, now: until },
       }),
-      cache: "no-store",
+      next: { revalidate: 600 },
     });
 
     if (!res.ok) {
-      return NextResponse.json({ items: [] });
+      return NextResponse.json({ items: [] }, { status: 502 });
     }
 
     const json = await res.json().catch(() => ({}));
@@ -111,7 +115,7 @@ export async function POST(request: NextRequest) {
     // Map mediaId -> most recent aired schedule slot
     const latestSlotByMedia = new Map<number, { episode: number; airingAt: number }>();
     for (const s of recentSchedules) {
-      if (!s?.mediaId) continue;
+      if (!s?.mediaId || s.airingAt > nowSec) continue;
       const existing = latestSlotByMedia.get(s.mediaId);
       if (!existing || s.airingAt > existing.airingAt) {
         latestSlotByMedia.set(s.mediaId, {
@@ -128,7 +132,7 @@ export async function POST(request: NextRequest) {
         ? {
             episode: Number(m.nextAiringEpisode.episode),
             airingAt: Number(m.nextAiringEpisode.airingAt),
-            timeUntilAiring: Number(m.nextAiringEpisode.timeUntilAiring),
+            timeUntilAiring: Math.max(0, Number(m.nextAiringEpisode.airingAt) - nowSec),
           }
         : null;
 
@@ -166,6 +170,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ items });
   } catch {
-    return NextResponse.json({ items: [] });
+    return NextResponse.json({ items: [] }, { status: 502 });
   }
 }
