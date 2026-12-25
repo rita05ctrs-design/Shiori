@@ -145,7 +145,7 @@ export function EpisodeDiscussion({ mediaId, episode }: { mediaId: number; episo
         <button
           type="button"
           onClick={() => setAuthModalOpen(true)}
-          className="text-sm font-semibold text-accent-soft hover:text-white cursor-pointer"
+          className="block text-sm font-semibold text-accent-soft hover:text-white cursor-pointer"
         >
           {tr("Connectez-vous pour participer")}
         </button>
