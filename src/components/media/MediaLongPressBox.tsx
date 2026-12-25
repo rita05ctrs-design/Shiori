@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useShiori } from "@/context/ShioriContext";
+import { openContextMenu } from "@/hooks/useContextMenu";
 import { useLongPress } from "@/hooks/useLongPress";
 import { cn } from "@/lib/utils";
 import type { LibraryEntry, MediaItem } from "@/types/media";
@@ -22,7 +22,6 @@ export function MediaLongPressBox({
   className,
   children,
 }: MediaLongPressBoxProps) {
-  const { openContextMenu } = useShiori();
   const { isPressing, longPressHandlers } = useLongPress({
     onLongPress: (pt) => openContextMenu(media, pt),
   });

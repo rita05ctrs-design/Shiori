@@ -599,8 +599,19 @@ select option {
   contain: layout style;
 }
 
-.shiori-rail-dragging * {
-  pointer-events: none !important;
+/* One shield over the posters: muting them one by one restyled the whole rail at each end of a drag */
+@media (hover: hover) {
+  .shiori-rail-moving::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: var(--rail-width, 100%);
+  }
+
+  .shiori-rail-moving:active::after {
+    cursor: grabbing;
+  }
 }
 
 .shiori-poster-shell {

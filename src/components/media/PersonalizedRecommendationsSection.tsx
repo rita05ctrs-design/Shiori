@@ -21,6 +21,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { ContentWarningBadge } from "@/components/media/ContentWarningBadge";
 import { RevealSection } from "@/components/motion/MotionPrimitives";
 import { PosterTiltSurface } from "@/components/motion/PosterTiltSurface";
+import { MediaLongPressBox } from "@/components/media/MediaLongPressBox";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { cn, formatScore, getDisplayTitle } from "@/lib/utils";
 import type { PersonalizedRecommendation } from "@/types/media";
@@ -215,10 +216,7 @@ export function PersonalizedRecommendationsSection() {
           <div
             ref={scrollRef}
             {...dragHandlers}
-            className={cn(
-              "flex gap-3.5 sm:gap-5 overflow-x-auto overflow-y-hidden touch-rail no-scrollbar py-5 -my-4 -mx-1 px-1 select-none [transform:translateZ(0)]",
-              isDragging ? "cursor-grabbing" : "cursor-grab"
-            )}
+            className="flex gap-3.5 sm:gap-5 overflow-x-auto overflow-y-hidden touch-rail no-scrollbar py-5 -my-4 -mx-1 px-1 select-none [transform:translateZ(0)] cursor-grab"
           >
             {items.map((rec) => {
               const m = rec.media;
@@ -226,8 +224,9 @@ export function PersonalizedRecommendationsSection() {
               const entry = getEntry(m.id);
 
               return (
-                <div
+                <MediaLongPressBox
                   key={m.id}
+                  media={m}
                   className="shiori-rail-slot w-[148px] sm:w-[176px] lg:w-[188px] shrink-0 group flex flex-col"
                 >
                   {/* 2:3 Vertical Poster — 120fps 3D Magnetic Tilt + Cursor Spotlight */}
@@ -346,7 +345,7 @@ export function PersonalizedRecommendationsSection() {
                       </span>
                     </div>
                   </div>
-                </div>
+                </MediaLongPressBox>
               );
             })}
           </div>

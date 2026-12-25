@@ -15,7 +15,7 @@ interface PosterTiltOptions {
  * - Writes CSS custom properties (--rx, --ry, --mx, --my) directly via rAF (0 React re-renders)
  * - Caches getBoundingClientRect() once on pointerenter (0 reflows during pointermove)
  * - Mouse-only (pointerType === "mouse") so mobile touch scrolling is never touched
- * - Automatically skips while dragging a rail (.shiori-rail-dragging) or holding a mouse button
+ * - Automatically skips while holding a mouse button
  * - Honors both OS prefers-reduced-motion and Shiori's data-motion="reduced" setting
  */
 export function usePosterTilt<T extends HTMLElement = HTMLDivElement>(
@@ -82,7 +82,7 @@ export function usePosterTilt<T extends HTMLElement = HTMLDivElement>(
       if (e.pointerType !== "mouse" || e.buttons !== 0) return;
       if (isReducedMotion()) return;
       const el = tiltRef.current;
-      if (!el || el.closest(".shiori-rail-dragging")) return;
+      if (!el) return;
       captureRect(el);
       el.dataset.tilting = "true";
     },
@@ -94,11 +94,6 @@ export function usePosterTilt<T extends HTMLElement = HTMLDivElement>(
       if (e.pointerType !== "mouse" || e.buttons !== 0) return;
       const el = tiltRef.current;
       if (!el) return;
-      if (el.closest(".shiori-rail-dragging")) {
-        resetTilt();
-        return;
-      }
-
       if (!rectRef.current) {
         if (isReducedMotion()) return;
         captureRect(el);
@@ -141,7 +136,7 @@ export function usePosterTilt<T extends HTMLElement = HTMLDivElement>(
         target.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
       });
     },
-    [captureRect, maxTilt, resetTilt]
+    [captureRect, maxTilt]
   );
 
   const onPointerDown = useCallback(() => {

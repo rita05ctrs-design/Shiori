@@ -77,7 +77,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
   const contentY = useTransform(scrollYProgress, [0, 1], [0, 42]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.2]);
 
-  const slides = items.length ? items : [];
+  const slides = items;
   const active = slides[index] ?? slides[0];
 
   useEffect(() => {
@@ -87,6 +87,15 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
     }, SLIDE_DURATION_MS);
     return () => clearInterval(timer);
   }, [slides.length, paused]);
+
+  // Neighbour banners are fetched ahead so a swipe never lands on an empty image
+  useEffect(() => {
+    if (slides.length <= 1) return;
+    for (const step of [1, -1]) {
+      const next = slides[(index + step + slides.length) % slides.length];
+      if (next) new Image().src = next.bannerImage || next.coverImage.extraLarge;
+    }
+  }, [slides, index]);
 
   if (!active) return null;
 
@@ -115,6 +124,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
     if ((e.target as HTMLElement | null)?.closest("button, a")) return;
 
     const st = heroDragRef.current;
+    dragX.stop();
     st.down = true;
     st.startX = e.clientX;
     st.didSwipe = false;
@@ -159,6 +169,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
     if ((e.target as HTMLElement | null)?.closest("[data-hero-thumbs]")) return;
     const touch = e.touches[0];
     const st = heroDragRef.current;
+    dragX.stop();
     st.down = true;
     st.startX = touch.clientX;
     st.startY = touch.clientY;
@@ -234,7 +245,8 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
         style={{ y: bgY, scale: bgScale }}
         className="absolute inset-0 z-0 will-change-transform"
       >
-        <AnimatePresence mode="wait">
+        {/* Cross-fade: waiting for the old image to leave left the banner dark for a second */}
+        <AnimatePresence>
           <motion.div
             key={active.id}
             initial={{ opacity: 0, scale: 1.08 }}

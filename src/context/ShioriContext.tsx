@@ -402,10 +402,6 @@ interface ShioriContextValue {
   editingMedia: MediaItem | LibraryEntry | null;
   openQuickEdit: (media: MediaItem | LibraryEntry) => void;
   closeQuickEdit: () => void;
-  contextMenuMedia: MediaItem | LibraryEntry | null;
-  contextMenuPoint: { x: number; y: number } | null;
-  openContextMenu: (media: MediaItem | LibraryEntry, point?: { x: number; y: number } | null) => void;
-  closeContextMenu: () => void;
   trailerVideo: { id: string; title: string } | null;
   openTrailer: (id: string, title: string) => void;
   closeTrailer: () => void;
@@ -668,8 +664,6 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<"signin" | "signup">("signup");
   const [editingMedia, setEditingMedia] = useState<MediaItem | LibraryEntry | null>(null);
-  const [contextMenuMedia, setContextMenuMedia] = useState<MediaItem | LibraryEntry | null>(null);
-  const [contextMenuPoint, setContextMenuPoint] = useState<{ x: number; y: number } | null>(null);
   const [trailerVideo, setTrailerVideo] = useState<{ id: string; title: string } | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -4717,15 +4711,6 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     editingMedia,
     openQuickEdit: (media) => setEditingMedia(media),
     closeQuickEdit: () => setEditingMedia(null),
-    contextMenuMedia,
-    contextMenuPoint,
-    openContextMenu: (media, point = null) => {
-      setContextMenuPoint(point ?? null);
-      setContextMenuMedia(media);
-    },
-    closeContextMenu: () => {
-      setContextMenuMedia(null);
-    },
     trailerVideo,
     openTrailer: (id, title) => setTrailerVideo({ id, title }),
     closeTrailer: () => setTrailerVideo(null),

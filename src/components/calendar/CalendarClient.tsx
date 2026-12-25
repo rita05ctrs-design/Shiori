@@ -32,6 +32,7 @@ import {
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { openContextMenu } from "@/hooks/useContextMenu";
 import { useLongPress, type LongPressPoint } from "@/hooks/useLongPress";
 import { isSeasonalWatchlistEntry, isWeeklyTrackedEntry } from "@/lib/weekly-library";
 import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
@@ -555,7 +556,6 @@ export function CalendarClient({
     quickAdd,
     upsertEntry,
     openQuickEdit,
-    openContextMenu,
     openTrailer,
   } = useShiori();
   const { t, tr, lang, locale, tStatus, tFormat, tSeasonYear } = useTranslation();
