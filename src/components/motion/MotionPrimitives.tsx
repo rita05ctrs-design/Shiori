@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   motion,
   useMotionValue,
+  useReducedMotionConfig,
   useScroll,
   useSpring,
   useTransform,
@@ -31,10 +32,11 @@ export function RevealSection({
   yOffset = 10,
   ...rest
 }: RevealSectionProps) {
+  const reduced = useReducedMotionConfig();
   return (
     <motion.div
-      initial={{ opacity: 0, y: yOffset }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, transform: reduced ? "translateY(0px)" : `translateY(${yOffset}px)` }}
+      whileInView={{ opacity: 1, transform: "translateY(0px)", transitionEnd: { transform: "none" } }}
       viewport={{ once: true, amount: "some", margin: "180px 0px 180px 0px" }}
       transition={{ duration: 0.26, delay, ease: CINEMA_EASE }}
       className={className}
@@ -87,13 +89,15 @@ export function StaggerItem({
   children: React.ReactNode;
   className?: string;
 }) {
+  const reduced = useReducedMotionConfig();
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: 10 },
+        hidden: { opacity: 0, transform: reduced ? "translateY(0px)" : "translateY(10px)" },
         visible: {
           opacity: 1,
-          y: 0,
+          transform: "translateY(0px)",
+          transitionEnd: { transform: "none" },
           transition: { duration: 0.24, ease: CINEMA_EASE },
         },
       }}
@@ -129,7 +133,7 @@ export function ParallaxBanner({
     <div ref={ref} className={cn("relative overflow-hidden", className)}>
       <motion.div
         style={{ y, opacity }}
-        className="w-full h-full will-change-transform"
+        className="w-full h-full will-change-[transform,opacity]"
       >
         {children}
       </motion.div>
