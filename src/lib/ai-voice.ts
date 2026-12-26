@@ -145,7 +145,7 @@ export function mapMediaDeviceErrorToFrench(err: unknown): string {
     name === "PermissionDeniedError" ||
     /permission denied|not allowed/i.test(message)
   ) {
-    return "Accès au microphone refusé ou bloqué. Autorisez le micro via l'icône de cadenas dans la barre d'adresse puis réessayez.";
+    return "Accès au microphone refusé ou bloqué. Autorise le micro via l'icône de cadenas dans la barre d'adresse puis réessaie.";
   }
 
   if (
@@ -153,7 +153,7 @@ export function mapMediaDeviceErrorToFrench(err: unknown): string {
     name === "DevicesNotFoundError" ||
     /requested device not found|no audio/i.test(message)
   ) {
-    return "Aucun microphone détecté sur cet appareil. Vérifiez qu'un micro est branché ou activé.";
+    return "Aucun microphone détecté sur cet appareil. Vérifie qu'un micro est branché ou activé.";
   }
 
   if (name === "NotReadableError" || name === "TrackStartError") {
@@ -165,7 +165,7 @@ export function mapMediaDeviceErrorToFrench(err: unknown): string {
   }
 
   if (name === "AbortError") {
-    return "La demande d'accès au microphone a été annulée. Cliquez à nouveau sur le micro pour réessayer.";
+    return "La demande d'accès au microphone a été annulée. Clique à nouveau sur le micro pour réessayer.";
   }
 
   if (message.trim()) {

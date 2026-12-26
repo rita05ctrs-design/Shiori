@@ -94,7 +94,7 @@ export function AuthModal() {
             });
       setFeedback(res);
       // A sign-up waiting for its confirmation e-mail keeps the message on screen
-      if (res.ok && !res.message.startsWith("Vérifiez")) {
+      if (res.ok && !res.message.startsWith("Vérifie")) {
         setTimeout(() => {
           setAuthModalOpen(false);
           setDisplayName("");
@@ -111,7 +111,7 @@ export function AuthModal() {
 
   const handleForgotPassword = async () => {
     if (!email.includes("@")) {
-      setFeedback({ ok: false, message: tr("Indiquez d'abord votre adresse e-mail.") });
+      setFeedback({ ok: false, message: tr("Indique d'abord ton adresse e-mail.") });
       return;
     }
     setFeedback(null);
@@ -173,13 +173,13 @@ export function AuthModal() {
                 </div>
                 <h3 className="text-xl font-bold text-white tracking-tight">
                   {tab === "signup"
-                    ? tr("Créer votre compte Shiori")
+                    ? tr("Créer ton compte Shiori")
                     : tr("Connexion à Shiori")}
                 </h3>
                 <p className="text-xs text-[#8A8FA4] mt-0.5">
                   {tab === "signup"
-                    ? tr("Sauvegardez votre bibliothèque, vos notes et vos statistiques.")
-                    : tr("Retrouvez votre collection et votre progression sauvegardée.")}
+                    ? tr("Sauvegarde ta bibliothèque, tes notes et tes statistiques.")
+                    : tr("Retrouve ta collection et ta progression sauvegardée.")}
                 </p>
               </div>
               <motion.button
@@ -422,7 +422,7 @@ export function AuthModal() {
                           <span>{tr("Importer ma bibliothèque actuelle ({n} titres)", { n: library.length })}</span>
                         </p>
                         <p className="text-[10.5px] text-[#83889C] mt-0.5">
-                          {tr("Décochez pour démarrer avec une bibliothèque vierge.")}
+                          {tr("Décoche pour démarrer avec une bibliothèque vierge.")}
                         </p>
                       </div>
                     </button>
@@ -474,7 +474,7 @@ export function AuthModal() {
                     onClick={() => setAuthModalOpen(false)}
                     className="underline underline-offset-2 hover:text-white"
                   >
-                    {tr("Comment Shiori utilise vos données")}
+                    {tr("Comment Shiori utilise tes données")}
                   </Link>
                 </p>
               )}

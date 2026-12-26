@@ -8,7 +8,7 @@ export const revalidate = 180;
 export const metadata: Metadata = {
   title: "Découvrir des animés et mangas",
   description:
-    "Trouvez votre prochain animé ou manga par genre, ambiance, année, durée ou note, puis ajoutez-le à votre liste en un clic.",
+    "Trouve ton prochain animé ou manga par genre, ambiance, année, durée ou note, puis ajoute-le à ta liste en un clic.",
   alternates: { canonical: "/discover" },
 };
 

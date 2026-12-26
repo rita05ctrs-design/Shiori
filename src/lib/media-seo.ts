@@ -26,8 +26,8 @@ export function buildMediaSeo(media: SeoMedia): { name: string; title: string; d
     title: isManga ? `${name} : chapitres et suivi` : `${name} : épisodes et où regarder`,
     description: `${name} — ${facts.join(", ")}. ${
       isManga
-        ? "Synopsis, personnages, notes et suivi de vos chapitres"
-        : "Dates de sortie, plateformes, notes et suivi de vos épisodes"
+        ? "Synopsis, personnages, notes et suivi de tes chapitres"
+        : "Dates de sortie, plateformes, notes et suivi de tes épisodes"
     } sur Shiori, en français et sans compte.`,
   };
 }

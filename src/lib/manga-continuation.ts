@@ -65,7 +65,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "First-Class Mage Exam",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "L'épisode 28 adapte exactement la fin du chapitre 60 (Tome 7). Reprenez directement au chapitre 61 !",
+      fr: "L'épisode 28 adapte exactement la fin du chapitre 60 (Tome 7). Reprends directement au chapitre 61 !",
       en: "Episode 28 ends right at Chapter 60 (Volume 7). Pick up directly at Chapter 61!",
       es: "El episodio 28 termina exactamente en el capítulo 60 (Volumen 7). ¡Continúa en el capítulo 61!",
       de: "Folge 28 endet exakt bei Kapitel 60 (Band 7). Lies direkt ab Kapitel 61 weiter!",
@@ -85,7 +85,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Northern Plateau & Divine Revolte",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 2 couvre les chapitres 61 à 80 (Tome 9). Reprenez au chapitre 81 (Tome 9) pour la suite vers El Dorado !",
+      fr: "La saison 2 couvre les chapitres 61 à 80 (Tome 9). Reprends au chapitre 81 (Tome 9) pour la suite vers El Dorado !",
       en: "Season 2 adapts Chapters 61–80 (Volume 9). Continue directly at Chapter 81 (Volume 9)!",
     },
   },
@@ -102,7 +102,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Job Change Quest (Igris)",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 1 s'arrête juste après la quête de changement de classe (Ch. 45 du manhwa). Continuez au chapitre 46.",
+      fr: "La saison 1 s'arrête juste après la quête de changement de classe (Ch. 45 du manhwa). Continue au chapitre 46.",
       en: "Season 1 ends right after the Job Change Quest (Manhwa Ch. 45). Continue at Chapter 46.",
       es: "La temporada 1 termina tras la misión de cambio de clase (Cap. 45 del manhwa). Sigue en el capítulo 46.",
       de: "Staffel 1 endet nach der Klassenwechsel-Quest (Manhwa Kap. 45). Weiter bei Kapitel 46.",
@@ -122,7 +122,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Jeju Island",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 2 (Arise from the Shadow) conclut l'arc de l'Île de Jeju au chapitre 110 du manhwa. Continuez au chapitre 111 !",
+      fr: "La saison 2 (Arise from the Shadow) conclut l'arc de l'Île de Jeju au chapitre 110 du manhwa. Continue au chapitre 111 !",
       en: "Season 2 (Arise from the Shadow) wraps up the Jeju Island arc at Manhwa Chapter 110. Continue at Chapter 111!",
       es: "La temporada 2 concluye el arco de la Isla Jeju en el capítulo 110 del manhwa. ¡Sigue en el 111!",
       de: "Staffel 2 schließt den Jeju-Insel-Arc bei Manhwa-Kapitel 110 ab. Weiter bei Kapitel 111!",
@@ -144,7 +144,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Death Painting",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 1 couvre les chapitres 1 à 63. Enchaînez avec le chapitre 64 (Tome 8) ou la Saison 2.",
+      fr: "La saison 1 couvre les chapitres 1 à 63. Enchaîne avec le chapitre 64 (Tome 8) ou la Saison 2.",
       en: "Season 1 adapts Chapters 1–63. Continue from Chapter 64 (Volume 8) or watch Season 2.",
     },
   },
@@ -159,7 +159,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Shibuya Incident",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La fin de l'Incident de Shibuya couvre jusqu'au chapitre 137. Reprenez directement au chapitre 138 (Tome 16).",
+      fr: "La fin de l'Incident de Shibuya couvre jusqu'au chapitre 137. Reprends directement au chapitre 138 (Tome 16).",
       en: "The Shibuya Incident ends at Chapter 137. Pick up directly at Chapter 138 (Volume 16).",
     },
   },
@@ -174,7 +174,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "The Culling Game (Part 1)",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 3 (Partie 1) s'arrête au chapitre 181 (page 14, Tome 21). Reprenez à la fin du Ch. 181 ou au Ch. 182 !",
+      fr: "La saison 3 (Partie 1) s'arrête au chapitre 181 (page 14, Tome 21). Reprends à la fin du Ch. 181 ou au Ch. 182 !",
       en: "Season 3 (Part 1) ends at Chapter 181 (page 14, Volume 21). Continue from Chapter 181/182!",
     },
   },
@@ -206,7 +206,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Katana Man",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 1 s'arrête exactement au chapitre 38. Reprenez au chapitre 39 (Tome 5) pour l'arc Reze !",
+      fr: "La saison 1 s'arrête exactement au chapitre 38. Reprends au chapitre 39 (Tome 5) pour l'arc Reze !",
       en: "Season 1 finishes right at Chapter 38. Continue at Chapter 39 (Volume 5) for the Bomb Girl arc!",
     },
   },
@@ -221,7 +221,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Bomb Girl (Reze)",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "Le film Reze Arc couvre les chapitres 39 à 52 (Tome 6). Continuez au chapitre 53 (Tome 7).",
+      fr: "Le film Reze Arc couvre les chapitres 39 à 52 (Tome 6). Continue au chapitre 53 (Tome 7).",
       en: "The Reze Arc movie adapts Chapters 39–52 (Volume 6). Pick up at Chapter 53 (Volume 7).",
     },
   },
@@ -238,7 +238,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Rehabilitation Training",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 1 s'arrête au début du chapitre 54 (page 4, Tome 7). Continuez dès le chapitre 54.",
+      fr: "La saison 1 s'arrête au début du chapitre 54 (page 4, Tome 7). Continue dès le chapitre 54.",
       en: "Season 1 ends on Chapter 54 page 4 (Volume 7). Pick up at Chapter 54.",
     },
   },
@@ -286,7 +286,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Hashira Training",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "L'Entraînement des Piliers se termine à l'entrée de la Forteresse Infinie (Ch. 139). Continuez au chapitre 140 (Tome 16) !",
+      fr: "L'Entraînement des Piliers se termine à l'entrée de la Forteresse Infinie (Ch. 139). Continue au chapitre 140 (Tome 16) !",
       en: "Hashira Training ends right at the Infinity Castle drop (Ch. 139). Continue at Chapter 140 (Volume 16)!",
     },
   },
@@ -301,7 +301,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Infinity Castle (Film 1)",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "Le film 1 de la Forteresse Infinie adapte les chapitres 140 à 156 (Tome 18). Continuez au chapitre 157 (Tome 18) !",
+      fr: "Le film 1 de la Forteresse Infinie adapte les chapitres 140 à 156 (Tome 18). Continue au chapitre 157 (Tome 18) !",
       en: "Infinity Castle Movie 1 adapts Chapters 140–156 (Volume 18). Continue at Chapter 157 (Volume 18)!",
     },
   },
@@ -357,7 +357,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Kaiju Weapon & Cataclysm",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 2 couvre jusqu'au chapitre 82 (Tome 11, en sautant les Ch. 80–81). Reprenez au Ch. 80 ou directement au Ch. 83.",
+      fr: "La saison 2 couvre jusqu'au chapitre 82 (Tome 11, en sautant les Ch. 80–81). Reprends au Ch. 80 ou directement au Ch. 83.",
       en: "Season 2 ends at Chapter 82 (Volume 11, skipping Ch. 80–81). Resume at Ch. 80 or Ch. 83.",
     },
   },
@@ -385,7 +385,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Death Row Prisoners & JCC Exam (Partie 2)",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La Partie 2 couvre jusqu'au chapitre 74 (Tome 9). Continuez directement au chapitre 75 !",
+      fr: "La Partie 2 couvre jusqu'au chapitre 74 (Tome 9). Continue directement au chapitre 75 !",
       en: "Part 2 adapts through Chapter 74 (Volume 9). Continue directly at Chapter 75!",
     },
   },
@@ -437,7 +437,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Slave / Farmland Arc",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 2 clôt l'arc de la Ferme au chapitre 100 (Tome 14). Continuez au chapitre 101 (Tome 15) pour l'expédition de la Baltique.",
+      fr: "La saison 2 clôt l'arc de la Ferme au chapitre 100 (Tome 14). Continue au chapitre 101 (Tome 15) pour l'expédition de la Baltique.",
       en: "Season 2 concludes the Farmland Arc at Chapter 100 (Volume 14). Continue at Chapter 101 (Volume 15).",
     },
   },
@@ -476,7 +476,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Monster Association Raid (Part 1)",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 3 (Partie 1) couvre les chapitres 86 à 115 (Tome 24). Continuez au chapitre 116 !",
+      fr: "La saison 3 (Partie 1) couvre les chapitres 86 à 115 (Tome 24). Continue au chapitre 116 !",
       en: "Season 3 (Part 1) adapts Chapters 86–115 (Volume 24). Continue at Chapter 116!",
     },
   },
@@ -637,7 +637,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Floor of Tests",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 1 adapte toute la Partie 1 du webtoon Tower of God (Ch. 0–78). Reprenez au début de la Saison 2 du manhwa (Ch. 79 / S2 Ep. 0).",
+      fr: "La saison 1 adapte toute la Partie 1 du webtoon Tower of God (Ch. 0–78). Reprends au début de la Saison 2 du manhwa (Ch. 79 / S2 Ep. 0).",
       en: "Season 1 adapts all of Tower of God Part 1 (Ch. 0–78). Continue at Season 2 Episode 0 (Ch. 79) on WEBTOON.",
     },
   },
@@ -652,7 +652,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Return of the Prince & Workshop Battle",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 2 couvre jusqu'à la fin de la Bataille de l'Atelier (S2 Ep. 110). Continuez au début de l'arc Hell Train (S2 Ep. 111 / Global Ch. 191).",
+      fr: "La saison 2 couvre jusqu'à la fin de la Bataille de l'Atelier (S2 Ep. 110). Continue au début de l'arc Hell Train (S2 Ep. 111 / Global Ch. 191).",
       en: "Season 2 finishes the Workshop Battle (S2 Ep. 110). Continue at the start of the Hell Train arc (S2 Ep. 111 / Global Ch. 191).",
     },
   },
@@ -667,7 +667,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "National Competition",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "L'anime condense 112 chapitres du manhwa en 13 épisodes. Vous pouvez reprendre au Ch. 113, ou relire dès le Ch. 1 pour tous les détails.",
+      fr: "L'anime condense 112 chapitres du manhwa en 13 épisodes. Tu peux reprendre au Ch. 113, ou relire dès le Ch. 1 pour tous les détails.",
       en: "The anime condenses 112 manhwa chapters into 13 episodes. Resume at Ch. 113 (or start from Ch. 1 for full context).",
     },
   },
@@ -682,7 +682,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Shadow World & Ranking Exam",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 1 s'arrête au chapitre 47 du manhwa (quelques différences). Continuez au chapitre 48 !",
+      fr: "La saison 1 s'arrête au chapitre 47 du manhwa (quelques différences). Continue au chapitre 48 !",
       en: "Season 1 ends at Manhwa Chapter 47 (with minor differences). Continue at Chapter 48!",
     },
   },
@@ -743,7 +743,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Spade Kingdom Raid (Prelude)",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "L'épisode 170 s'arrête exactement au chapitre 270. Reprenez directement au chapitre 271 (Tome 27) !",
+      fr: "L'épisode 170 s'arrête exactement au chapitre 270. Reprends directement au chapitre 271 (Tome 27) !",
       en: "Episode 170 ends cleanly at Chapter 270. Pick up at Chapter 271 (Volume 27)!",
     },
   },
@@ -1159,7 +1159,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "The Dumpster Battle (Film)",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "Le film adapte le match Karasuno vs Nekoma jusqu'au chapitre 325 (Tome 37). Continuez au chapitre 326 !",
+      fr: "Le film adapte le match Karasuno vs Nekoma jusqu'au chapitre 325 (Tome 37). Continue au chapitre 326 !",
       en: "The Dumpster Battle adapts through Chapter 325 (Volume 37). Continue at Chapter 326!",
     },
   },
@@ -1207,7 +1207,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "The First Kiss That Never Ends",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "Le film adapte jusqu'au chapitre 160 (en sautant les Ch. 152–158). Reprenez au Ch. 152 pour tout lire ou au Ch. 161.",
+      fr: "Le film adapte jusqu'au chapitre 160 (en sautant les Ch. 152–158). Reprends au Ch. 152 pour tout lire ou au Ch. 161.",
       en: "Adapts through Chapter 160 (skipping Ch. 152–158). Resume at Ch. 152 for skipped chapters or Ch. 161.",
     },
   },
@@ -1334,7 +1334,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Rear Palace & Lakan",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "Saison 1 = Chapitre 40 du manga (Nekokurage) et Tome 2 du Light Novel. Continuez au chapitre 41 du manga ou Tome 3 du LN.",
+      fr: "Saison 1 = Chapitre 40 du manga (Nekokurage) et Tome 2 du Light Novel. Continue au chapitre 41 du manga ou Tome 3 du LN.",
       en: "Season 1 finishes at Manga Chapter 40 (Nekokurage) and Light Novel Volume 2. Resume at Ch. 41 or LN Vol. 3.",
     },
   },
@@ -1349,7 +1349,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Shi Clan & Fortress",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "Saison 2 = Chapitre 85 du manga (Tome 17) et Tome 4 du Light Novel. Continuez au chapitre 86 ou Tome 5 du LN !",
+      fr: "Saison 2 = Chapitre 85 du manga (Tome 17) et Tome 4 du Light Novel. Continue au chapitre 86 ou Tome 5 du LN !",
       en: "Season 2 finishes at Manga Chapter 85 (Volume 17) and Light Novel Volume 4. Resume at Ch. 86 or LN Vol. 5!",
     },
   },
@@ -1467,7 +1467,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Grace Field Escape",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 2 de l'anime coupe plusieurs arcs majeurs (dont Goldy Pond). Reprenez directement au chapitre 38 après la Saison 1 !",
+      fr: "La saison 2 de l'anime coupe plusieurs arcs majeurs (dont Goldy Pond). Reprends directement au chapitre 38 après la Saison 1 !",
       en: "Anime Season 2 skips major manga arcs (including Goldy Pond). Highly recommended to continue at Chapter 38 right after Season 1!",
     },
   },
@@ -1493,7 +1493,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Golden Age & Eclipse",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "L'anime de 1997 s'arrête au Ch. 87 (p. 15) et omet certains passages clés. Reprenez au Ch. 88 ou lisez depuis le Tome 1.",
+      fr: "L'anime de 1997 s'arrête au Ch. 87 (p. 15) et omet certains passages clés. Reprends au Ch. 88 ou lis depuis le Tome 1.",
       en: "The 1997 anime stops at Ch. 87 (p. 15) and omits key scenes. Resume at Ch. 88 or read from Volume 1.",
     },
   },
@@ -1519,7 +1519,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Bishamon & Ebisu",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "La saison 2 s'arrête au Ch. 39 (les OAV adaptent jusqu'au Ch. 41 en sautant le Ch. 40). Reprenez au Ch. 40 !",
+      fr: "La saison 2 s'arrête au Ch. 39 (les OAV adaptent jusqu'au Ch. 41 en sautant le Ch. 40). Reprends au Ch. 40 !",
       en: "Season 2 stops at Ch. 39 (OVAs adapt through Ch. 41 skipping Ch. 40). Pick up at Ch. 40!",
     },
   },
@@ -1534,7 +1534,7 @@ const CURATED_CONTINUATIONS: CuratedContinuationEntry[] = [
     adaptedArc: "Northern Campaign",
     isFullyAdapted: false,
     notesByLang: {
-      fr: "Les épisodes 24–26 ont une fin originale. Reprenez au chapitre 60 (Tome 11) pour la vraie suite du manga !",
+      fr: "Les épisodes 24–26 ont une fin originale. Reprends au chapitre 60 (Tome 11) pour la vraie suite du manga !",
       en: "Episodes 24–26 diverge with an anime-original ending. Pick up at Chapter 60 (Volume 11) for the canon story!",
     },
   },

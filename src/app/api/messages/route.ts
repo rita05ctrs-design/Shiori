@@ -98,7 +98,7 @@ export async function GET() {
   const actor = await resolveServerActor();
   if (!isAuthenticatedActor(actor)) {
     return NextResponse.json(
-      { error: "Connexion requise pour consulter vos messages privés." },
+      { error: "Connexion requise pour consulter tes messages privés." },
       { status: 401 }
     );
   }
@@ -201,7 +201,7 @@ export async function POST(request: NextRequest) {
 
     const rl = checkRateLimit(`dm:${actor.id}:${getClientIp(request)}`, 30, 60_000);
     if (!rl.allowed) {
-      return rateLimitResponse(rl.retryAfterSec, "Envoi de messages trop rapide. Patientez quelques instants.");
+      return rateLimitResponse(rl.retryAfterSec, "Envoi de messages trop rapide. Patiente quelques instants.");
     }
 
     const body = await request.json().catch(() => null);
@@ -223,7 +223,7 @@ export async function POST(request: NextRequest) {
 
     if (recipientId === actor.id) {
       return NextResponse.json(
-        { error: "Vous ne pouvez pas vous envoyer un message à vous-même." },
+        { error: "Tu ne peux pas t'envoyer un message à toi-même." },
         { status: 400 }
       );
     }

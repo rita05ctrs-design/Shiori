@@ -172,21 +172,21 @@ export default function SettingsPage() {
         profile.mode === "supabase" && (await subscribeToPush(profile.id, contentLanguage));
       await sendShioriSystemNotification({
         title: tr("Alertes Shiori activées !"),
-        body: tr("Vous serez prévenu dès la sortie d'un nouvel épisode suivi."),
+        body: tr("Tu seras prévenu dès la sortie d'un nouvel épisode suivi."),
         url: "/episodes",
         tag: "shiori-push-enabled",
       });
       toast({
         title: tr("Notifications système activées"),
         description: always
-          ? tr("Vous serez prévenu même quand Shiori est fermé.")
-          : tr("Les sorties d'épisodes apparaîtront aussi sur votre appareil."),
+          ? tr("Tu seras prévenu même quand Shiori est fermé.")
+          : tr("Les sorties d'épisodes apparaîtront aussi sur ton appareil."),
         variant: "success",
       });
     } else if (perm === "denied") {
       toast({
         title: tr("Autorisation bloquée"),
-        description: tr("Réactivez les notifications pour Shiori dans les réglages de votre navigateur."),
+        description: tr("Réactive les notifications pour Shiori dans les réglages de ton navigateur."),
         variant: "warning",
       });
     }
@@ -310,7 +310,7 @@ export default function SettingsPage() {
     } catch {
       toast({
         title: tr("Export complet impossible"),
-        description: tr("Réessayez dans un instant."),
+        description: tr("Réessaie dans un instant."),
         variant: "warning",
       });
     } finally {
@@ -322,7 +322,7 @@ export default function SettingsPage() {
     if (deleteConfirmText.trim().toUpperCase() !== "SUPPRIMER") {
       toast({
         title: tr("Confirmation invalide"),
-        description: tr('Saisissez exactement "SUPPRIMER" pour confirmer.'),
+        description: tr('Saisis exactement "SUPPRIMER" pour confirmer.'),
         variant: "warning",
       });
       return;
@@ -364,13 +364,13 @@ export default function SettingsPage() {
     pushNotification({
       kind: "AIRING",
       title: tr("Notification de test Shiori"),
-      body: tr("Vos alertes fonctionnent correctement pour vos séries en cours."),
+      body: tr("Tes alertes fonctionnent correctement pour tes séries en cours."),
       mediaId: library[0]?.mediaId,
       coverImage: library[0]?.coverImage,
     });
     toast({
       title: tr("Notification envoyée"),
-      description: tr("Consultez la cloche en haut de l'écran."),
+      description: tr("Consulte la cloche en haut de l'écran."),
       variant: "info",
     });
   };
@@ -1063,7 +1063,7 @@ export default function SettingsPage() {
                     </p>
                     {isIos && !isStandalone && (
                       <p className="text-xs text-amber-200/90 mt-1">
-                        {tr("Sur iPhone, ajoutez d'abord Shiori à l'écran d'accueil : Partager, puis « Sur l'écran d'accueil ».")}
+                        {tr("Sur iPhone, ajoute d'abord Shiori à l'écran d'accueil : Partager, puis « Sur l'écran d'accueil ».")}
                       </p>
                     )}
                   </div>

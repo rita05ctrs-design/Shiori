@@ -159,7 +159,7 @@ async function postAniList(query: string, variables: Record<string, unknown>): P
 
   if (res.status === 429) {
     throw Object.assign(
-      new Error("Limite de requêtes AniList atteinte. Patientez quelques secondes et réessayez."),
+      new Error("Limite de requêtes AniList atteinte. Patiente quelques secondes et réessaie."),
       { status: 429 }
     );
   }
@@ -169,14 +169,14 @@ async function postAniList(query: string, variables: Record<string, unknown>): P
     if (firstMsg.toLowerCase().includes("private")) {
       throw Object.assign(
         new Error(
-          "Ce profil AniList est privé. Rendez votre profil public dans AniList → Settings → Account pour l'importer."
+          "Ce profil AniList est privé. Rends ton profil public dans AniList → Settings → Account pour l'importer."
         ),
         { status: 403 }
       );
     }
     if (firstMsg.toLowerCase().includes("not found") || json.errors[0]?.status === 404) {
       throw Object.assign(
-        new Error("Utilisateur AniList introuvable. Vérifiez l'orthographe du nom d'utilisateur."),
+        new Error("Utilisateur AniList introuvable. Vérifie l'orthographe du nom d'utilisateur."),
         { status: 404 }
       );
     }
@@ -319,7 +319,7 @@ export async function POST(request: NextRequest) {
 
     if (!rawUsername || rawUsername.length < 2 || rawUsername.length > 50) {
       return NextResponse.json(
-        { error: "Veuillez saisir un nom d'utilisateur AniList valide." },
+        { error: "Saisis un nom d'utilisateur AniList valide." },
         { status: 400 }
       );
     }

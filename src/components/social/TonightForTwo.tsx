@@ -43,8 +43,8 @@ export function TonightForTwo({ friend }: { friend: PublicUserProfile }) {
               {pick.why === "both"
                 ? tr("Prévu dans vos deux listes")
                 : pick.why === "mine"
-                  ? tr("Dans votre liste, et dans les goûts de {name}", { name })
-                  : tr("Dans la liste de {name}, et dans vos goûts", { name })}
+                  ? tr("Dans ta liste, et dans les goûts de {name}", { name })
+                  : tr("Dans la liste de {name}, et dans tes goûts", { name })}
             </span>
             <span className="block text-[11px] text-[#8E93A6] truncate">
               {pick.genres.slice(0, 3).map((g) => tGenre(g)).join(" · ")}

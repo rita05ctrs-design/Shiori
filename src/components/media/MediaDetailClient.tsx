@@ -723,7 +723,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                 <div className="mt-5 pt-4 border-t border-white/[0.07]">
                   <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#F0B95B] mb-1.5 flex items-center gap-1.5">
                     <Bookmark className="w-3 h-3 fill-current" />
-                    {tr("Votre note personnelle")}
+                    {tr("Ta note personnelle")}
                   </p>
                   <p className="text-sm italic text-[#E6E4DD] leading-relaxed">
                     &laquo; {entry.notes} &raquo;

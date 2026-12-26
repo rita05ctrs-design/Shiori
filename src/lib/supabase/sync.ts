@@ -662,7 +662,7 @@ export async function syncAniListImportWithClient(
     user_id: user.id,
     kind: "SYSTEM",
     title: `Import AniList terminé (@${stats.anilistUsername})`,
-    body: `${entriesSaved} titres (animes & mangas) et vos statistiques ont été synchronisés dans Supabase.`,
+    body: `${entriesSaved} titres (animes & mangas) et tes statistiques ont été synchronisés dans Supabase.`,
   });
 
   if (statsErr) {
@@ -903,7 +903,7 @@ export async function uploadProfileAvatar(
     storage: "local",
     warning:
       userId && supabase
-        ? "Avatar enregistré localement (créez le bucket Supabase Storage 'avatars' via schema.sql pour l'hébergement cloud)."
+        ? "Avatar enregistré localement (crée le bucket Supabase Storage 'avatars' via schema.sql pour l'hébergement cloud)."
         : undefined,
   };
 }

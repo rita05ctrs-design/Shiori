@@ -412,7 +412,7 @@ export async function POST(request: NextRequest) {
       {
         ok: false,
         code: "NOT_CONNECTED",
-        error: "Connectez votre compte AniList (OAuth) pour liker, répondre ou publier sur AniList.",
+        error: "Connecte ton compte AniList (OAuth) pour liker, répondre ou publier sur AniList.",
       },
       { status: 401 }
     );

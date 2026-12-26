@@ -298,7 +298,7 @@ export function computeProfileAffinity(input: {
       : item.score !== null
         ? `Noté ★ ${item.score.toFixed(1)}/10 par ${targetProfile.displayName}`
         : inPlanToWatch
-          ? `Déjà dans votre Plan to Watch · adoré par ${targetProfile.displayName}`
+          ? `Déjà dans ton Plan to Watch · adoré par ${targetProfile.displayName}`
           : `Recommandé par la liste de ${targetProfile.displayName}`;
 
     recommendationsFromTarget.push({

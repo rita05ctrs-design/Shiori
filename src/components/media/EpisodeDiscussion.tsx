@@ -25,7 +25,7 @@ export function SpoilerGate({
     <div className="rounded-2xl bg-white/[0.03] border border-white/[0.09] p-5 text-center space-y-3">
       <EyeOff className="w-5 h-5 text-[#9A9EAE] mx-auto" />
       <p className="text-sm text-[#D6D9E6]">
-        {tr("Les discussions s'ouvrent quand vous avez vu l'épisode {n}.", { n: episode })}
+        {tr("Les discussions s'ouvrent quand tu as vu l'épisode {n}.", { n: episode })}
       </p>
       <button
         type="button"
@@ -64,7 +64,7 @@ export function EpisodeDiscussion({ mediaId, episode }: { mediaId: number; episo
   if (comments === "off") return null;
 
   const failed = () =>
-    toast({ title: tr("Action impossible pour le moment. Réessayez."), variant: "warning" });
+    toast({ title: tr("Action impossible pour le moment. Réessaie."), variant: "warning" });
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,7 +128,7 @@ export function EpisodeDiscussion({ mediaId, episode }: { mediaId: number; episo
             maxLength={600}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            aria-label={tr("Votre message")}
+            aria-label={tr("Ton message")}
             placeholder={tr("Alors, cet épisode ? Pas de spoil sur la suite.")}
             className="flex-1 px-3 py-2 rounded-xl bg-obsidian border border-white/[0.1] focus:border-accent/60 focus:outline-none text-base sm:text-sm text-white placeholder:text-[#7A7F94] resize-none"
           />
@@ -147,14 +147,14 @@ export function EpisodeDiscussion({ mediaId, episode }: { mediaId: number; episo
           onClick={() => setAuthModalOpen(true)}
           className="block text-sm font-semibold text-accent-soft hover:text-white cursor-pointer"
         >
-          {tr("Connectez-vous pour participer")}
+          {tr("Connecte-toi pour participer")}
         </button>
       )}
 
       {comments === null ? (
         <Loader2 className="w-4 h-4 animate-spin text-[#9A9EAE]" />
       ) : comments.length === 0 ? (
-        <p className="text-sm text-[#9A9EAE]">{tr("Personne n'a encore réagi. Lancez la discussion.")}</p>
+        <p className="text-sm text-[#9A9EAE]">{tr("Personne n'a encore réagi. Lance la discussion.")}</p>
       ) : (
         <ul className="space-y-2">
           {comments.map((c) => (

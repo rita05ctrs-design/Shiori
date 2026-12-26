@@ -112,21 +112,21 @@ function formatSupabaseFriendError(err: { code?: string; message?: string }): {
     return {
       status: 503,
       error:
-        "La table public.friendships n'est pas encore créée dans Supabase. Exécutez supabase/schema.sql dans votre SQL Editor.",
+        "La table public.friendships n'est pas encore créée dans Supabase. Exécute supabase/schema.sql dans ton SQL Editor.",
     };
   }
   if (code === "23503") {
     return {
       status: 400,
       error:
-        "Profil non encore synchronisé dans public.profiles. Rechargez la page puis réessayez.",
+        "Profil non encore synchronisé dans public.profiles. Recharge la page puis réessaie.",
     };
   }
   if (code === "42501" || msg.includes("row-level security")) {
     return {
       status: 403,
       error:
-        "Permission refusée par Supabase (RLS) sur public.friendships. Vérifiez les politiques de schema.sql.",
+        "Permission refusée par Supabase (RLS) sur public.friendships. Vérifie les politiques de schema.sql.",
     };
   }
   if (code === "23505") {
@@ -375,7 +375,7 @@ export async function POST(request: NextRequest) {
         {
           ok: false,
           code: "AUTH_REQUIRED",
-          error: "Connectez-vous à votre compte Shiori pour gérer vos amis.",
+          error: "Connecte-toi à ton compte Shiori pour gérer tes amis.",
         },
         { status: 401 }
       );
@@ -401,7 +401,7 @@ export async function POST(request: NextRequest) {
 
     if (!rawTargetUsername && !rawTargetId) {
       return NextResponse.json(
-        { ok: false, error: "Veuillez renseigner un pseudo d'utilisateur valide." },
+        { ok: false, error: "Renseigne un pseudo d'utilisateur valide." },
         { status: 400 }
       );
     }
@@ -414,7 +414,7 @@ export async function POST(request: NextRequest) {
         {
           ok: false,
           code: "USER_NOT_FOUND",
-          error: `Utilisateur introuvable sur Shiori${shownHandle}. Vérifiez le pseudo exact ou demandez-lui de se connecter une première fois.`,
+          error: `Utilisateur introuvable sur Shiori${shownHandle}. Vérifie le pseudo exact ou demande-lui de se connecter une première fois.`,
         },
         { status: 404 }
       );
@@ -428,7 +428,7 @@ export async function POST(request: NextRequest) {
         {
           ok: false,
           code: "SELF_FRIEND",
-          error: "Vous ne pouvez pas vous ajouter vous-même en ami.",
+          error: "Tu ne peux pas t'ajouter toi-même en ami.",
         },
         { status: 400 }
       );
@@ -473,7 +473,7 @@ export async function POST(request: NextRequest) {
           ok: false,
           code: "AUTH_REQUIRED",
           error:
-            "Connectez-vous à votre compte Shiori pour ajouter un membre inscrit en ami.",
+            "Connecte-toi à ton compte Shiori pour ajouter un membre inscrit en ami.",
         },
         { status: 401 }
       );
@@ -500,7 +500,7 @@ export async function POST(request: NextRequest) {
             ok: false,
             error:
               ensured.error ||
-              "Impossible d'initialiser votre profil dans public.profiles.",
+              "Impossible d'initialiser ton profil dans public.profiles.",
           },
           { status: 500 }
         );
@@ -562,7 +562,7 @@ export async function POST(request: NextRequest) {
             ok: true,
             status: "ACCEPTED",
             alreadyFriends: true,
-            message: `Vous êtes déjà ami avec ${targetProfile.displayName} (@${targetProfile.username}).`,
+            message: `Tu es déjà ami avec ${targetProfile.displayName} (@${targetProfile.username}).`,
           });
         }
         // Reverse incoming request -> auto-accept!

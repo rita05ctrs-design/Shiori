@@ -449,7 +449,7 @@ export function CommunityClient() {
                     {tr("Aucune activité dans cette catégorie pour le moment.")}
                   </p>
                   <p className="text-xs text-[#858A9E]">
-                    {tr("Ajoutez un favori ou notez un titre pour partager votre activité avec la communauté.")}
+                    {tr("Ajoute un favori ou note un titre pour partager ton activité avec la communauté.")}
                   </p>
                 </div>
               ) : (
@@ -643,7 +643,7 @@ export function CommunityClient() {
                   <span>{tr("Ajouter un ami")}</span>
                 </h2>
                 <p className="text-xs text-[#8D92A6] mt-0.5">
-                  {tr("Saisissez le @pseudo d'un membre Shiori pour lui envoyer une invitation.")}
+                  {tr("Saisis le @pseudo d'un membre Shiori pour lui envoyer une invitation.")}
                 </p>
               </div>
 
@@ -687,7 +687,7 @@ export function CommunityClient() {
                     setMemberQuery(e.target.value);
                     if (friendFeedback) setFriendFeedback(null);
                   }}
-                  placeholder={tr("@pseudo de votre ami...")}
+                  placeholder={tr("@pseudo de ton ami...")}
                   className="flex-1 md:w-60 h-10 px-3.5 rounded-xl bg-obsidian/85 border border-white/[0.1] text-base sm:text-xs font-mono text-white placeholder:text-[#656A7E] focus:outline-none focus:border-emerald-400"
                 />
                 <button
@@ -834,10 +834,10 @@ export function CommunityClient() {
             {friends.length === 0 ? (
               <div className="rounded-2xl card-surface p-8 text-center space-y-2">
                 <p className="text-sm font-semibold text-white">
-                  {tr("Vous n'avez pas encore d'ami sur Shiori.")}
+                  {tr("Tu n'as pas encore d'ami sur Shiori.")}
                 </p>
                 <p className="text-xs text-[#8A8FA4] max-w-md mx-auto">
-                  {tr("Entrez un @pseudo ci-dessus ou parcourez les membres suggérés ci-dessous.")}
+                  {tr("Entre un @pseudo ci-dessus ou parcours les membres suggérés ci-dessous.")}
                 </p>
               </div>
             ) : (

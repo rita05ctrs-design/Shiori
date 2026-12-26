@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
 
     if (!identifier || !password || password.length > 256) {
       return NextResponse.json(
-        { error: "Veuillez renseigner votre e-mail et votre mot de passe." },
+        { error: "Renseigne ton e-mail et ton mot de passe." },
         { status: 400 }
       );
     }

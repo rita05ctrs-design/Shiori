@@ -161,7 +161,7 @@ export default function StatsPage() {
             </h2>
             <p className="text-sm text-[#9A9EAE] leading-relaxed">
               {tr(
-                "Ajoutez quelques animés ou mangas à votre bibliothèque pour voir automatiquement votre temps passé, vos genres préférés et vos notes."
+                "Ajoute quelques animés ou mangas à ta bibliothèque pour voir automatiquement ton temps passé, tes genres préférés et tes notes."
               )}
             </p>
           </div>
@@ -371,7 +371,7 @@ export default function StatsPage() {
                 {metrics.topGenres.length === 0 ? (
                   <p className="text-sm text-[#7D8296]">
                     {tr(
-                      "Ajoutez quelques œuvres à votre bibliothèque pour découvrir vos genres préférés."
+                      "Ajoute quelques œuvres à ta bibliothèque pour découvrir tes genres préférés."
                     )}
                   </p>
                 ) : (
@@ -475,7 +475,7 @@ export default function StatsPage() {
                         </h3>
                         <p className="text-xs text-[#858A9E]">
                           {tr(
-                            "Chiffres globaux issus de votre dernier import AniList (peut inclure des révisions)."
+                            "Chiffres globaux issus de ton dernier import AniList (peut inclure des révisions)."
                           )}
                         </p>
                       </div>

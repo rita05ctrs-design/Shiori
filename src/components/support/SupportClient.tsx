@@ -108,7 +108,7 @@ export function SupportClient({ donation }: SupportClientProps) {
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08]">
-              {tr("Aidez Shiori (栞) à rester libre et indépendant.")}
+              {tr("Aide Shiori (栞) à rester libre et indépendant.")}
             </h1>
 
             <p className="text-sm sm:text-base text-[#B6BAC9] leading-relaxed">
@@ -146,7 +146,7 @@ export function SupportClient({ donation }: SupportClientProps) {
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm text-[#C4C8D6] leading-relaxed">
-                    {tr("La plateforme de soutien n'est pas encore reliée sur cette instance. En attendant son ouverture officielle, la meilleure façon d'aider Shiori est de partager le site avec vos amis et de faire vivre la communauté !")}
+                    {tr("La plateforme de soutien n'est pas encore reliée sur cette instance. En attendant son ouverture officielle, la meilleure façon d'aider Shiori est de partager le site avec tes amis et de faire vivre la communauté !")}
                   </p>
                   <div className="pt-1 flex flex-wrap gap-2">
                     <Link
@@ -170,10 +170,10 @@ export function SupportClient({ donation }: SupportClientProps) {
               {tr("Transparence totale")}
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              {tr("À quoi sert votre soutien ?")}
+              {tr("À quoi sert ton soutien ?")}
             </h2>
             <p className="text-sm text-[#9599AC]">
-              {tr("En toute honnêteté : Shiori ne vous invente aucune facture. Voici exactement à quoi sert votre soutien.")}
+              {tr("En toute honnêteté : Shiori ne t'invente aucune facture. Voici exactement à quoi sert ton soutien.")}
             </p>
           </div>
 
@@ -225,13 +225,13 @@ export function SupportClient({ donation }: SupportClientProps) {
                 </span>
                 <h3 className="text-lg font-bold text-white">{tr("Badge « Supporter »")}</h3>
                 <p className="text-xs text-[#9EA3B5]">
-                  {tr("Épinglable sur votre profil public et visible dans la communauté.")}
+                  {tr("Épinglable sur ton profil public et visible dans la communauté.")}
                 </p>
               </div>
               {hasSupporterBadge && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/45 text-xs font-semibold text-emerald-200">
                   <Check className="w-3.5 h-3.5" />
-                  {tr("Déjà débloqué sur votre profil !")}
+                  {tr("Déjà débloqué sur ton profil !")}
                 </span>
               )}
             </div>
@@ -240,10 +240,10 @@ export function SupportClient({ donation }: SupportClientProps) {
             <div className="lg:col-span-8 space-y-4">
               <div className="space-y-1">
                 <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#F0B95B]">
-                  {tr("Merci pour votre geste")}
+                  {tr("Merci pour ton geste")}
                 </p>
                 <h2 className="text-xl sm:text-2xl font-bold text-white">
-                  {tr("Comment obtenir le badge « Supporter » sur votre profil ?")}
+                  {tr("Comment obtenir le badge « Supporter » sur ton profil ?")}
                 </h2>
               </div>
 
@@ -253,7 +253,7 @@ export function SupportClient({ donation }: SupportClientProps) {
                     1
                   </span>
                   <span>
-                    {tr("Lors de votre don, indiquez simplement votre @pseudo Shiori dans le champ message (Ko-fi, Buy Me a Coffee ou PayPal).")}
+                    {tr("Lors de ton don, indique simplement ton @pseudo Shiori dans le champ message (Ko-fi, Buy Me a Coffee ou PayPal).")}
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
@@ -261,7 +261,7 @@ export function SupportClient({ donation }: SupportClientProps) {
                     2
                   </span>
                   <span>
-                    {tr("6t79 vérifie votre soutien et active manuellement le badge doré Supporter directement sur votre compte depuis l'administration Shiori.")}
+                    {tr("6t79 vérifie ton soutien et active manuellement le badge doré Supporter directement sur ton compte depuis l'administration Shiori.")}
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
@@ -269,7 +269,7 @@ export function SupportClient({ donation }: SupportClientProps) {
                     3
                   </span>
                   <span>
-                    {tr("Rendez-vous dans votre profil public pour épingler votre badge et le faire apparaître à côté de votre pseudo !")}
+                    {tr("Va dans ton profil public pour épingler ton badge et le faire apparaître à côté de ton pseudo !")}
                   </span>
                 </li>
               </ol>

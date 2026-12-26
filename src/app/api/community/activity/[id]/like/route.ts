@@ -20,7 +20,7 @@ export async function POST(
   const actor = await resolveServerActor();
   if (!isAuthenticatedActor(actor)) {
     return NextResponse.json(
-      { error: "Connectez-vous pour aimer une activité." },
+      { error: "Connecte-toi pour aimer une activité." },
       { status: 401 }
     );
   }

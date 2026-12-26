@@ -54,8 +54,8 @@ export default async function AdminPage({
             </h1>
             <p className="text-sm text-[#9A9EAE] leading-relaxed">
               {authenticated
-                ? `Votre compte (@${actor.username}) ne dispose pas du rôle Créateur requis pour accéder à l'administration de Shiori.`
-                : "Vous devez être connecté avec le compte Créateur pour accéder au panneau d'administration."}
+                ? `Ton compte (@${actor.username}) ne dispose pas du rôle Créateur requis pour accéder à l'administration de Shiori.`
+                : "Tu dois être connecté avec le compte Créateur pour accéder au panneau d'administration."}
             </p>
           </div>
           <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-2.5">

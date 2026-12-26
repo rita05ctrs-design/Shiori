@@ -3,7 +3,7 @@ import React from "react";
 
 export const metadata: Metadata = {
   title: "Ma Bibliothèque",
-  description: "Votre espace personnel de suivi d'animés, mangas et collections sur Shiori.",
+  description: "Ton espace personnel de suivi d'animés, mangas et collections sur Shiori.",
   robots: {
     index: false,
     follow: false,

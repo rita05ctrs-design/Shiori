@@ -165,7 +165,7 @@ export async function readMalFileAsXml(file: File): Promise<string> {
 
   if (typeof DecompressionStream === "undefined") {
     throw new Error(
-      "Votre navigateur ne supporte pas la décompression .gz. Décompressez le fichier en .xml avant import."
+      "Ton navigateur ne supporte pas la décompression .gz. Décompresse le fichier en .xml avant import."
     );
   }
 

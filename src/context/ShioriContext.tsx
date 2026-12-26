@@ -1070,8 +1070,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           void queueLibraryBatch(user.id, guestUploads);
           if (guestUploads.length > 0) {
             toast({
-              title: "Votre liste a été conservée",
-              description: `${guestUploads.length} titre${guestUploads.length > 1 ? "s" : ""} de cet appareil ajouté${guestUploads.length > 1 ? "s" : ""} à votre compte.`,
+              title: "Ta liste a été conservée",
+              description: `${guestUploads.length} titre${guestUploads.length > 1 ? "s" : ""} de cet appareil ajouté${guestUploads.length > 1 ? "s" : ""} à ton compte.`,
               variant: "success",
             });
           }
@@ -1305,7 +1305,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
             lastSyncWarnRef.current = Date.now();
             toast({
               title: "Synchronisation momentanément indisponible",
-              description: "Vos modifications restent sauvegardées localement et seront resynchronisées.",
+              description: "Tes modifications restent sauvegardées localement et seront resynchronisées.",
               variant: "warning",
             });
           }
@@ -1984,8 +1984,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       toast({
         title: `Collection « ${created.name} » créée`,
         description: created.isPublic
-          ? "Visible sur votre profil public dès qu'elle contient au moins un titre."
-          : "Collection privée prête dans votre bibliothèque.",
+          ? "Visible sur ton profil public dès qu'elle contient au moins un titre."
+          : "Collection privée prête dans ta bibliothèque.",
         variant: "success",
       });
       return created;
@@ -2327,7 +2327,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
             void refreshAniListStatus();
             toast({
               title: "Session AniList expirée",
-              description: "Reconnectez votre compte AniList dans Paramètres pour reprendre la sync.",
+              description: "Reconnecte ton compte AniList dans Paramètres pour reprendre la sync.",
               variant: "warning",
             });
           }
@@ -2594,7 +2594,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       if (!target || !target.unlocked) {
         toast({
           title: "Badge verrouillé",
-          description: "Débloquez ce badge avant de pouvoir l'épingler sur votre profil.",
+          description: "Débloque ce badge avant de pouvoir l'épingler sur ton profil.",
           variant: "warning",
         });
         return;
@@ -2606,21 +2606,21 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         nextPinned = pinnedBadges.filter((id) => id !== badgeId);
         toast({
           title: "Badge désépinglé",
-          description: `${target.title} a été retiré de votre vitrine rapide.`,
+          description: `${target.title} a été retiré de ta vitrine rapide.`,
           variant: "info",
         });
       } else {
         if (pinnedBadges.length >= 3) {
           toast({
             title: "Maximum 3 badges épinglés",
-            description: "Retirez un badge épinglé pour en mettre un autre en avant.",
+            description: "Retire un badge épinglé pour en mettre un autre en avant.",
             variant: "warning",
           });
           return;
         }
         nextPinned = [...pinnedBadges, badgeId];
         toast({
-          title: "Badge épinglé sur votre profil !",
+          title: "Badge épinglé sur ton profil !",
           description: `${target.title} apparaît maintenant à côté de @${profile.username}.`,
           variant: "success",
         });
@@ -2849,7 +2849,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         if (!res.ok || data?.ok === false) {
           const errMsg =
             data?.error ||
-            "Impossible d'envoyer la demande d'ami. Vérifiez le pseudo et réessayez.";
+            "Impossible d'envoyer la demande d'ami. Vérifie le pseudo et réessaie.";
           toast({
             title: "Ajout d'ami impossible",
             description: errMsg,
@@ -2860,7 +2860,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         await refreshFriendships();
         const label = target.displayName || `@${target.username}`;
         if (data?.alreadyFriends) {
-          const msg = data?.message || `Vous êtes déjà ami avec ${label}.`;
+          const msg = data?.message || `Tu es déjà ami avec ${label}.`;
           toast({ title: "Déjà amis", description: msg, variant: "info" });
           return { ok: true, status: "ACCEPTED", message: msg };
         }
@@ -2870,10 +2870,10 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           return { ok: true, status: "PENDING", message: msg };
         }
         if (data?.status === "ACCEPTED") {
-          const msg = `${label} est maintenant votre ami !`;
+          const msg = `${label} est maintenant ton ami !`;
           toast({
             title: msg,
-            description: "Retrouvez vos amis dans Communauté → Amis et Messagerie.",
+            description: "Retrouve tes amis dans Communauté → Amis et Messagerie.",
             variant: "success",
           });
           return { ok: true, status: "ACCEPTED", message: msg };
@@ -2914,7 +2914,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         if (res.ok) {
           await refreshFriendships();
           toast({
-            title: `${target.displayName || `@${target.username}`} ajouté à vos amis !`,
+            title: `${target.displayName || `@${target.username}`} ajouté à tes amis !`,
             variant: "success",
           });
         }
@@ -3212,7 +3212,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           title: `${merged.title} terminé !`,
           body: merged.score
             ? `Enregistré dans Completed avec la note de ${merged.score}/10.`
-            : "Enregistré dans votre collection Completed.",
+            : "Enregistré dans ta collection Completed.",
           mediaId: merged.mediaId,
           coverImage: merged.coverImage,
         });
@@ -3296,7 +3296,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
             ? "Série terminée !"
             : existing
               ? "Bibliothèque mise à jour"
-              : "Ajouté à votre bibliothèque",
+              : "Ajouté à ta bibliothèque",
           description: `${merged.title} · ${getStatusLabel(merged.status, merged.type)}`,
           variant: "success",
           coverImage: merged.coverImage,
@@ -3820,7 +3820,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         const msg =
           typeof data?.note === "string" && data.note
             ? data.note
-            : "Votre compte et toutes les données associées ont été supprimés.";
+            : "Ton compte et toutes les données associées ont été supprimés.";
         toast({
           title: "Compte supprimé",
           description: msg,
@@ -4037,7 +4037,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         pushNotification({
           kind: "SYSTEM",
           title: `Import AniList réussi (@${data.user.name})`,
-          body: `${data.counts.anime} animes, ${data.counts.manga} mangas et vos statistiques ont été importés.`,
+          body: `${data.counts.anime} animes, ${data.counts.manga} mangas et tes statistiques ont été importés.`,
           coverImage: data.entries[0]?.coverImage,
         });
 
@@ -4056,7 +4056,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       } catch {
         return {
           ok: false,
-          error: "AniList ne répond pas. Vérifiez votre connexion internet.",
+          error: "AniList ne répond pas. Vérifie ta connexion internet.",
         };
       }
     },
@@ -4201,7 +4201,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
               title: translatePhrase(contentLanguage, "Ce nom d'utilisateur est déjà pris"),
               description: translatePhrase(
                 contentLanguage,
-                "Votre nom d'affichage a été mis à jour, mais ce @handle est déjà utilisé."
+                "Ton nom d'affichage a été mis à jour, mais ce @handle est déjà utilisé."
               ),
               variant: "warning",
             });
@@ -4423,18 +4423,18 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           setDismissedNotifIds([]);
           toast({
             title: `Bienvenue sur Shiori, ${displayName} !`,
-            description: "Votre compte est créé.",
+            description: "Ton compte est créé.",
             variant: "success",
           });
           return { ok: true, message: "Compte créé et connecté !" };
         }
 
         toast({
-          title: "Votre compte est créé",
-          description: "Vérifiez votre boîte e-mail pour confirmer votre inscription.",
+          title: "Ton compte est créé",
+          description: "Vérifie ta boîte e-mail pour confirmer ton inscription.",
           variant: "success",
         });
-        return { ok: true, message: "Vérifiez votre e-mail de confirmation." };
+        return { ok: true, message: "Vérifie ton e-mail de confirmation." };
       }
 
       // Built-in Shiori Server Registration (active immediately!)
@@ -4494,7 +4494,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       return {
         ok: false,
         message:
-          "La connexion avec Google est indisponible pour le moment. Utilisez votre e-mail.",
+          "La connexion avec Google est indisponible pour le moment. Utilise ton e-mail.",
       };
     }
 
@@ -4525,13 +4525,13 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
     });
     if (error) {
-      return { ok: false, message: "Envoi impossible pour le moment. Réessayez dans une minute." };
+      return { ok: false, message: "Envoi impossible pour le moment. Réessaie dans une minute." };
     }
     // Same answer whether or not the account exists
     return {
       ok: true,
       message:
-        "Si un compte existe avec cette adresse, un e-mail vient de partir. Ouvrez le lien dans ce navigateur.",
+        "Si un compte existe avec cette adresse, un e-mail vient de partir. Ouvre le lien dans ce navigateur.",
     };
   }, []);
 
@@ -4597,7 +4597,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     setReadNotifIds([]);
     setDismissedNotifIds([]);
     setSocialNotifications([]);
-    toast({ title: "Déconnecté", description: "Vous êtes repassé en session invité locale." });
+    toast({ title: "Déconnecté", description: "Tu es repassé en session invité locale." });
   }, [commitLibrary, toast]);
 
   const readNotifSet = useMemo(() => new Set(readNotifIds), [readNotifIds]);

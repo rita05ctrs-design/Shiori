@@ -58,10 +58,10 @@ export function CollectionsManagerPanel({
             <span>{tr("Collections personnalisées")}</span>
           </p>
           <h2 className="text-base sm:text-lg font-bold text-white mt-0.5">
-            {tr("Créez vos propres sélections thématiques")}
+            {tr("Crée tes propres sélections thématiques")}
           </h2>
           <p className="text-xs text-[#8A8FA4] mt-0.5">
-            {tr("Regroupez vos œuvres par thème et partagez-les sur votre profil public si vous le souhaitez.")}
+            {tr("Regroupe tes œuvres par thème et partage-les sur ton profil public si tu le souhaites.")}
           </p>
         </div>
         {onClose && (
@@ -147,7 +147,7 @@ export function CollectionsManagerPanel({
       {/* Existing Collections Grid */}
       {collections.length === 0 ? (
         <p className="text-xs text-[#858A9E]">
-          {tr("Aucune collection créée pour le moment. Ajoutez-y vos œuvres via le bouton d'édition rapide.")}
+          {tr("Aucune collection créée pour le moment. Ajoutes-y tes œuvres via le bouton d'édition rapide.")}
         </p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">

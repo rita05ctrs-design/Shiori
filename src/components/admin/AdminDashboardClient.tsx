@@ -238,7 +238,7 @@ export function AdminDashboardClient({
     if (mode === "publish_announcement" && !targetAnnouncement.message.trim()) {
       toast({
         title: tr("Message requis"),
-        description: tr("Écrivez un message d'annonce avant de diffuser."),
+        description: tr("Écris un message d'annonce avant de diffuser."),
         variant: "warning",
       });
       return;
@@ -460,7 +460,7 @@ export function AdminDashboardClient({
                 {tr("Connecté en tant que")}{" "}
                 <span className="text-white font-semibold">{creator.displayName}</span>{" "}
                 <span className="text-[#8E93A4]">(@{creator.username})</span>.{" "}
-                {tr("Pilotez la sélection Hero, les annonces globales, la modération communautaire et les badges exclusifs.")}
+                {tr("Pilote la sélection Hero, les annonces globales, la modération communautaire et les badges exclusifs.")}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -527,7 +527,7 @@ export function AdminDashboardClient({
                     {tr("Animé mis en avant sur l'accueil")}
                   </h2>
                   <p className="text-xs text-[#8D92A4] mt-0.5">
-                    {tr("Épinglez un animé en première position du carrousel Hero avec un badge doré.")}
+                    {tr("Épingle un animé en première position du carrousel Hero avec un badge doré.")}
                   </p>
                 </div>
                 <button
@@ -579,7 +579,7 @@ export function AdminDashboardClient({
                 </div>
               ) : (
                 <div className="p-4 rounded-xl border border-dashed border-white/[0.12] text-xs text-[#8D92A4] text-center">
-                  {tr("Aucun animé épinglé. Recherchez un animé ci-dessous pour activer la Sélection Shiori.")}
+                  {tr("Aucun animé épinglé. Recherche un animé ci-dessous pour activer la Sélection Shiori.")}
                 </div>
               )}
 
@@ -667,7 +667,7 @@ export function AdminDashboardClient({
                     {tr("Annonce en haut du site")}
                   </h2>
                   <p className="text-xs text-[#8D92A4] mt-0.5">
-                    {tr("Informez toute la communauté d'une nouveauté, d'un événement ou d'une maintenance.")}
+                    {tr("Informe toute la communauté d'une nouveauté, d'un événement ou d'une maintenance.")}
                   </p>
                 </div>
                 <button
@@ -1116,7 +1116,7 @@ export function AdminDashboardClient({
                   </span>
                 </h2>
                 <p className="text-xs text-[#8D92A4] mt-0.5">
-                  {tr("Recherchez un membre inscrit pour lui attribuer ou retirer les distinctions Bêta-testeur, Supporter ou VIP.")}
+                  {tr("Recherche un membre inscrit pour lui attribuer ou retirer les distinctions Bêta-testeur, Supporter ou VIP.")}
                 </p>
               </div>
               <div className="relative w-full sm:w-80">
@@ -1187,7 +1187,7 @@ export function AdminDashboardClient({
                     </span>
                   </div>
                   <p className="text-[11.5px] text-[#A2A6B8] leading-relaxed">
-                    {tr("Distinction d'honneur réservée à vos proches, amis ou membres clés. Débloque un badge Légendaire avec aura holographique brillante épinglable à côté du pseudo.")}
+                    {tr("Distinction d'honneur réservée à tes proches, amis ou membres clés. Débloque un badge Légendaire avec aura holographique brillante épinglable à côté du pseudo.")}
                   </p>
                 </div>
 

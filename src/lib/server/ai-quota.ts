@@ -38,7 +38,7 @@ export async function refuseOverAiQuota(
 
   if (userId) {
     if (await consume(`${kind}:user:${userId}`, limits.member)) return null;
-    return refusal("Vous avez atteint la limite de l'assistant pour aujourd'hui. Revenez demain.");
+    return refusal("Tu as atteint la limite de l'assistant pour aujourd'hui. Reviens demain.");
   }
 
   // Keyed hash: the stored value can't be turned back into an IP address
@@ -46,12 +46,12 @@ export async function refuseOverAiQuota(
   const ipHash = createHmac("sha256", secret).update(getClientIp(request)).digest("hex").slice(0, 32);
   if (!(await consume(`${kind}:guest:${ipHash}`, limits.guest))) {
     return refusal(
-      "Vous avez utilisé vos questions gratuites du jour. Créez un compte gratuit pour continuer, ou revenez demain."
+      "Tu as utilisé tes questions gratuites du jour. Crée un compte gratuit pour continuer, ou reviens demain."
     );
   }
   if (!(await consume(`${kind}:guests`, limits.allGuests))) {
     return refusal(
-      "L'assistant est très demandé aujourd'hui. Connectez-vous pour continuer, ou revenez demain."
+      "L'assistant est très demandé aujourd'hui. Connecte-toi pour continuer, ou reviens demain."
     );
   }
   return null;

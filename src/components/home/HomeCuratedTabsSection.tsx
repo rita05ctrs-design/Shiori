@@ -207,7 +207,7 @@ export function HomeCuratedTabsSection({
                     e.stopPropagation();
                     if (!entry) quickAdd(m, "PLAN_TO_WATCH");
                   }}
-                  title={entry ? tr("Déjà dans votre liste") : tr("Ajouter en À voir")}
+                  title={entry ? tr("Déjà dans ta liste") : tr("Ajouter en À voir")}
                   className={cn(
                     "absolute bottom-2 right-2 w-8 h-8 rounded-full flex items-center justify-center border transition-all cursor-pointer shadow-lg",
                     entry

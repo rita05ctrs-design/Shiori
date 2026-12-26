@@ -404,7 +404,7 @@ export async function PATCH(request: NextRequest) {
     }
     if (userId === guard.actor.id) {
       return NextResponse.json(
-        { error: "Impossible de modifier votre propre rôle Créateur." },
+        { error: "Impossible de modifier ton propre rôle Créateur." },
         { status: 400 }
       );
     }

@@ -2508,7 +2508,7 @@ export function DiscoverClient({
             {tr("Le catalogue ne répond pas")}
           </h3>
           <p className="text-sm text-[#A8ADBE] mt-1 max-w-md mx-auto">
-            {tr("Vos filtres sont gardés. Réessayez dans un instant.")}
+            {tr("Tes filtres sont gardés. Réessaie dans un instant.")}
           </p>
           <button
             type="button"
@@ -2524,8 +2524,8 @@ export function DiscoverClient({
           <h3 className="text-base font-semibold text-white">{tr("Aucun résultat trouvé")}</h3>
           <p className="text-sm text-[#868B9F] mt-1 max-w-md mx-auto">
             {hideInLibrary && items.length > 0
-              ? tr("Toutes les œuvres de cette page figurent déjà dans votre bibliothèque. Chargez la suite ou désactivez le filtre.")
-              : tr("Cette combinaison de filtres est très précise. Retirez un critère ou réinitialisez pour élargir les résultats.")}
+              ? tr("Toutes les œuvres de cette page figurent déjà dans ta bibliothèque. Charge la suite ou désactive le filtre.")
+              : tr("Cette combinaison de filtres est très précise. Retire un critère ou réinitialise pour élargir les résultats.")}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             {hideInLibrary && items.length > 0 && (

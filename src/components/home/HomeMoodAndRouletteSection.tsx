@@ -71,10 +71,10 @@ export function HomeMoodAndRouletteSection({
             <span>{tr("Explorer par ambiance")}</span>
           </p>
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#F4F3EE]">
-            {tr("Quelle est votre envie ce soir ?")}
+            {tr("Quelle est ton envie ce soir ?")}
           </h2>
           <p className="text-xs text-[#8A8FA4] mt-1">
-            {tr("Choisissez une atmosphère en un clic ou lancez la roulette pour découvrir un chef-d'œuvre hors de votre liste.")}
+            {tr("Choisis une atmosphère en un clic ou lance la roulette pour découvrir un chef-d'œuvre hors de ta liste.")}
           </p>
         </div>
 

@@ -58,7 +58,7 @@ const SECTION_LABELS: Record<HomeSectionId, { title: string; hint: string }> = {
   },
   favorites_shelf: {
     title: "Mes favoris",
-    hint: "Accès direct à vos coups de cœur",
+    hint: "Accès direct à tes coups de cœur",
   },
   stats_strip: {
     title: "Résumé rapide",
@@ -66,11 +66,11 @@ const SECTION_LABELS: Record<HomeSectionId, { title: string; hint: string }> = {
   },
   mood_roulette: {
     title: "Envies & Roulette",
-    hint: "Choisir selon votre humeur",
+    hint: "Choisir selon ton humeur",
   },
   recent_activity: {
     title: "Activité récente",
-    hint: "Vos dernières mises à jour",
+    hint: "Tes dernières mises à jour",
   },
   community_pulse: {
     title: "Communauté",
@@ -280,7 +280,7 @@ export function HomeDashboardClient({
                   {tr("Mes favoris")}
                 </h2>
                 <p className="text-xs text-[#8A8FA4] mt-0.5">
-                  {tr("Vos titres coups de cœur en accès direct")}
+                  {tr("Tes titres coups de cœur en accès direct")}
                 </p>
               </div>
               <Link
@@ -487,7 +487,7 @@ export function HomeDashboardClient({
                     {tr("Afficher, masquer ou réordonner les sections")}
                   </h3>
                   <p className="text-xs text-[#858A9E]">
-                    {tr("Activez les sections secondaires si vous souhaitez un accueil plus détaillé.")}
+                    {tr("Active les sections secondaires si tu souhaites un accueil plus détaillé.")}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

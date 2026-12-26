@@ -19,7 +19,7 @@ export default function NotFound() {
         {tr("Page introuvable")}
       </h1>
       <p className="text-sm text-[#8A8FA4] mt-2 leading-relaxed">
-        {tr("Ce marque-page semble mener vers un chapitre inexistant. Revenez à l'accueil ou explorez le catalogue.")}
+        {tr("Ce marque-page semble mener vers un chapitre inexistant. Reviens à l'accueil ou explore le catalogue.")}
       </p>
       <div className="mt-7 flex items-center justify-center gap-3">
         <Link

@@ -141,7 +141,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Os animes mais acompanhados no momento",
     ja: "今もっとも見られているアニメ",
   },
-  "AniList est relié à votre compte Shiori.": {
+  "AniList est relié à ton compte Shiori.": {
     en: "AniList is linked to your Shiori account.",
     es: "AniList está vinculado a tu cuenta de Shiori.",
     de: "AniList ist mit deinem Shiori-Konto verknüpft.",
@@ -149,7 +149,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "O AniList está vinculado à sua conta Shiori.",
     ja: "AniListがShioriアカウントに連携されました。",
   },
-  "AniList est relié sur cet appareil, mais pas encore sauvegardé sur votre compte.": {
+  "AniList est relié sur cet appareil, mais pas encore sauvegardé sur ton compte.": {
     en: "AniList is linked on this device, but not saved to your account yet.",
     es: "AniList está vinculado en este dispositivo, pero aún no se ha guardado en tu cuenta.",
     de: "AniList ist auf diesem Gerät verknüpft, aber noch nicht in deinem Konto gespeichert.",
@@ -157,7 +157,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "O AniList está vinculado neste aparelho, mas ainda não foi salvo na sua conta.",
     ja: "AniListはこの端末で連携済みですが、アカウントにはまだ保存されていません。",
   },
-  "AniList est relié sur cet appareil. Connectez-vous à Shiori pour le garder partout.": {
+  "AniList est relié sur cet appareil. Connecte-toi à Shiori pour le garder partout.": {
     en: "AniList is linked on this device. Sign in to Shiori to keep it everywhere.",
     es: "AniList está vinculado en este dispositivo. Inicia sesión en Shiori para conservarlo en todas partes.",
     de: "AniList ist auf diesem Gerät verknüpft. Melde dich bei Shiori an, um es überall zu behalten.",
@@ -165,7 +165,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "O AniList está vinculado neste aparelho. Entre no Shiori para mantê-lo em todos.",
     ja: "AniListはこの端末で連携済みです。Shioriにログインすると、どの端末でも使えます。",
   },
-  "La vérification a expiré. Réessayez de vous connecter.": {
+  "La vérification a expiré. Réessaie de te connecter.": {
     en: "The check expired. Try signing in again.",
     es: "La verificación ha caducado. Intenta iniciar sesión de nuevo.",
     de: "Die Prüfung ist abgelaufen. Versuche dich erneut anzumelden.",
@@ -173,7 +173,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "A verificação expirou. Tente entrar novamente.",
     ja: "確認の有効期限が切れました。もう一度ログインしてください。",
   },
-  "Relié à votre compte": {
+  "Relié à ton compte": {
     en: "Linked to your account",
     es: "Vinculado a tu cuenta",
     de: "Mit deinem Konto verknüpft",
@@ -189,7 +189,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Vinculado neste aparelho",
     ja: "この端末で連携済み",
   },
-  "{n} titres sauvegardés sur votre compte.": {
+  "{n} titres sauvegardés sur ton compte.": {
     en: "{n} titles saved to your account.",
     es: "{n} títulos guardados en tu cuenta.",
     de: "{n} Titel in deinem Konto gespeichert.",
@@ -197,7 +197,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "{n} títulos salvos na sua conta.",
     ja: "{n}作品をアカウントに保存しました。",
   },
-  "Sauvegarde en ligne impossible pour le moment. Vos titres sont gardés sur cet appareil.": {
+  "Sauvegarde en ligne impossible pour le moment. Tes titres sont gardés sur cet appareil.": {
     en: "Online saving isn't possible right now. Your titles are kept on this device.",
     es: "No se puede guardar en línea por ahora. Tus títulos se conservan en este dispositivo.",
     de: "Online-Speichern ist derzeit nicht möglich. Deine Titel bleiben auf diesem Gerät.",
@@ -205,7 +205,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Não é possível salvar online agora. Seus títulos ficam guardados neste aparelho.",
     ja: "現在オンライン保存ができません。作品はこの端末に保存されています。",
   },
-  "Sauvegardé sur votre compte.": {
+  "Sauvegardé sur ton compte.": {
     en: "Saved to your account.",
     es: "Guardado en tu cuenta.",
     de: "In deinem Konto gespeichert.",
@@ -213,7 +213,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Salvo na sua conta.",
     ja: "アカウントに保存しました。",
   },
-  "Connectez votre compte AniList pour aimer cette activité.": {
+  "Connecte ton compte AniList pour aimer cette activité.": {
     en: "Connect your AniList account to like this.",
     es: "Conecta tu cuenta de AniList para dar me gusta.",
     de: "Verbinde dein AniList-Konto, um das zu liken.",
@@ -221,7 +221,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Conecte sua conta AniList para curtir.",
     ja: "いいねするにはAniListアカウントを連携してください。",
   },
-  "Connectez votre compte AniList pour répondre.": {
+  "Connecte ton compte AniList pour répondre.": {
     en: "Connect your AniList account to reply.",
     es: "Conecta tu cuenta de AniList para responder.",
     de: "Verbinde dein AniList-Konto, um zu antworten.",
@@ -229,7 +229,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Conecte sua conta AniList para responder.",
     ja: "返信するにはAniListアカウントを連携してください。",
   },
-  "Connectez AniList pour répondre...": {
+  "Connecte AniList pour répondre...": {
     en: "Connect AniList to reply...",
     es: "Conecta AniList para responder...",
     de: "AniList verbinden, um zu antworten...",
@@ -253,7 +253,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Resumo do ano",
     ja: "今年のまとめ",
   },
-  "Calculé d'après votre liste et vos notes.": {
+  "Calculé d'après ta liste et tes notes.": {
     en: "Based on your list and your ratings.",
     es: "Calculado según tu lista y tus notas.",
     de: "Berechnet aus deiner Liste und deinen Bewertungen.",
@@ -285,7 +285,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "O catálogo não responde",
     ja: "カタログが応答しません",
   },
-  "Vos filtres sont gardés. Réessayez dans un instant.": {
+  "Tes filtres sont gardés. Réessaie dans un instant.": {
     en: "Your filters are kept. Try again in a moment.",
     es: "Tus filtros se conservan. Inténtalo en un momento.",
     de: "Deine Filter bleiben erhalten. Versuche es gleich noch einmal.",
@@ -301,7 +301,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "O catálogo não responde: esta lista está incompleta.",
     ja: "カタログが応答しないため、このリストは不完全です。",
   },
-  "Indiquez d'abord votre adresse e-mail.": {
+  "Indique d'abord ton adresse e-mail.": {
     en: "Enter your email address first.",
     es: "Indica primero tu correo electrónico.",
     de: "Gib zuerst deine E-Mail-Adresse ein.",
@@ -317,7 +317,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "A redefinição por e-mail não está disponível aqui.",
     ja: "ここではメールによる再設定を利用できません。",
   },
-  "Envoi impossible pour le moment. Réessayez dans une minute.": {
+  "Envoi impossible pour le moment. Réessaie dans une minute.": {
     en: "Could not send it right now. Try again in a minute.",
     es: "No se pudo enviar ahora. Inténtalo en un minuto.",
     de: "Senden derzeit nicht möglich. Versuche es in einer Minute erneut.",
@@ -325,7 +325,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Não foi possível enviar agora. Tente novamente em um minuto.",
     ja: "現在送信できません。1分後にもう一度お試しください。",
   },
-  "Si un compte existe avec cette adresse, un e-mail vient de partir. Ouvrez le lien dans ce navigateur.": {
+  "Si un compte existe avec cette adresse, un e-mail vient de partir. Ouvre le lien dans ce navigateur.": {
     en: "If an account exists for this address, an email is on its way. Open the link in this browser.",
     es: "Si existe una cuenta con este correo, te hemos enviado un mensaje. Abre el enlace en este navegador.",
     de: "Falls ein Konto mit dieser Adresse existiert, ist eine E-Mail unterwegs. Öffne den Link in diesem Browser.",
@@ -341,7 +341,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Esqueceu a senha?",
     ja: "パスワードをお忘れですか？",
   },
-  "Comment Shiori utilise vos données": {
+  "Comment Shiori utilise tes données": {
     en: "How Shiori uses your data",
     es: "Cómo usa Shiori tus datos",
     de: "So verwendet Shiori deine Daten",
@@ -365,7 +365,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Verificando o link...",
     ja: "リンクを確認中...",
   },
-  "Ce lien a expiré ou a été ouvert dans un autre navigateur. Demandez-en un nouveau.": {
+  "Ce lien a expiré ou a été ouvert dans un autre navigateur. Demandes-en un nouveau.": {
     en: "This link has expired or was opened in another browser. Request a new one.",
     es: "Este enlace ha caducado o se abrió en otro navegador. Solicita uno nuevo.",
     de: "Dieser Link ist abgelaufen oder wurde in einem anderen Browser geöffnet. Fordere einen neuen an.",
@@ -373,7 +373,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Este link expirou ou foi aberto em outro navegador. Peça um novo.",
     ja: "リンクの有効期限が切れているか、別のブラウザで開かれました。新しいリンクを請求してください。",
   },
-  "Mot de passe enregistré. Vous êtes connecté.": {
+  "Mot de passe enregistré. Tu es connecté.": {
     en: "Password saved. You are signed in.",
     es: "Contraseña guardada. Has iniciado sesión.",
     de: "Passwort gespeichert. Du bist angemeldet.",
@@ -381,7 +381,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Senha salva. Você está conectado.",
     ja: "パスワードを保存しました。ログイン済みです。",
   },
-  "Choisissez un mot de passe différent de l'ancien.": {
+  "Choisis un mot de passe différent de l'ancien.": {
     en: "Choose a password different from the old one.",
     es: "Elige una contraseña distinta de la anterior.",
     de: "Wähle ein anderes Passwort als das alte.",
@@ -389,7 +389,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Escolha uma senha diferente da anterior.",
     ja: "以前とは異なるパスワードを選んでください。",
   },
-  "Mot de passe refusé. Essayez-en un plus long ou redemandez un lien.": {
+  "Mot de passe refusé. Essaies-en un plus long ou redemande un lien.": {
     en: "Password rejected. Try a longer one or request a new link.",
     es: "Contraseña rechazada. Prueba una más larga o pide otro enlace.",
     de: "Passwort abgelehnt. Versuche ein längeres oder fordere einen neuen Link an.",
@@ -397,7 +397,7 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Senha recusada. Tente uma mais longa ou peça um novo link.",
     ja: "パスワードを設定できません。長いものを試すか、新しいリンクを請求してください。",
   },
-  "Connexion impossible. Réessayez.": {
+  "Connexion impossible. Réessaie.": {
     en: "Connection failed. Try again.",
     es: "Sin conexión. Inténtalo de nuevo.",
     de: "Verbindung fehlgeschlagen. Versuche es erneut.",

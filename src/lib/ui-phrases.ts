@@ -327,7 +327,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Notas e diário pessoal (privado)",
     ja: "個人メモ・感想（非公開）",
   },
-  "Vos impressions, épisodes mémorables, citation favorite...": {
+  "Tes impressions, épisodes mémorables, citation favorite...": {
     en: "Your thoughts, favorite episodes, memorable quotes...",
     es: "Tus impresiones, episodios memorables, cita favorita...",
     de: "Deine Eindrücke, unvergessliche Episoden, Lieblingszitat...",
@@ -641,7 +641,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Página AniList",
     ja: "AniListページ",
   },
-  "Votre note personnelle": {
+  "Ta note personnelle": {
     en: "Your personal note",
     es: "Tu nota personal",
     de: "Deine persönliche Notiz",
@@ -945,7 +945,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Filtrar um anime...",
     ja: "アニメを検索...",
   },
-  "Aucun anime en cours de diffusion dans votre liste pour l'instant.": {
+  "Aucun anime en cours de diffusion dans ta liste pour l'instant.": {
     en: "No currently airing anime in your list yet.",
     es: "Aún no tienes animes en emisión en tu lista.",
     de: "Noch keine laufenden Animes in deiner Liste.",
@@ -961,7 +961,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Ver todos os lançamentos da semana",
     ja: "今週の放送をすべて見る",
   },
-  "Quelle est votre envie ce soir ?": {
+  "Quelle est ton envie ce soir ?": {
     en: "What are you in the mood for tonight?",
     es: "¿Qué te apetece ver hoy?",
     de: "Worauf hast du heute Lust?",
@@ -1097,7 +1097,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Atualizar",
     ja: "更新",
   },
-  "Déjà dans votre liste": {
+  "Déjà dans ta liste": {
     en: "Already in your list",
     es: "Ya en tu lista",
     de: "Bereits in deiner Liste",
@@ -1323,7 +1323,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Catálogo de Temporada",
     ja: "季節アニメ一覧",
   },
-  "Parcourez la saison en cours, les prochaines saisons et les sorties annoncées avec synopsis complet.": {
+  "Parcours la saison en cours, les prochaines saisons et les sorties annoncées avec synopsis complet.": {
     en: "Browse the current season, upcoming seasons and announced releases with full synopses.",
     es: "Explora la temporada actual, las próximas temporadas y los estrenos anunciados con sinopsis completa.",
     de: "Durchstöbere die aktuelle Saison, kommende Saisons und angekündigte Starts mit vollständiger Handlung.",
@@ -1845,7 +1845,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Nenhum resultado encontrado",
     ja: "結果が見つかりません",
   },
-  "Toutes les œuvres de cette page figurent déjà dans votre bibliothèque. Chargez la suite ou désactivez le filtre.": {
+  "Toutes les œuvres de cette page figurent déjà dans ta bibliothèque. Charge la suite ou désactive le filtre.": {
     en: "All titles on this page are already in your library. Load more or disable the filter.",
     es: "Todas las obras de esta página ya están en tu biblioteca. Carga más o desactiva el filtro.",
     de: "Alle Titel auf dieser Seite sind bereits in deiner Bibliothek. Lade mehr oder deaktiviere den Filter.",
@@ -1853,7 +1853,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Todos os títulos desta página já estão na sua biblioteca. Carregue mais ou desative o filtro.",
     ja: "このページの作品はすべてライブラリに登録済みです。続きを読み込むかフィルターを解除してください。",
   },
-  "Cette combinaison de filtres est très précise. Retirez un critère ou réinitialisez pour élargir les résultats.": {
+  "Cette combinaison de filtres est très précise. Retire un critère ou réinitialise pour élargir les résultats.": {
     en: "This filter combination is very specific. Remove a filter or reset to see more results.",
     es: "Esta combinación de filtros es muy precisa. Quita un criterio o restablece para ampliar resultados.",
     de: "Diese Filterkombination ist sehr eng. Entferne ein Kriterium oder setze zurück.",
@@ -1885,7 +1885,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Modo combinado: {n} filtros ativos",
     ja: "複合フィルター：{n}件適用中",
   },
-  "Appuyez sur une ambiance pour filtrer instantanément le catalogue": {
+  "Appuie sur une ambiance pour filtrer instantanément le catalogue": {
     en: "Tap a mood to instantly filter the catalog",
     es: "Toca un ambiente para filtrar al instante el catálogo",
     de: "Tippe auf eine Stimmung, um den Katalog sofort zu filtern",
@@ -2045,7 +2045,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Formato / Ano",
     ja: "形式 / 年",
   },
-  "Créez vos propres sélections thématiques": {
+  "Crée tes propres sélections thématiques": {
     en: "Create your own themed selections",
     es: "Crea tus propias selecciones temáticas",
     de: "Erstelle deine eigenen thematischen Sammlungen",
@@ -2175,7 +2175,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Meus favoritos",
     ja: "お気に入り",
   },
-  "Accès direct à vos coups de cœur": {
+  "Accès direct à tes coups de cœur": {
     en: "Direct access to your favorites",
     es: "Acceso directo a tus favoritos",
     de: "Direkter Zugriff auf deine Favoriten",
@@ -2207,7 +2207,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Climas e Roleta",
     ja: "気分＆ルーレット",
   },
-  "Choisir selon votre humeur": {
+  "Choisir selon ton humeur": {
     en: "Pick based on your mood",
     es: "Elige según tu estado de ánimo",
     de: "Nach Stimmung auswählen",
@@ -2223,7 +2223,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Atividade recente",
     ja: "最近のアクティビティ",
   },
-  "Vos dernières mises à jour": {
+  "Tes dernières mises à jour": {
     en: "Your latest updates",
     es: "Tus últimas actualizaciones",
     de: "Deine neuesten Updates",
@@ -2239,7 +2239,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Atividade recente dos membros",
     ja: "メンバーの最新アクティビティ",
   },
-  "Vos titres coups de cœur en accès direct": {
+  "Tes titres coups de cœur en accès direct": {
     en: "Your favorite titles at your fingertips",
     es: "Tus títulos favoritos en acceso directo",
     de: "Deine Lieblingstitel im Direktzugriff",
@@ -2255,7 +2255,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Mostrar, ocultar ou reordenar seções",
     ja: "セクションの表示切替・並び替え",
   },
-  "Activez les sections secondaires si vous souhaitez un accueil plus détaillé.": {
+  "Active les sections secondaires si tu souhaites un accueil plus détaillé.": {
     en: "Enable secondary sections for a richer home dashboard.",
     es: "Activa las secciones secundarias si deseas un inicio más detallado.",
     de: "Aktiviere zusätzliche Bereiche für eine detailliertere Startseite.",
@@ -2311,7 +2311,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Semanal · Vistos / Para ver",
     ja: "週間管理・視聴済み / 未視聴",
   },
-  "Vos animés en cours avec leur épisode diffusé en direct": {
+  "Tes animés en cours avec leur épisode diffusé en direct": {
     en: "Your currently watching anime with their live aired episode",
     es: "Tus animes en curso con su episodio emitido en directo",
     de: "Deine laufenden Anime mit der aktuell ausgestrahlten Folge",
@@ -2319,7 +2319,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Seus animes em andamento com o episódio exibido ao vivo",
     ja: "視聴中アニメと最新の放送済み話数",
   },
-  "Vos mangas, manhwas et manhuas en cours de lecture": {
+  "Tes mangas, manhwas et manhuas en cours de lecture": {
     en: "Your manga, manhwa and manhua currently being read",
     es: "Tus mangas, manhwas y manhuas en lectura",
     de: "Deine aktuell gelesenen Manga, Manhwa und Manhua",
@@ -2335,7 +2335,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Animes da semana",
     ja: "今週のアニメ",
   },
-  "Cochez en 1 clic les épisodes diffusés que vous avez vus ou pas cette semaine.": {
+  "Coche en 1 clic les épisodes diffusés que tu as vus ou pas cette semaine.": {
     en: "Check off aired episodes you watched or missed this week in 1 click.",
     es: "Marca en 1 clic los episodios emitidos que viste o te faltan esta semana.",
     de: "Hake diese Woche ausgestrahlte Folgen mit 1 Klick als gesehen oder offen ab.",
@@ -2447,7 +2447,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Nenhum anime em exibição esta semana",
     ja: "今週放送中のアニメがありません",
   },
-  "Ajoutez un animé en cours de diffusion dans « En cours » pour le suivre ici jour par jour.": {
+  "Ajoute un animé en cours de diffusion dans « En cours » pour le suivre ici jour par jour.": {
     en: "Add a currently airing anime to \"Watching\" to track it here day by day.",
     es: "Añade un anime en emisión a «Viendo» para seguirlo aquí día a día.",
     de: "Füge einen laufenden Anime zu „Schaue ich“ hinzu, um ihn hier Tag für Tag zu verfolgen.",
@@ -2455,7 +2455,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Adicione um anime em exibição em «Assistindo» para acompanhá-lo aqui dia a dia.",
     ja: "放送中のアニメを「視聴中」に追加すると、曜日別にここで管理できます。",
   },
-  "Ajoutez un animé en cours de diffusion à votre bibliothèque (En cours ou À voir) pour le suivre ici jour par jour.": {
+  "Ajoute un animé en cours de diffusion à ta bibliothèque (En cours ou À voir) pour le suivre ici jour par jour.": {
     en: "Add an airing anime to your library (Watching or Plan to watch) to track it here day by day.",
     es: "Añade un anime en emisión a tu biblioteca (Viendo o Por ver) para seguirlo aquí día a día.",
     de: "Füge einen laufenden Anime deiner Bibliothek hinzu (Schaue ich oder Geplant), um ihn hier Tag für Tag zu verfolgen.",
@@ -2527,7 +2527,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Dia a definir",
     ja: "曜日未定",
   },
-  "Votre collection d'animés": {
+  "Ta collection d'animés": {
     en: "Your anime collection",
     es: "Tu colección de animes",
     de: "Deine Anime-Sammlung",
@@ -2535,7 +2535,7 @@ export const UI_PHRASES_CORE: Record<string, PhraseMap> = {
     pt: "Sua coleção de animes",
     ja: "あなたのアニメコレクション",
   },
-  "Vos mangas, manhwas, manhuas et light novels": {
+  "Tes mangas, manhwas, manhuas et light novels": {
     en: "Your manga, manhwa, manhua and light novels",
     es: "Tus mangas, manhwas, manhuas y novelas ligeras",
     de: "Deine Manga, Manhwa, Manhua und Light Novels",

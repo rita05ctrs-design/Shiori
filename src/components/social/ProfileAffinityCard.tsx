@@ -287,7 +287,7 @@ export function ProfileAffinityCard({ targetProfile }: ProfileAffinityCardProps)
                     <thead className="bg-white/[0.03] border-b border-white/[0.07] font-mono text-[10px] uppercase tracking-wider text-[#858A9E]">
                       <tr>
                         <th className="px-3.5 py-2">{tr("Œuvre en commun")}</th>
-                        <th className="px-3 py-2 text-right">{tr("Vous")}</th>
+                        <th className="px-3 py-2 text-right">{tr("Toi")}</th>
                         <th className="px-3 py-2 text-right truncate max-w-[110px]">
                           {targetProfile.displayName}
                         </th>
@@ -396,7 +396,7 @@ export function ProfileAffinityCard({ targetProfile }: ProfileAffinityCardProps)
                       </div>
                       <div className="flex items-center gap-3 mt-1 text-[11px] font-mono">
                         <span className="text-[#B5B9C9]">
-                          {tr("Vous")} :{" "}
+                          {tr("Toi")} :{" "}
                           <strong className="text-white">
                             {m.viewerScore !== null ? `★ ${m.viewerScore.toFixed(1)}` : "✓"}
                           </strong>
@@ -430,7 +430,7 @@ export function ProfileAffinityCard({ targetProfile }: ProfileAffinityCardProps)
 
           {affinity.recommendationsFromTarget.length === 0 ? (
             <div className="rounded-2xl bg-obsidian/65 border border-white/[0.06] p-4 text-xs text-[#8A8FA4]">
-              {tr("Vous avez déjà vu tous les titres phares de {name} !", { name: targetProfile.displayName })}
+              {tr("Tu as déjà vu tous les titres phares de {name} !", { name: targetProfile.displayName })}
             </div>
           ) : (
             <div className="space-y-2.5">

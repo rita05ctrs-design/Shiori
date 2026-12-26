@@ -48,7 +48,7 @@ export function MalImportCard() {
       if (result.items.length === 0) {
         setParsed(null);
         setError(
-          tr("Aucune entrée anime ou manga détectée. Vérifiez qu'il s'agit bien d'un export XML MyAnimeList.")
+          tr("Aucune entrée anime ou manga détectée. Vérifie qu'il s'agit bien d'un export XML MyAnimeList.")
         );
         return;
       }

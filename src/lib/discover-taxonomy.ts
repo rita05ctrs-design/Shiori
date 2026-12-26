@@ -698,7 +698,7 @@ export const FILTER_CATEGORIES: TagCategory[] = [
   {
     id: "genres",
     label: "Genres",
-    description: "Cumulez plusieurs genres pour affiner exactement le ton recherché.",
+    description: "Cumule plusieurs genres pour affiner exactement le ton recherché.",
     items: GENRE_OPTIONS,
   },
   {
@@ -712,7 +712,7 @@ export const FILTER_CATEGORIES: TagCategory[] = [
     id: "ambiance",
     label: "Ambiance",
     description:
-      "Filtrez par atmosphère ressentie : flirt à gogo, séduction, cosy apaisant, humour déjanté, tension sombre, émotions...",
+      "Filtre par atmosphère ressentie : flirt à gogo, séduction, cosy apaisant, humour déjanté, tension sombre, émotions...",
     items: AMBIANCE_OPTIONS,
   },
   {

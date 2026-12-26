@@ -50,7 +50,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Planejado nas duas listas",
     ja: "ふたりとも視聴予定",
   },
-  "Dans votre liste, et dans les goûts de {name}": {
+  "Dans ta liste, et dans les goûts de {name}": {
     en: "On your list, and to {name}'s taste",
     es: "En tu lista y del gusto de {name}",
     de: "Auf deiner Liste und nach dem Geschmack von {name}",
@@ -58,7 +58,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Na sua lista e no gosto de {name}",
     ja: "あなたのリストにあり、{name}さんの好みにも合う作品",
   },
-  "Dans la liste de {name}, et dans vos goûts": {
+  "Dans la liste de {name}, et dans tes goûts": {
     en: "On {name}'s list, and to your taste",
     es: "En la lista de {name} y de tu gusto",
     de: "Auf der Liste von {name} und nach deinem Geschmack",
@@ -74,7 +74,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Outra ideia",
     ja: "別の案",
   },
-  "Votre année en": {
+  "Ton année en": {
     en: "Your year in",
     es: "Tu año en",
     de: "Dein Jahr",
@@ -114,7 +114,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "horas em outros mundos",
     ja: "時間を別世界で過ごしました",
   },
-  "Votre mois le plus intense : {month}": {
+  "Ton mois le plus intense : {month}": {
     en: "Your busiest month: {month}",
     es: "Tu mes más intenso: {month}",
     de: "Dein intensivster Monat: {month}",
@@ -122,7 +122,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Seu mês mais intenso: {month}",
     ja: "最も見た月：{month}",
   },
-  "Vos genres de l'année": {
+  "Tes genres de l'année": {
     en: "Your genres of the year",
     es: "Tus géneros del año",
     de: "Deine Genres des Jahres",
@@ -130,7 +130,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Seus gêneros do ano",
     ja: "今年のジャンル",
   },
-  "Vos préférés": {
+  "Tes préférés": {
     en: "Your favorites",
     es: "Tus favoritos",
     de: "Deine Favoriten",
@@ -138,7 +138,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Seus favoritos",
     ja: "お気に入り",
   },
-  "Votre profil de l'année": {
+  "Ton profil de l'année": {
     en: "Your profile of the year",
     es: "Tu perfil del año",
     de: "Dein Profil des Jahres",
@@ -226,7 +226,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Adicionar uma vez",
     ja: "1回増やす",
   },
-  "Les discussions s'ouvrent quand vous avez vu l'épisode {n}.": {
+  "Les discussions s'ouvrent quand tu as vu l'épisode {n}.": {
     en: "Discussions open once you've watched episode {n}.",
     es: "Los comentarios se abren cuando hayas visto el episodio {n}.",
     de: "Die Diskussion öffnet sich, sobald du Folge {n} gesehen hast.",
@@ -242,7 +242,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Mostrar mesmo assim",
     ja: "それでも表示",
   },
-  "Action impossible pour le moment. Réessayez.": {
+  "Action impossible pour le moment. Réessaie.": {
     en: "That didn't work. Please try again.",
     es: "No es posible ahora. Inténtalo de nuevo.",
     de: "Gerade nicht möglich. Bitte versuche es erneut.",
@@ -266,7 +266,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Discussão do episódio {n}",
     ja: "第{n}話の話し合い",
   },
-  "Votre message": {
+  "Ton message": {
     en: "Your message",
     es: "Tu mensaje",
     de: "Deine Nachricht",
@@ -290,7 +290,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Enviar",
     ja: "送信",
   },
-  "Connectez-vous pour participer": {
+  "Connecte-toi pour participer": {
     en: "Sign in to join in",
     es: "Inicia sesión para participar",
     de: "Melde dich an, um mitzureden",
@@ -298,7 +298,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Entre para participar",
     ja: "ログインして参加",
   },
-  "Personne n'a encore réagi. Lancez la discussion.": {
+  "Personne n'a encore réagi. Lance la discussion.": {
     en: "No reactions yet. Start the discussion.",
     es: "Nadie ha comentado todavía. Empieza tú.",
     de: "Noch keine Reaktionen. Starte die Diskussion.",
@@ -322,7 +322,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Excluir esta mensagem",
     ja: "このメッセージを削除",
   },
-  "Vous serez prévenu même quand Shiori est fermé.": {
+  "Tu seras prévenu même quand Shiori est fermé.": {
     en: "You'll be notified even when Shiori is closed.",
     es: "Recibirás el aviso aunque Shiori esté cerrado.",
     de: "Du wirst auch benachrichtigt, wenn Shiori geschlossen ist.",
@@ -330,7 +330,7 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Você será avisado mesmo com o Shiori fechado.",
     ja: "Shioriを閉じていても通知が届きます。",
   },
-  "Sur iPhone, ajoutez d'abord Shiori à l'écran d'accueil : Partager, puis « Sur l'écran d'accueil ».": {
+  "Sur iPhone, ajoute d'abord Shiori à l'écran d'accueil : Partager, puis « Sur l'écran d'accueil ».": {
     en: "On iPhone, first add Shiori to your Home Screen: Share, then “Add to Home Screen”.",
     es: "En iPhone, añade primero Shiori a la pantalla de inicio: Compartir y luego «Añadir a pantalla de inicio».",
     de: "Füge Shiori auf dem iPhone zuerst zum Home-Bildschirm hinzu: Teilen, dann „Zum Home-Bildschirm“.",

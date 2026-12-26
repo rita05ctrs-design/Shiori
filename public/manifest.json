@@ -1,7 +1,7 @@
 {
   "name": "Shiori — Suivi Anime & Manga",
   "short_name": "Shiori",
-  "description": "Suivez, découvrez et organisez vos animés et mangas. Calendrier simulcast, saisons, communauté, badges et synchronisation AniList & Supabase.",
+  "description": "Suis, découvre et organise tes animés et mangas. Calendrier simulcast, saisons, communauté, badges et synchronisation AniList & Supabase.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

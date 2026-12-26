@@ -278,7 +278,7 @@ export function PersonalizedRecommendationsSection() {
                             e.stopPropagation();
                             if (!entry) quickAdd(m, "PLAN_TO_WATCH");
                           }}
-                          title={entry ? tr("Déjà dans votre liste") : tr("Ajouter en À voir")}
+                          title={entry ? tr("Déjà dans ta liste") : tr("Ajouter en À voir")}
                           className={cn(
                             "w-8 h-8 rounded-full flex items-center justify-center border transition-[transform,opacity,background-color,border-color] duration-280 ease-[cubic-bezier(0.34,1.56,0.64,1)] cursor-pointer shadow-lg active:scale-90",
                             entry

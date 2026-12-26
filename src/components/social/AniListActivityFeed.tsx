@@ -146,7 +146,7 @@ export function AniListActivityFeed() {
     if (!anilistConnection.connected) {
       toast({
         title: tr("Connexion AniList requise"),
-        description: tr("Connectez votre compte AniList pour aimer cette activité."),
+        description: tr("Connecte ton compte AniList pour aimer cette activité."),
         variant: "info",
       });
       return;
@@ -211,7 +211,7 @@ export function AniListActivityFeed() {
     if (!anilistConnection.connected) {
       toast({
         title: tr("Connexion AniList requise"),
-        description: tr("Connectez votre compte AniList pour répondre."),
+        description: tr("Connecte ton compte AniList pour répondre."),
         variant: "info",
       });
       return;
@@ -423,10 +423,10 @@ export function AniListActivityFeed() {
         <div className="rounded-2xl card-surface border border-sky-500/30 p-8 text-center space-y-3">
           <Users className="w-8 h-8 text-sky-400 mx-auto" />
           <h3 className="text-base font-bold text-white">
-            {tr("Connectez votre compte AniList pour voir vos abonnements")}
+            {tr("Connecte ton compte AniList pour voir tes abonnements")}
           </h3>
           <p className="text-xs text-[#8A8FA4] max-w-md mx-auto">
-            {tr("Le fil « Abonnements » affiche en direct l'activité des amis que vous suivez sur AniList et vous permet aussi de liker, répondre et publier depuis Shiori.")}
+            {tr("Le fil « Abonnements » affiche en direct l'activité des amis que tu suis sur AniList et te permet aussi de liker, répondre et publier depuis Shiori.")}
           </p>
           <a
             href="/api/auth/anilist/start"
@@ -458,8 +458,8 @@ export function AniListActivityFeed() {
           </p>
           <p className="text-xs text-[#858A9E]">
             {scope === "me" && !activeLookupUser
-              ? tr("Indiquez votre pseudo AniList ci-dessus ou connectez votre compte AniList.")
-              : tr("Essayez un autre filtre ou passez sur Global AniList.")}
+              ? tr("Indique ton pseudo AniList ci-dessus ou connecte ton compte AniList.")
+              : tr("Essaie un autre filtre ou passe sur Global AniList.")}
           </p>
         </div>
       ) : (
@@ -660,7 +660,7 @@ export function AniListActivityFeed() {
                         placeholder={
                           anilistConnection.connected
                             ? tr("Répondre sur AniList...")
-                            : tr("Connectez AniList pour répondre...")
+                            : tr("Connecte AniList pour répondre...")
                         }
                         className="flex-1 h-8 px-3 rounded-lg bg-obsidian border border-white/[0.09] text-base sm:text-xs text-white placeholder:text-[#656A7E] focus:outline-none focus:border-sky-400"
                       />

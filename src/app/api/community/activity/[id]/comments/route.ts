@@ -27,7 +27,7 @@ export async function POST(
   const actor = await resolveServerActor();
   if (!isAuthenticatedActor(actor)) {
     return NextResponse.json(
-      { error: "Connectez-vous pour commenter une activité." },
+      { error: "Connecte-toi pour commenter une activité." },
       { status: 401 }
     );
   }
