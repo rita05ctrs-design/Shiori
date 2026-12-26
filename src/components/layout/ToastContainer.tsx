@@ -205,8 +205,8 @@ export function ToastContainer() {
 
               {/* Animated auto-dismiss hairline */}
               <motion.div
-                initial={{ scaleX: 1 }}
-                animate={{ scaleX: 0 }}
+                initial={{ transform: "scaleX(1)" }}
+                animate={{ transform: "scaleX(0)" }}
                 transition={{ duration: (t.durationMs ?? 3400) / 1000, ease: "linear" }}
                 style={{ transformOrigin: "left center" }}
                 className={cn(

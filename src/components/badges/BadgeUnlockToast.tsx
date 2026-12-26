@@ -191,8 +191,8 @@ export function BadgeUnlockToast() {
             {!paused && (
               <motion.div
                 key={`bar-${active.id}-${active.unlockedAt ?? ""}`}
-                initial={{ scaleX: 1 }}
-                animate={{ scaleX: 0 }}
+                initial={{ transform: "scaleX(1)" }}
+                animate={{ transform: "scaleX(0)" }}
                 transition={{ duration: AUTO_DISMISS_MS / 1000, ease: "linear" }}
                 className={cn(
                   "absolute bottom-0 left-0 right-0 h-[2.5px] origin-left bg-gradient-to-r",

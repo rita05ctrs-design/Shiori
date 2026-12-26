@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 
 /**
  * 1) Luminous Akane-to-Kinpaku route transition beam at the very top of viewport
@@ -14,14 +14,6 @@ export function NavigationProgress() {
   const searchParams = useSearchParams();
   const [navigating, setNavigating] = useState(false);
   const [progress, setProgress] = useState(0);
-
-  // Scroll progress ribbon
-  const { scrollYProgress } = useScroll();
-  const smoothScroll = useSpring(scrollYProgress, {
-    stiffness: 220,
-    damping: 32,
-    restDelta: 0.001,
-  });
 
   // Detect internal link clicks to start the beam immediately
   useEffect(() => {
@@ -103,10 +95,9 @@ export function NavigationProgress() {
       </AnimatePresence>
 
       {/* Subtle Scroll Progress Hairline under Navbar */}
-      <motion.div
+      <div
         aria-hidden="true"
-        style={{ scaleX: smoothScroll, transformOrigin: "left center" }}
-        className="fixed top-14 sm:top-16 inset-x-0 z-[49] h-[1.5px] bg-gradient-to-r from-accent/80 via-accent-hover/90 to-kinpaku/80 pointer-events-none opacity-75"
+        className="shiori-scroll-line fixed top-14 sm:top-16 inset-x-0 z-[49] h-[1.5px] bg-gradient-to-r from-accent/80 via-accent-hover/90 to-kinpaku/80 pointer-events-none opacity-75"
       />
     </>
   );

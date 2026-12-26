@@ -7,6 +7,7 @@ import {
   AnimatePresence,
   animate,
   useMotionValue,
+  useReducedMotionConfig,
   useScroll,
   useTransform,
 } from "framer-motion";
@@ -65,6 +66,10 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
     didSwipe: false,
     suppressClickUntil: 0,
   });
+
+  // Whole transform strings run on the graphics card, but the reduced-motion setting does not see them
+  const reduced = useReducedMotionConfig();
+  const from = (transform: string) => (reduced ? "translateY(0px)" : transform);
 
   // Scroll-linked parallax depth
   const heroRef = useRef<HTMLElement>(null);
@@ -249,9 +254,9 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
         <AnimatePresence>
           <motion.div
             key={active.id}
-            initial={{ opacity: 0, scale: 1.08 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.02 }}
+            initial={{ opacity: 0, transform: reduced ? "scale(1)" : "scale(1.08)" }}
+            animate={{ opacity: 1, transform: "scale(1)" }}
+            exit={{ opacity: 0, transform: reduced ? "scale(1)" : "scale(1.02)" }}
             transition={{ duration: 1.1, ease: CINEMA_EASE }}
             className="absolute inset-0"
           >
@@ -282,7 +287,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
       {/* Foreground Content with gentle scroll parallax + GPU motion-value drag follow */}
       <motion.div
         style={{ y: contentY, opacity: contentOpacity, x: dragX }}
-        className="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 w-full will-change-transform"
+        className="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 w-full will-change-[transform,opacity]"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
           {/* Left Choreographed Editorial Column */}
@@ -308,8 +313,8 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                 {/* Eyebrow badges */}
                 <motion.div
                   variants={{
-                    hidden: { opacity: 0, y: 14 },
-                    visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: CINEMA_EASE } },
+                    hidden: { opacity: 0, transform: from("translateY(14px)") },
+                    visible: { opacity: 1, transform: "translateY(0px)", transition: { duration: 0.45, ease: CINEMA_EASE } },
                   }}
                   className="flex flex-wrap items-center gap-2 mb-4"
                 >
@@ -393,8 +398,8 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                 {active.title.native && (
                   <motion.p
                     variants={{
-                      hidden: { opacity: 0, y: 12 },
-                      visible: { opacity: 1, y: 0, transition: { duration: 0.48, ease: CINEMA_EASE } },
+                      hidden: { opacity: 0, transform: from("translateY(12px)") },
+                      visible: { opacity: 1, transform: "translateY(0px)", transition: { duration: 0.48, ease: CINEMA_EASE } },
                     }}
                     className="font-serif italic text-base sm:text-lg text-[#C9C7BE]/80 tracking-wide mb-1"
                   >
@@ -405,10 +410,10 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                 {/* Main Title */}
                 <motion.h2
                   variants={{
-                    hidden: { opacity: 0, y: 16 },
+                    hidden: { opacity: 0, transform: from("translateY(16px)") },
                     visible: {
                       opacity: 1,
-                      y: 0,
+                      transform: "translateY(0px)",
                       transition: { duration: 0.45, ease: CINEMA_EASE },
                     },
                   }}
@@ -420,8 +425,8 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                 {/* Genres & Studio */}
                 <motion.div
                   variants={{
-                    hidden: { opacity: 0, y: 14 },
-                    visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: CINEMA_EASE } },
+                    hidden: { opacity: 0, transform: from("translateY(14px)") },
+                    visible: { opacity: 1, transform: "translateY(0px)", transition: { duration: 0.45, ease: CINEMA_EASE } },
                   }}
                   className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#B6BAC8]"
                 >
@@ -446,8 +451,8 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                 {active.streamingLinks && active.streamingLinks.length > 0 && (
                   <motion.div
                     variants={{
-                      hidden: { opacity: 0, y: 14 },
-                      visible: { opacity: 1, y: 0, transition: { duration: 0.46, ease: CINEMA_EASE } },
+                      hidden: { opacity: 0, transform: from("translateY(14px)") },
+                      visible: { opacity: 1, transform: "translateY(0px)", transition: { duration: 0.46, ease: CINEMA_EASE } },
                     }}
                     className="mt-3 flex flex-wrap items-center gap-2"
                   >
@@ -464,10 +469,10 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                   featuredHero.customTagline && (
                     <motion.p
                       variants={{
-                        hidden: { opacity: 0, y: 12 },
+                        hidden: { opacity: 0, transform: from("translateY(12px)") },
                         visible: {
                           opacity: 1,
-                          y: 0,
+                          transform: "translateY(0px)",
                           transition: { duration: 0.45, ease: CINEMA_EASE },
                         },
                       }}
@@ -481,8 +486,8 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                 {/* Synopsis (auto-translated in chosen content language) */}
                 <motion.div
                   variants={{
-                    hidden: { opacity: 0, y: 14 },
-                    visible: { opacity: 1, y: 0, transition: { duration: 0.48, ease: CINEMA_EASE } },
+                    hidden: { opacity: 0, transform: from("translateY(14px)") },
+                    visible: { opacity: 1, transform: "translateY(0px)", transition: { duration: 0.48, ease: CINEMA_EASE } },
                   }}
                   className="mt-4"
                 >
@@ -496,8 +501,8 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                 {/* Actions */}
                 <motion.div
                   variants={{
-                    hidden: { opacity: 0, y: 16 },
-                    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: CINEMA_EASE } },
+                    hidden: { opacity: 0, transform: from("translateY(16px)") },
+                    visible: { opacity: 1, transform: "translateY(0px)", transition: { duration: 0.5, ease: CINEMA_EASE } },
                   }}
                   className="mt-6 sm:mt-7 flex flex-wrap items-center gap-2.5 sm:gap-3"
                 >
