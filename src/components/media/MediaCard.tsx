@@ -97,6 +97,7 @@ export const MediaCard = React.memo(function MediaCard({
               loading="lazy"
               decoding="async"
               draggable={false}
+              style={{ backgroundColor: media.coverImage.color ?? undefined }}
               className="shiori-poster-img w-full h-full object-cover pointer-events-none select-none"
             />
             {/* Cinematic bottom vignette */}
@@ -154,7 +155,7 @@ export const MediaCard = React.memo(function MediaCard({
                   ? `MyAnimeList : ${media.malScore.toFixed(2)}/10${media.anilistScore ? ` · AniList : ${formatScore(media.anilistScore)}/10` : ""}`
                   : `AniList : ${formatScore(media.averageScore)}/10`
               }
-              className="shiori-poster-score absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-10 px-1.5 sm:px-2 py-0.5 rounded-md bg-[#090B12]/90 border border-white/12 flex items-center gap-1 pointer-events-none"
+              className="shiori-poster-score absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-10 px-1.5 sm:px-2 py-0.5 rounded-md bg-black/65 flex items-center gap-1 pointer-events-none"
             >
               <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#F0B95B] fill-[#F0B95B]" />
               <span className="font-mono text-[10px] sm:text-[11px] font-semibold text-[#F4F3EE]">
@@ -186,7 +187,7 @@ export const MediaCard = React.memo(function MediaCard({
           <div className="absolute bottom-2.5 left-2.5 z-10 pointer-events-none max-w-[calc(100%-3rem)]">
             <span
               title={formatTooltip}
-              className="shiori-poster-format inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#090B12]/90 text-[#D2D5E0] border border-white/[0.1] max-w-full truncate"
+              className="shiori-poster-format inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-white/90 font-medium [text-shadow:0_1px_4px_rgb(0_0_0/0.9)] max-w-full truncate"
             >
               {isLiveAiringAnime && (
                 <span className="w-1.5 h-1.5 rounded-full bg-[#F0B95B] shrink-0" />

@@ -232,11 +232,11 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
   }, [activeRangeIdx, progressRanges.length]);
 
   return (
-    <div className="w-full min-w-0 overflow-x-clip pb-16">
+    <div className="relative w-full min-w-0 overflow-x-clip pb-16">
       {/* Full-Bleed Scroll-Parallax Atmospheric Banner */}
       <ParallaxBanner
         speed={95}
-        className="h-[320px] sm:h-[400px] lg:h-[440px] w-full bg-surface"
+        className="h-[320px] sm:h-[400px] lg:h-[440px] w-full [mask-image:linear-gradient(black_45%,transparent)]"
       >
         <img
           src={media.bannerImage || media.coverImage.extraLarge}
@@ -262,17 +262,28 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
         </div>
       </ParallaxBanner>
 
-      {/* Main Layout */}
+      {/* The page takes the colour of the poster */}
+      {media.coverImage.color && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[900px] opacity-[0.16]"
+          style={{
+            background: `radial-gradient(ellipse 70% 60% at 30% 40%, ${media.coverImage.color}, transparent 70%)`,
+          }}
+        />
+      )}
+
+      {/* Main Layout. On phones both columns dissolve, so the title comes right after the poster */}
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 -mt-28 sm:-mt-44 relative z-10 pb-10 md:pb-0">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
           {/* LEFT COLUMN: Poster + Tracker Controls + Metadata */}
-          <div className="lg:col-span-3 min-w-0 space-y-5">
+          <div className="max-lg:contents lg:col-span-3 min-w-0 lg:space-y-5">
             {/* Poster — 3D Magnetic Perspective Tilt + Cursor-Tracking Specular Spotlight */}
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35 }}
-              className="w-36 sm:w-56 lg:w-full"
+              className="w-36 sm:w-56 lg:w-full max-lg:-order-4"
             >
               <div
                 ref={detailPosterRef}
@@ -308,7 +319,9 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
             </motion.div>
 
             {/* Primary Animated Tracking Card */}
-            <LibraryTrackerCard media={media} title={title} />
+            <div className="max-lg:-order-2">
+              <LibraryTrackerCard media={media} title={title} />
+            </div>
 
             {/* Metadata Card */}
             <div className="rounded-2xl card-surface p-4 space-y-3 text-xs">
@@ -352,7 +365,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                       </div>
                     ) : (
                       <div className="flex justify-between gap-2">
-                        <dt className="text-[#7E8397]">{t("common.episodes")}</dt>
+                        <dt className="text-[#7E8397] first-letter:uppercase">{t("common.episodes")}</dt>
                         <dd className="text-[#ECEBE6] font-mono">
                           {media.episodes ?? "—"}
                         </dd>
@@ -368,7 +381,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                 ) : (
                   <>
                     <div className="flex justify-between gap-2">
-                      <dt className="text-[#7E8397]">{t("common.chapters")}</dt>
+                      <dt className="text-[#7E8397] first-letter:uppercase">{t("common.chapters")}</dt>
                       <dd className="text-[#ECEBE6] font-mono">
                         {media.chapters ?? "—"}
                       </dd>
@@ -496,9 +509,9 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
           </div>
 
           {/* RIGHT COLUMN: Editorial Header, Synopsis, Progress Grid, Characters, Relations, Recs */}
-          <div className="lg:col-span-9 min-w-0 space-y-10 pt-2 lg:pt-20">
+          <div className="max-lg:contents lg:col-span-9 min-w-0 lg:space-y-10 lg:pt-20">
             {/* Title & Key KPIs */}
-            <div>
+            <div className="max-lg:-order-3">
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.07] border border-white/[0.1] text-[11px] font-mono uppercase text-[#E4E6F0]">
                   {media.type === "MANGA" ? (
@@ -697,7 +710,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
             </div>
 
             {/* Synopsis (with On-the-Fly Auto Translation & 1-Click Original Toggle) */}
-            <section className="rounded-2xl card-surface p-4 sm:p-6">
+            <section className="max-lg:-order-1 rounded-2xl card-surface p-4 sm:p-6">
               <TranslatedSynopsis
                 mediaId={media.id}
                 description={media.description}

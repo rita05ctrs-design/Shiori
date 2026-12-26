@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Film,
   Layers,
-  MoveHorizontal,
   Sparkles,
 } from "lucide-react";
 import { useDragScroll } from "@/hooks/useDragScroll";
@@ -123,18 +122,6 @@ export function SeasonChronologySection({
           {/* Bidirectional Horizontal Scroll Controls (Left <-> Right) */}
           {hasOverflow && (
             <div className="flex items-center gap-1.5">
-              <span
-                className={cn(
-                  "hidden lg:inline-flex items-center gap-1 text-[10.5px] font-mono px-2 py-1 rounded-full border transition-colors select-none",
-                  isDragging
-                    ? "bg-accent/15 border-accent/40 text-accent-soft"
-                    : "bg-white/[0.03] border-white/[0.07] text-[#7A7F94]"
-                )}
-              >
-                <MoveHorizontal className="w-3 h-3" />
-                <span>{isDragging ? t("common.scrolling") : t("common.drag")}</span>
-              </span>
-
               <button
                 type="button"
                 disabled={!canScrollLeft}

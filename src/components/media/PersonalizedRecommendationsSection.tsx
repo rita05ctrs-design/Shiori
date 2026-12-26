@@ -13,7 +13,6 @@ import {
   Heart,
   ChevronLeft,
   ChevronRight,
-  MoveHorizontal,
   Bot,
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
@@ -131,18 +130,6 @@ export function PersonalizedRecommendationsSection() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <span
-            className={cn(
-              "hidden xl:inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full border transition-colors select-none",
-              isDragging
-                ? "bg-accent/15 border-accent/40 text-accent-soft"
-                : "bg-white/[0.025] border-white/[0.06] text-[#6F7489]"
-            )}
-          >
-            <MoveHorizontal className="w-3 h-3" />
-            <span>{isDragging ? tr("Défilement...") : tr("Glisser")}</span>
-          </span>
-
           <Link
             href="/assistant"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent/14 hover:bg-accent/25 border border-accent/35 text-xs font-semibold text-accent-soft hover:text-white transition-colors"

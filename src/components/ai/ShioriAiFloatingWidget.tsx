@@ -78,19 +78,14 @@ export function ShioriAiFloatingWidget() {
         whileTap={{ scale: 0.95 }}
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? tr("Fermer l'assistant Shiori IA") : tr("Ouvrir l'assistant Shiori IA")}
+        title={open ? t("ai.closeAi") : t("ai.pageTitle")}
         aria-expanded={open}
-        className="ml-auto flex items-center gap-2.5 h-12 px-4 rounded-full bg-gradient-to-r from-accent via-accent to-accent-deep hover:brightness-110 text-accent-fg border border-white/20 shadow-[0_14px_38px_rgba(229,72,77,0.48)] font-semibold text-xs transition-all cursor-pointer"
+        className="ml-auto flex items-center justify-center w-12 h-12 rounded-full bg-surface-solid hover:bg-surface-hover text-white border border-white/[0.14] shadow-[0_10px_30px_rgba(0,0,0,0.55)] transition-colors cursor-pointer"
       >
         {open ? (
-          <>
-            <X className="w-4 h-4" />
-            <span>{t("ai.closeAi")}</span>
-          </>
+          <X className="w-5 h-5" />
         ) : (
-          <>
-            <Sparkles className="w-4 h-4 text-kinpaku" />
-            <span>{t("ai.pageTitle")}</span>
-          </>
+          <Sparkles className="w-5 h-5 text-kinpaku" />
         )}
       </motion.button>
     </div>

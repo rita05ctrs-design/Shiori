@@ -273,6 +273,12 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
         </AnimatePresence>
       </motion.div>
 
+      {/* The zoomed picture overflows its own gradient: this one stays put and hides the cut */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-obsidian to-transparent"
+      />
+
       {/* Foreground Content with gentle scroll parallax + GPU motion-value drag follow */}
       <motion.div
         style={{ y: contentY, opacity: contentOpacity, x: dragX }}

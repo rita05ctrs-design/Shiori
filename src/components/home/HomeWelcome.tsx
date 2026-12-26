@@ -7,6 +7,12 @@ import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { MediaItem } from "@/types/media";
 
+const FAN = [
+  { "--fan-x": "0%", "--fan-y": "-6px", "--fan-r": "0deg", zIndex: 2 },
+  { "--fan-x": "-58%", "--fan-y": "14px", "--fan-r": "-8deg", zIndex: 1 },
+  { "--fan-x": "58%", "--fan-y": "14px", "--fan-r": "8deg", zIndex: 1 },
+] as Array<React.CSSProperties & Record<`--fan-${string}`, string>>;
+
 /** First screen of a visitor whose list is still empty. */
 export function HomeWelcome({ items, onStart }: { items: MediaItem[]; onStart: () => void }) {
   const { openAuthModal, isAuthenticated } = useShiori();
@@ -50,14 +56,23 @@ export function HomeWelcome({ items, onStart }: { items: MediaItem[]; onStart: (
         </p>
       </div>
 
-      <div className="lg:col-span-5 grid grid-cols-3 gap-3 sm:gap-4">
-        {items.slice(0, 3).map((media) => {
+      <div className="welcome-fan lg:col-span-5 relative mx-auto w-full max-w-[460px] h-[290px] sm:h-[380px] flex items-center justify-center">
+        {items[0] && (
+          <img
+            src={items[0].coverImage.large}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 m-auto w-3/4 h-3/4 object-cover blur-3xl opacity-35"
+          />
+        )}
+        {items.slice(0, 3).map((media, i) => {
           const title = media.title.english || media.title.romaji || "";
           return (
             <Link
               key={media.id}
               href={`/media/${media.id}`}
-              className="relative block aspect-[2/3] rounded-xl overflow-hidden border border-white/10 hover:border-white/30 transition-colors bg-[#121521]"
+              style={FAN[i]}
+              className="absolute block w-[42%] aspect-[2/3] rounded-2xl overflow-hidden ring-1 ring-white/15 shadow-[0_24px_50px_rgba(0,0,0,0.6)] bg-[#121521]"
             >
               <img src={media.coverImage.large} alt={title} className="w-full h-full object-cover" />
               <ContentWarningBadge media={media} className="absolute top-2 left-2" />

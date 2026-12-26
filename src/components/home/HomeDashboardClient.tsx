@@ -415,7 +415,7 @@ export function HomeDashboardClient({
           <button
             type="button"
             onClick={() => setCommandOpen(true)}
-            className="flex-1 flex items-center gap-2.5 h-11 px-4 rounded-2xl bg-white/[0.045] hover:bg-white/[0.08] border border-white/[0.1] hover:border-white/[0.18] text-left text-xs sm:text-sm text-[#9A9EAE] hover:text-white transition-colors cursor-pointer"
+            className="md:flex-1 shrink-0 md:shrink flex items-center gap-2.5 h-12 md:h-11 px-4 rounded-2xl bg-white/[0.045] hover:bg-white/[0.08] border border-white/[0.1] hover:border-white/[0.18] text-left text-xs sm:text-sm text-[#9A9EAE] hover:text-white transition-colors cursor-pointer"
           >
             <Search className="w-4 h-4 text-accent-soft shrink-0" />
             <span className="truncate">{tr("Rechercher un animé ou manga...")}</span>
