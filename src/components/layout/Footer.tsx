@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Crown, Heart, Sparkles } from "lucide-react";
+import { WindowsAppLink } from "@/components/pwa/WindowsAppLink";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,7 @@ export function Footer() {
                 <Heart className="w-4 h-4 text-[#E5484D] fill-[#E5484D]/30" />
                 <span>{tr("Soutenir Shiori")}</span>
               </Link>
+              <WindowsAppLink />
               {isCreator && (
                 <Link
                   href="/admin"

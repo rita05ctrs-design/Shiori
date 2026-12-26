@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { CheckCircle2, Download, Laptop, Share, Smartphone } from "lucide-react";
 import { usePwaInstall } from "@/components/pwa/PwaRegistrar";
+import { WindowsAppLink } from "@/components/pwa/WindowsAppLink";
 import { useShiori } from "@/context/ShioriContext";
 import { getSettingsCopy } from "@/lib/settings-translations";
 
@@ -79,6 +80,7 @@ export function PwaInstallCard() {
             <p className="text-[#8E93A6] mt-0.5 leading-relaxed">
               {copy.desktopDesc}
             </p>
+            <WindowsAppLink className="mt-3" />
           </div>
         </div>
         <div className="p-3.5 rounded-xl bg-obsidian/70 border border-white/[0.07] flex items-start gap-2.5">
