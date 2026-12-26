@@ -17,6 +17,11 @@ export async function GET(request: NextRequest) {
       ? rawNext
       : "/";
 
+  // Sign-in started in the Windows app: hand the code back, only the app can use it
+  if (searchParams.get("app") === "1") {
+    return returnToApp(code);
+  }
+
   if (code) {
     const supabase = await getSupabaseServerClient();
     if (supabase) {
@@ -49,4 +54,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/reset-password`);
   }
   return NextResponse.redirect(`${origin}/settings?auth_error=oauth_callback`);
+}
+
+function returnToApp(code: string | null) {
+  // encodeURIComponent leaves nothing that could break out of the attribute
+  const link = `shiori://auth-callback${code ? `?code=${encodeURIComponent(code).replace(/'/g, "%27")}` : ""}`;
+  return new NextResponse(
+    `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="0;url=${link}"><title>Shiori</title><style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:20px;text-align:center;background:#07080C;color:#F4F3EE;font:16px system-ui}a{justify-self:center;padding:12px 22px;border-radius:99px;background:#E5484D;color:#fff;text-decoration:none;font-weight:600}</style></head><body><p>Retourne dans l'application Shiori pour finir ta connexion.</p><a href="${link}">Ouvrir Shiori</a></body></html>`,
+    {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+      },
+    }
+  );
 }

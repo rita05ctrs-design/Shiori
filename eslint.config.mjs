@@ -3,7 +3,7 @@ import nextTypescript from "eslint-config-next/typescript";
 
 const eslintConfig = [
   {
-    ignores: [".claude/**", ".next/**", "node_modules/**", "out/**", "build/**", "next-env.d.ts", "public/sw.js"],
+    ignores: [".claude/**", ".next/**", "node_modules/**", "out/**", "build/**", "next-env.d.ts", "public/sw.js", "src-tauri/**"],
   },
   ...nextVitals,
   ...nextTypescript,
