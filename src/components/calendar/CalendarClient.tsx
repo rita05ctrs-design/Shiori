@@ -1134,7 +1134,7 @@ export function CalendarClient({
               onChange={(e) => setSearch(e.target.value)}
               placeholder={tr("Rechercher...")}
               aria-label={tr("Rechercher un anime dans le planning")}
-              className="w-full h-9 sm:h-10 pl-9 pr-8 rounded-xl bg-surface/90 border border-white/[0.1] text-sm text-white placeholder:text-[#697086] focus:outline-none focus:border-accent transition-colors"
+              className="w-full h-12 sm:h-10 pl-9 pr-8 text-ellipsis rounded-xl bg-surface/90 border border-white/[0.1] text-sm text-white placeholder:text-[#697086] focus:outline-none focus:border-accent transition-colors"
             />
             {search && (
               <button

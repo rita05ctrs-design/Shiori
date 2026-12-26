@@ -1,11 +1,14 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 
 /**
- * Official Next.js App Router Template wrapper.
- * Next.js mounts a fresh Template instance inside LayoutRouter on each navigation,
- * giving every route a silky 240ms GPU entrance (animation-fill-mode: backwards)
- * without ever remounting LayoutRouter, providers, or breaking position: sticky.
+ * Next.js mounts a fresh Template on each navigation, which gives every route its short entrance.
+ * The choice is made once, on mount: toggling the animation later in CSS would replay it.
  */
 export default function Template({ children }: { children: React.ReactNode }) {
-  return <div className="shiori-route-enter w-full min-w-0">{children}</div>;
+  const [swipedBack] = useState(
+    () => typeof document !== "undefined" && document.documentElement.dataset.popstate === "true"
+  );
+  return <div className={`${swipedBack ? "" : "shiori-route-enter "}w-full min-w-0`}>{children}</div>;
 }

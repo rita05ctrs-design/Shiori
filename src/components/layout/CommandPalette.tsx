@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -67,10 +67,13 @@ export function CommandPalette() {
     [query]
   );
 
+  // Before paint and without a delay: iOS only opens the keyboard while it is still handling the tap
+  useLayoutEffect(() => {
+    if (commandOpen) inputRef.current?.focus({ preventScroll: true });
+  }, [commandOpen]);
+
   useEffect(() => {
-    if (commandOpen) {
-      setTimeout(() => inputRef.current?.focus(), 40);
-    } else {
+    if (!commandOpen) {
       setQuery("");
       setResults([]);
     }
@@ -183,24 +186,29 @@ export function CommandPalette() {
           >
             {/* Input Bar */}
             <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 sm:py-3.5 border-b border-white/[0.08]">
-              <Search className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-accent shrink-0" />
-              <input
-                ref={inputRef}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={tr("Titre FR, EN, JP, abréviation (snk, jjk)...")}
-                className="min-w-0 flex-1 bg-transparent text-base sm:text-[15px] text-white placeholder:text-[#6E7387] focus:outline-none"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery("")}
-                  aria-label={tr("Effacer")}
-                  className="p-1 rounded-md text-[#7D8296] hover:text-white cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+              <div className="flex flex-1 min-w-0 items-center gap-2.5 max-sm:h-12 max-sm:pl-3.5 max-sm:pr-1 max-sm:rounded-xl max-sm:bg-[#080A10] max-sm:border max-sm:border-white/[0.12] max-sm:focus-within:border-accent/70">
+                <Search className="w-4.5 h-4.5 text-accent shrink-0" />
+                <input
+                  ref={inputRef}
+                  enterKeyHint="search"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={tr("Titre FR, EN, JP, abréviation (snk, jjk)...")}
+                  className="min-w-0 flex-1 max-sm:h-full text-ellipsis bg-transparent text-base sm:text-[15px] text-white placeholder:text-[#6E7387] focus:outline-none"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    aria-label={tr("Effacer")}
+                    className="p-1 max-sm:p-3 rounded-md text-[#7D8296] hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
               {/* Scope toggle: Tous / Anime / Manga */}
               <div className="hidden xs:flex sm:flex items-center rounded-lg bg-white/[0.05] p-0.5 border border-white/[0.07] shrink-0">
                 {(
@@ -228,9 +236,10 @@ export function CommandPalette() {
                 type="button"
                 onClick={() => setCommandOpen(false)}
                 aria-label={t("common.close")}
-                className="p-1.5 rounded-lg text-[#8D92A4] hover:text-white hover:bg-white/[0.07] cursor-pointer"
+                className="shrink-0 p-1.5 max-sm:h-12 max-sm:px-1.5 rounded-lg text-[#8D92A4] max-sm:text-white hover:text-white hover:bg-white/[0.07] cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <span className="sm:hidden text-sm font-medium">{t("common.close")}</span>
+                <X className="hidden sm:block w-4 h-4" />
               </button>
             </div>
 
@@ -291,7 +300,10 @@ export function CommandPalette() {
               )}
 
             {/* Body */}
-            <div className="max-h-[62vh] overflow-y-auto p-2.5 sm:p-3 space-y-4">
+            <div
+              // The keyboard covers half of the results: scrolling them puts it away
+              onTouchMove={() => inputRef.current?.blur()}
+              className="max-h-[62vh] overflow-y-auto overscroll-contain p-2.5 sm:p-3 space-y-4">
               {/* Instant fuzzy matches from user's Library (never waits on API) */}
               {localMatches.length > 0 && (
                 <div>

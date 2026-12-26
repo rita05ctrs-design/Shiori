@@ -933,7 +933,7 @@ function LibraryPageInner() {
             value={filters.search}
             onChange={(e) => updateFilters({ search: e.target.value })}
             placeholder={t("library.searchPlaceholder")}
-            className="w-full h-10 pl-10 pr-4 rounded-xl bg-surface border border-white/[0.08] text-base sm:text-sm text-white placeholder:text-[#656A7E] focus:outline-none focus:border-accent/60"
+            className="w-full h-12 sm:h-10 pl-10 pr-4 text-ellipsis rounded-xl bg-surface border border-white/[0.08] text-base sm:text-sm text-white placeholder:text-[#656A7E] focus:outline-none focus:border-accent/60"
           />
         </div>
 
