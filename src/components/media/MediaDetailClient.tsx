@@ -277,7 +277,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 -mt-28 sm:-mt-44 relative z-10 pb-10 md:pb-0">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
           {/* LEFT COLUMN: Poster + Tracker Controls + Metadata */}
-          <div className="max-lg:contents lg:col-span-3 min-w-0 lg:space-y-5">
+          <div className="shiori-detail-aside max-lg:contents lg:col-span-3 min-w-0 lg:space-y-5">
             {/* Poster — 3D Magnetic Perspective Tilt + Cursor-Tracking Specular Spotlight */}
             <motion.div
               initial={{ opacity: 0, y: 16 }}
@@ -611,7 +611,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                   {media.title.native}
                 </p>
               )}
-              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-gradient-editorial leading-[1.08]">
+              <h1 className="text-3xl sm:text-5xl xl:text-6xl font-bold tracking-tight text-gradient-editorial leading-[1.08]">
                 {title}
               </h1>
               {media.title.romaji !== title && (

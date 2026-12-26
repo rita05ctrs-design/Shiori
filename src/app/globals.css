@@ -423,6 +423,16 @@ body {
   }
 }
 
+/* The left column of a title stops when its end is on screen, instead of leaving an empty strip.
+   Not on very tall screens, where the column is shorter than the window and would slide down */
+@media (min-width: 1024px) and (max-height: 1200px) {
+  .shiori-detail-aside {
+    position: sticky;
+    bottom: 5.5rem;
+    align-self: end;
+  }
+}
+
 /* Subtle selection styling */
 ::selection {
   background: rgb(var(--shiori-accent-rgb) / 0.36);

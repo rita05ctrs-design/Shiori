@@ -43,7 +43,7 @@ export function MediaRail({
       items.map((item, idx) => (
         <div
           key={item.id}
-          className="shiori-rail-slot w-[148px] sm:w-[176px] lg:w-[188px] shrink-0"
+          className="shiori-rail-slot w-[148px] sm:w-[176px] lg:w-[188px] xl:w-[206px] shrink-0"
         >
           <MediaCard media={item} rank={showRank ? idx + 1 : undefined} />
         </div>

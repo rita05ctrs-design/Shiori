@@ -208,10 +208,8 @@ const ReleaseCard = memo(function ReleaseCard({
         isWatching
           ? "border-accent/65 hover:border-accent"
           : !isPast && isSoon
-            ? "border-amber-400/45 hover:border-amber-400/80"
-            : !isPast
-              ? "border-amber-400/20 hover:border-amber-400/45"
-              : "border-white/[0.08] hover:border-white/[0.22]"
+            ? "border-amber-400/40 hover:border-amber-400/70"
+            : "border-white/[0.08] hover:border-white/[0.22]"
       )}
     >
       {/* Subtle top sheen line on hover (pure opacity, zero reflow) */}
@@ -244,13 +242,13 @@ const ReleaseCard = memo(function ReleaseCard({
               {labels.seen} ✓
             </span>
           ) : isPast ? (
-            <span className="px-1.5 py-[2px] rounded bg-emerald-500/92 text-[#04140B] text-[8.5px] font-extrabold uppercase tracking-wider leading-tight shrink-0">
+            <span className="px-1.5 py-[2px] rounded bg-[#0B0E18]/88 text-emerald-300 text-[9.5px] font-semibold leading-tight shrink-0">
               {labels.aired}
             </span>
           ) : (
             <span
               suppressHydrationWarning
-              className="px-1.5 py-[2px] rounded bg-amber-400 text-[#150C00] text-[8.5px] font-extrabold uppercase tracking-wider leading-tight shrink-0 truncate"
+              className="px-1.5 py-[2px] rounded bg-[#0B0E18]/88 text-amber-300 text-[9.5px] font-semibold leading-tight shrink-0 truncate"
             >
               {countdownLabel ?? labels.upcoming}
             </span>
@@ -318,7 +316,7 @@ const ReleaseCard = memo(function ReleaseCard({
         href={`/media/${slot.media.id}`}
         className="px-2.5 pt-2 pb-2.5 flex flex-col justify-between gap-2 flex-1"
       >
-        <p className="text-[11px] xl:text-[11.5px] font-bold uppercase tracking-[0.015em] leading-[1.3] text-[#F1F3F9] group-hover:text-white line-clamp-2 min-h-[2.6em]">
+        <p className="text-[12px] xl:text-[12.5px] font-semibold leading-[1.3] text-[#F1F3F9] group-hover:text-white line-clamp-2 min-h-[2.6em]">
           {title}
         </p>
 
@@ -334,14 +332,14 @@ const ReleaseCard = memo(function ReleaseCard({
             className={cn(
               "inline-flex items-center gap-1 px-1.5 xl:px-2 py-[3px] rounded-md font-mono text-[11.5px] xl:text-[12.5px] font-bold tracking-tight shrink-0 tabular-nums leading-none",
               !isPast
-                ? "bg-amber-400 text-[#150C00] shadow-[0_2px_10px_rgba(251,191,36,0.32)]"
-                : "bg-white/[0.12] border border-white/[0.2] text-white"
+                ? "bg-amber-400/15 text-amber-200"
+                : "bg-white/[0.07] text-white/80"
             )}
           >
             <Clock
               className={cn(
                 "w-3 h-3 shrink-0",
-                !isPast ? "text-[#150C00] stroke-[2.6]" : "text-emerald-300 stroke-[2.3]"
+                !isPast ? "text-amber-300" : "text-white/45"
               )}
             />
             <span>{airTime}</span>
@@ -1435,7 +1433,7 @@ export function CalendarClient({
                         <div className="text-center px-1">
                           <h2
                             className={cn(
-                              "text-[14.5px] xl:text-[15.5px] font-black tracking-[0.08em] uppercase truncate text-white",
+                              "text-[15px] xl:text-base font-semibold lowercase first-letter:uppercase truncate text-white",
                               day.isToday &&
                                 "drop-shadow-[0_1px_10px_rgb(var(--shiori-accent-rgb)/0.45)]"
                             )}
