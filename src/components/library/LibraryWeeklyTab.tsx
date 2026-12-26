@@ -184,7 +184,7 @@ export function LibraryWeeklyTab({
                 )}
               </div>
               <p className="text-xs text-[#8A8FA4] mt-0.5">
-                {tr("Cochez en 1 clic les épisodes diffusés que vous avez vus ou pas cette semaine.")}
+                {tr("Coche en 1 clic les épisodes diffusés que tu as vus ou pas cette semaine.")}
               </p>
 
               {/* Quick Live Counters */}
@@ -373,7 +373,7 @@ export function LibraryWeeklyTab({
           </h3>
           <p className="text-sm text-[#8E93A6] max-w-md mx-auto leading-relaxed">
             {tr(
-              "Ajoutez un animé en cours de diffusion dans « En cours » pour le suivre ici jour par jour."
+              "Ajoute un animé en cours de diffusion dans « En cours » pour le suivre ici jour par jour."
             )}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">

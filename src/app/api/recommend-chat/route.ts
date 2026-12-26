@@ -227,7 +227,7 @@ function classifyGeminiError(
     return {
       status,
       shortReason:
-        "Clé API Gemini invalide ou refusée (vérifiez `GEMINI_API_KEY` dans `.env.local` / Vercel)",
+        "Clé API Gemini invalide ou refusée (vérifie `GEMINI_API_KEY` dans `.env.local` / Vercel)",
       rawMessage: raw,
       isFatalKeyError: true,
       priority: 100,
@@ -1439,7 +1439,7 @@ async function fetchFallbackUnseenRecommendations(
         const tag = shared[0] || media.genres[0] || "Sélection";
         out.push({
           media,
-          reason: `Correspond à votre demande (${tag}${media.averageScore ? ` · ${(media.averageScore / 10).toFixed(1)}/10` : ""}) et absent de votre liste.`,
+          reason: `Correspond à ta demande (${tag}${media.averageScore ? ` · ${(media.averageScore / 10).toFixed(1)}/10` : ""}) et absent de ta liste.`,
           matchTag: buildDefaultMatchTag(media),
         });
       }
@@ -1460,7 +1460,7 @@ async function fetchFallbackUnseenRecommendations(
         const tag = media.genres[0] || "Incontournable";
         out.push({
           media,
-          reason: `Incontournable ${tag} qui ne figure pas encore dans votre liste.`,
+          reason: `Incontournable ${tag} qui ne figure pas encore dans ta liste.`,
           matchTag: tag,
         });
       }
@@ -1534,7 +1534,7 @@ export async function POST(request: NextRequest) {
   const lastUserMsg = [...messages].reverse().find((m) => m.role === "user");
   if (!lastUserMsg) {
     return NextResponse.json(
-      { ok: false, error: "Veuillez saisir une question ou une envie d'animé ou de manga." },
+      { ok: false, error: "Saisis une question ou une envie d'animé ou de manga." },
       { status: 400 }
     );
   }
@@ -1619,7 +1619,7 @@ export async function POST(request: NextRequest) {
         if (items.length === 0) {
           const emptyMsg = [
             ...introParts,
-            `Je n'ai pas pu contacter Gemini et aucun résultat AniList inédit n'a été trouvé pour ces critères (${mediumLabel} · ${genresUsed.join(" · ")}). Essayez de reformuler ou réessayez dans quelques secondes.`,
+            `Je n'ai pas pu contacter Gemini et aucun résultat AniList inédit n'a été trouvé pour ces critères (${mediumLabel} · ${genresUsed.join(" · ")}). Essaie de reformuler ou réessaie dans quelques secondes.`,
           ].join("\n");
           await streamTextSmoothly(emptyMsg);
           send("done", { fallback: true });
@@ -1635,11 +1635,11 @@ export async function POST(request: NextRequest) {
 
         const fallbackText = [
           ...introParts,
-          `Voici ${items.length} ${mediumLabel} **inédits** sélectionnés sur AniList d'après votre demande (${[...intent.tags, ...genresUsed].slice(0, 3).join(" · ")}) :`,
+          `Voici ${items.length} ${mediumLabel} **inédits** sélectionnés sur AniList d'après ta demande (${[...intent.tags, ...genresUsed].slice(0, 3).join(" · ")}) :`,
           "",
           titlesList,
           "",
-          "Cliquez sur une affiche ci-dessous pour ouvrir sa fiche complète ou l'ajouter en 1 clic à votre liste.",
+          "Clique sur une affiche ci-dessous pour ouvrir sa fiche complète ou l'ajouter en 1 clic à ta liste.",
         ].join("\n");
 
         await streamTextSmoothly(fallbackText);
@@ -1652,7 +1652,7 @@ export async function POST(request: NextRequest) {
 
       if (!geminiKey) {
         await runFallbackReply(
-          "💡 *Mode sélection intelligente AniList actif* — ajoutez `GEMINI_API_KEY` dans `.env.local` pour activer les réponses conversationnelles complètes de Google Gemini.\n"
+          "💡 *Mode sélection intelligente AniList actif* — ajoute `GEMINI_API_KEY` dans `.env.local` pour activer les réponses conversationnelles complètes de Google Gemini.\n"
         );
         controller.close();
         return;
@@ -1720,7 +1720,7 @@ export async function POST(request: NextRequest) {
               ? selectPrimaryDiagnostic(diagnostics)
               : classifyGeminiError(new Error("Aucune réponse Gemini"), geminiKey, attemptedModels);
           await runFallbackReply(
-            `⚠️ *Gemini indisponible — ${primaryDiag.shortReason}.* Voici tout de même des suggestions AniList correspondant à votre demande :\n`
+            `⚠️ *Gemini indisponible — ${primaryDiag.shortReason}.* Voici tout de même des suggestions AniList correspondant à ta demande :\n`
           );
           controller.close();
           return;
@@ -1827,7 +1827,7 @@ export async function POST(request: NextRequest) {
           detail: diag.rawMessage,
         });
         await runFallbackReply(
-          `⚠️ *Gemini indisponible — ${diag.shortReason}.* Voici tout de même des recommandations non vues correspondant à votre demande :\n`
+          `⚠️ *Gemini indisponible — ${diag.shortReason}.* Voici tout de même des recommandations non vues correspondant à ta demande :\n`
         );
         controller.close();
       }

@@ -47,14 +47,14 @@ export async function POST(request: NextRequest) {
 
     if (!displayName || displayName.length < 2) {
       return NextResponse.json(
-        { error: "Veuillez saisir un nom d'affichage (au moins 2 caractères)." },
+        { error: "Saisis un nom d'affichage (au moins 2 caractères)." },
         { status: 400 }
       );
     }
 
     if (!EMAIL_RE.test(email)) {
       return NextResponse.json(
-        { error: "Veuillez saisir une adresse e-mail valide." },
+        { error: "Saisis une adresse e-mail valide." },
         { status: 400 }
       );
     }
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
 
     if (db.users.some((u) => u.email === email)) {
       return NextResponse.json(
-        { error: "Un compte existe déjà avec cette adresse e-mail. Connectez-vous." },
+        { error: "Un compte existe déjà avec cette adresse e-mail. Connecte-toi." },
         { status: 409 }
       );
     }
@@ -106,8 +106,8 @@ export async function POST(request: NextRequest) {
           title: `Bienvenue sur Shiori, ${displayName} !`,
           body:
             initialLibrary.length > 0
-              ? `Votre compte @${username} est actif avec ${initialLibrary.length} œuvres synchronisées.`
-              : `Votre compte @${username} est prêt. Explorez le catalogue pour ajouter vos premiers titres !`,
+              ? `Ton compte @${username} est actif avec ${initialLibrary.length} œuvres synchronisées.`
+              : `Ton compte @${username} est prêt. Explore le catalogue pour ajouter tes premiers titres !`,
           isRead: false,
           createdAt: nowIso,
         },

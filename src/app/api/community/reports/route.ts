@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
       ok: true,
       reportId,
       savedToSupabase,
-      message: "Votre signalement a bien été enregistré. Merci de contribuer à la sécurité de Shiori.",
+      message: "Ton signalement a bien été enregistré. Merci de contribuer à la sécurité de Shiori.",
     });
   } catch {
     return NextResponse.json(

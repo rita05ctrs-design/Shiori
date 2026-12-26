@@ -663,7 +663,7 @@ export function QuickEditModal() {
                   rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder={tr("Vos impressions, épisodes mémorables, citation favorite...")}
+                  placeholder={tr("Tes impressions, épisodes mémorables, citation favorite...")}
                   className="w-full rounded-xl bg-[#08090E] border border-white/[0.09] px-3.5 py-2.5 text-base sm:text-sm text-[#ECEBE6] placeholder:text-[#5F6477] focus:outline-none focus:border-accent/60 resize-none"
                 />
               </div>

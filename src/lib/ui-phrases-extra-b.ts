@@ -213,7 +213,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Notas, gêneros e tempo assistido",
     ja: "スコア・ジャンル・視聴時間",
   },
-  "Notez et suivez vos studios préférés pour révéler votre signature.": {
+  "Note et suis tes studios préférés pour révéler ta signature.": {
     en: "Rate and track your favorite studios to reveal your signature.",
     es: "Puntúa y sigue tus estudios favoritos para revelar tu sello.",
     de: "Bewerte und verfolge deine Lieblingsstudios, um deine Handschrift zu enthüllen.",
@@ -405,7 +405,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Pico em {month} ({n})",
     ja: "ピーク：{month}（{n}件）",
   },
-  "Pilotez la sélection Hero, les annonces globales, la modération communautaire et les badges exclusifs.": {
+  "Pilote la sélection Hero, les annonces globales, la modération communautaire et les badges exclusifs.": {
     en: "Manage the Hero spotlight, global announcements, community moderation, and exclusive badges.",
     es: "Gestiona el anime destacado, los anuncios globales, la moderación comunitaria y las insignias exclusivas.",
     de: "Steuere das Hero-Spotlight, globale Ankündigungen, Community-Moderation und exklusive Abzeichen.",
@@ -501,7 +501,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Progresso",
     ja: "進行度",
   },
-  "Précisez ce qui vous pose problème...": {
+  "Précise ce qui te pose problème...": {
     en: "Describe the issue...",
     es: "Especifica cuál es el problema...",
     de: "Beschreibe das Problem genauer...",
@@ -613,7 +613,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Buscar",
     ja: "検索",
   },
-  "Rechercher dans votre bibliothèque...": {
+  "Rechercher dans ta bibliothèque...": {
     en: "Search your library...",
     es: "Buscar en tu biblioteca...",
     de: "In deiner Bibliothek suchen...",
@@ -645,7 +645,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Buscar um anime (AniList)",
     ja: "アニメを検索（AniList）",
   },
-  "Recherchez un membre inscrit pour lui attribuer ou retirer les distinctions Bêta-testeur, Supporter ou VIP.": {
+  "Recherche un membre inscrit pour lui attribuer ou retirer les distinctions Bêta-testeur, Supporter ou VIP.": {
     en: "Search for a registered member to grant or revoke Beta Tester, Supporter, or VIP badges.",
     es: "Busca a un miembro registrado para otorgarle o retirarle las insignias Beta Tester, Supporter o VIP.",
     de: "Suche ein registriertes Mitglied, um Beta-Tester-, Supporter- oder VIP-Abzeichen zu vergeben oder zu entziehen.",
@@ -653,7 +653,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Busque um membro registrado para conceder ou remover as insígnias Beta Tester, Supporter ou VIP.",
     ja: "登録メンバーを検索してベータテスター・サポーター・VIPバッジを付与または解除できます。",
   },
-  "Recherchez vos doubleurs (Seiyuu) préférés et ajoutez-les en favoris pour les afficher sur votre profil public.": {
+  "Recherche tes doubleurs (Seiyuu) préférés et ajoute-les en favoris pour les afficher sur ton profil public.": {
     en: "Search your favorite voice actors (Seiyuu) and favorite them to showcase on your public profile.",
     es: "Busca a tus actores de voz (Seiyuu) favoritos y añádelos para mostrarlos en tu perfil público.",
     de: "Suche deine Lieblings-Synchronsprecher (Seiyuu) und zeige sie in deinem öffentlichen Profil.",
@@ -669,7 +669,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Recomendações da lista",
     ja: "この人のリストからのおすすめ",
   },
-  "Recommandé pour vous": {
+  "Recommandé pour toi": {
     en: "Recommended for you",
     es: "Recomendado para ti",
     de: "Für dich empfohlen",
@@ -685,7 +685,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Recusar",
     ja: "拒否",
   },
-  "Regroupez vos œuvres par thème et partagez-les sur votre profil public si vous le souhaitez.": {
+  "Regroupe tes œuvres par thème et partage-les sur ton profil public si tu le souhaites.": {
     en: "Group your titles by theme and optionally share them on your public profile.",
     es: "Agrupa tus obras por temática y compártelas en tu perfil público si lo deseas.",
     de: "Gruppiere deine Titel nach Thema und teile sie auf Wunsch in deinem öffentlichen Profil.",
@@ -749,7 +749,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Rever animação",
     ja: "演出をもう一度見る",
   },
-  "Réactivez les notifications pour Shiori dans les réglages de votre navigateur.": {
+  "Réactive les notifications pour Shiori dans les réglages de ton navigateur.": {
     en: "Re-enable notifications for Shiori in your browser settings.",
     es: "Reactiva las notificaciones de Shiori en los ajustes de tu navegador.",
     de: "Aktiviere Benachrichtigungen für Shiori in deinen Browsereinstellungen wieder.",
@@ -773,7 +773,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Tentar novamente",
     ja: "再試行",
   },
-  "Réessayez dans un instant.": {
+  "Réessaie dans un instant.": {
     en: "Please try again in a moment.",
     es: "Inténtalo de nuevo en un momento.",
     de: "Bitte versuche es gleich noch einmal.",
@@ -789,7 +789,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Redefinir este filtro",
     ja: "このフィルターをリセット",
   },
-  "Répartition de vos notes": {
+  "Répartition de tes notes": {
     en: "Score distribution",
     es: "Distribución de tus notas",
     de: "Verteilung deiner Bewertungen",
@@ -861,7 +861,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Função de moderador removida",
     ja: "モデレーター権限を解除しました",
   },
-  'Saisissez exactement "SUPPRIMER" pour confirmer.': {
+  'Saisis exactement "SUPPRIMER" pour confirmer.': {
     en: 'Type "SUPPRIMER" exactly to confirm.',
     es: 'Escribe exactamente "SUPPRIMER" para confirmar.',
     de: 'Gib genau „SUPPRIMER“ ein, um zu bestätigen.',
@@ -869,7 +869,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: 'Digite exatamente "SUPPRIMER" para confirmar.',
     ja: '確認のため正確に "SUPPRIMER" と入力してください。',
   },
-  "Saisissez le @pseudo d'un membre Shiori pour lui envoyer une invitation.": {
+  "Saisis le @pseudo d'un membre Shiori pour lui envoyer une invitation.": {
     en: "Enter a Shiori member's @username to send them a friend request.",
     es: "Introduce el @usuario de un miembro de Shiori para enviarle una invitación.",
     de: "Gib den @Benutzernamen eines Shiori-Mitglieds ein, um eine Einladung zu senden.",
@@ -1109,7 +1109,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Sugestões:",
     ja: "おすすめ：",
   },
-  "Suggestions basées sur vos notes et genres favoris": {
+  "Suggestions basées sur tes notes et genres favoris": {
     en: "Suggestions based on your scores and favorite genres",
     es: "Sugerencias basadas en tus notas y géneros favoritos",
     de: "Vorschläge basierend auf deinen Bewertungen und Lieblingsgenres",
@@ -1229,7 +1229,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Seleção atual",
     ja: "現在の注目作品",
   },
-  "Sélectionnez au moins les animés ou les mangas à importer.": {
+  "Sélectionne au moins les animés ou les mangas à importer.": {
     en: "Select at least anime or manga to import.",
     es: "Selecciona al menos animes o mangas para importar.",
     de: "Wähle mindestens Anime oder Manga für den Import aus.",
@@ -1509,7 +1509,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Baixar PNG",
     ja: "PNGで保存",
   },
-  "Téléchargez votre carte haute définition (1080×1350 PNG aux couleurs de votre thème actif) ou copiez votre résumé texte en un clic.": {
+  "Télécharge ta carte haute définition (1080×1350 PNG aux couleurs de ton thème actif) ou copie ton résumé texte en un clic.": {
     en: "Download your HD poster card (1080×1350 PNG styled with your active theme) or copy your text summary in one click.",
     es: "Descarga tu tarjeta HD (PNG 1080×1350 con los colores de tu tema activo) o copia tu resumen en un clic.",
     de: "Lade deine HD-Karte (1080×1350 PNG im Stil deines aktiven Themes) herunter oder kopiere die Textzusammenfassung per Klick.",
@@ -1565,7 +1565,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "VIP",
     ja: "VIP",
   },
-  "Veuillez indiquer un nom d'utilisateur AniList.": {
+  "Indique un nom d'utilisateur AniList.": {
     en: "Please enter an AniList username.",
     es: "Por favor, indica un nombre de usuario de AniList.",
     de: "Bitte gib einen AniList-Benutzernamen ein.",
@@ -1709,7 +1709,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Suas combinações perfeitas",
     ja: "完全一致の作品",
   },
-  "Vos alertes fonctionnent correctement pour vos séries en cours.": {
+  "Tes alertes fonctionnent correctement pour tes séries en cours.": {
     en: "Your alerts are working properly for your ongoing series.",
     es: "Tus alertas funcionan correctamente para tus series en curso.",
     de: "Deine Benachrichtigungen für laufende Serien funktionieren einwandfrei.",
@@ -1717,7 +1717,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Seus alertas estão funcionando corretamente para suas séries em andamento.",
     ja: "視聴中シリーズの通知は正常に動作しています。",
   },
-  "Vos coups de cœur classés": {
+  "Tes coups de cœur classés": {
     en: "Your ranked favorites",
     es: "Tus favoritos ordenados",
     de: "Deine sortierten Favoriten",
@@ -1725,7 +1725,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Seus favoritos ranqueados",
     ja: "ランキング形式のお気に入り",
   },
-  "Vos favoris affichés sur votre profil public": {
+  "Tes favoris affichés sur ton profil public": {
     en: "Your favorites displayed on your public profile",
     es: "Tus favoritos mostrados en tu perfil público",
     de: "Deine Favoriten auf deinem öffentlichen Profil",
@@ -1733,7 +1733,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Seus favoritos exibidos no seu perfil público",
     ja: "公開プロフィールに表示されるお気に入り",
   },
-  "Vos mises à jour apparaîtront mois par mois ici.": {
+  "Tes mises à jour apparaîtront mois par mois ici.": {
     en: "Your updates will appear month by month here.",
     es: "Tus actualizaciones aparecerán mes a mes aquí.",
     de: "Deine Updates erscheinen hier Monat für Monat.",
@@ -1749,7 +1749,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Seus maiores debates",
     ja: "最も評価が分かれた作品",
   },
-  "Votre Top #1 → dernier est sauvegardé et visible sur votre profil.": {
+  "Ton Top #1 → dernier est sauvegardé et visible sur ton profil.": {
     en: "Your #1 → last ranking is saved and visible on your profile.",
     es: "Tu ranking del #1 al último se ha guardado y es visible en tu perfil.",
     de: "Dein Ranking #1 → Letzter wurde gespeichert und ist in deinem Profil sichtbar.",
@@ -1757,7 +1757,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Seu ranking #1 → último foi salvo e está visível no seu perfil.",
     ja: "#1 → 最下位のランキングを保存し、プロフィールに反映しました。",
   },
-  "Votre affiche Shiori Wrapped {year}": {
+  "Ton affiche Shiori Wrapped {year}": {
     en: "Your Shiori Wrapped {year} poster",
     es: "Tu póster de Shiori Wrapped {year}",
     de: "Dein Shiori-Wrapped-{year}-Poster",
@@ -1765,7 +1765,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Seu pôster Shiori Wrapped {year}",
     ja: "あなたの Shiori Wrapped {year} ポスター",
   },
-  "Votre fil du moment": {
+  "Ton fil du moment": {
     en: "Your current feed",
     es: "Tu feed actual",
     de: "Dein aktueller Feed",
@@ -1773,7 +1773,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Seu feed atual",
     ja: "現在の視聴フィード",
   },
-  "Vous": {
+  "Toi": {
     en: "You",
     es: "Tú",
     de: "Du",
@@ -1781,7 +1781,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Você",
     ja: "あなた",
   },
-  "Vous avez bloqué @{username}.": {
+  "Tu as bloqué @{username}.": {
     en: "You blocked @{username}.",
     es: "Has bloqueado a @{username}.",
     de: "Du hast @{username} blockiert.",
@@ -1789,7 +1789,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Você bloqueou @{username}.",
     ja: "@{username} をブロックしています。",
   },
-  "Vous avez déjà vu tous les titres phares de {name} !": {
+  "Tu as déjà vu tous les titres phares de {name} !": {
     en: "You've already seen all of {name}'s standout titles!",
     es: "¡Ya has visto todos los títulos destacados de {name}!",
     de: "Du hast bereits alle Top-Titel von {name} gesehen!",
@@ -1797,7 +1797,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Você já viu todos os títulos principais de {name}!",
     ja: "{name} の注目作品はすべてチェック済みです！",
   },
-  "Vous n'avez pas encore d'ami sur Shiori.": {
+  "Tu n'as pas encore d'ami sur Shiori.": {
     en: "You don't have any friends on Shiori yet.",
     es: "Aún no tienes amigos en Shiori.",
     de: "Du hast noch keine Freunde auf Shiori.",
@@ -1805,7 +1805,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Você ainda não tem amigos no Shiori.",
     ja: "Shioriにまだフレンドがいません。",
   },
-  "Vous pouvez la restaurer ou démarrer un nouveau chat.": {
+  "Tu peux la restaurer ou démarrer un nouveau chat.": {
     en: "You can restore it or start a new chat.",
     es: "Puedes restaurarla o iniciar un nuevo chat.",
     de: "Du kannst sie wiederherstellen oder einen neuen Chat starten.",
@@ -1813,7 +1813,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Você pode restaurá-la ou iniciar um novo chat.",
     ja: "元に戻すか、新しいチャットを始められます。",
   },
-  "Vous serez prévenu dès la sortie d'un nouvel épisode suivi.": {
+  "Tu seras prévenu dès la sortie d'un nouvel épisode suivi.": {
     en: "You'll be notified as soon as a tracked episode airs.",
     es: "Recibirás un aviso en cuanto salga un nuevo episodio seguido.",
     de: "Du wirst benachrichtigt, sobald eine verfolgte Episode erscheint.",
@@ -2165,7 +2165,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Falha ao carregar.",
     ja: "読み込みに失敗しました。",
   },
-  "Épinglez jusqu'à 3 badges favoris à côté de votre pseudo.": {
+  "Épingle jusqu'à 3 badges favoris à côté de ton pseudo.": {
     en: "Pin up to 3 favorite badges next to your username.",
     es: "Fija hasta 3 insignias favoritas junto a tu nombre de usuario.",
     de: "Pinne bis zu 3 Lieblingsabzeichen neben deinem Benutzernamen an.",
@@ -2173,7 +2173,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Fixe até 3 insígnias favoritas ao lado do seu nome de usuário.",
     ja: "お気に入りバッジを最大3つまでユーザー名の横にピン留めできます。",
   },
-  "Épinglez un animé en première position du carrousel Hero avec un badge doré.": {
+  "Épingle un animé en première position du carrousel Hero avec un badge doré.": {
     en: "Pin an anime to the #1 slot of the Hero carousel with a golden badge.",
     es: "Fija un anime en la primera posición del carrusel Hero con una insignia dorada.",
     de: "Pinne einen Anime mit goldenem Abzeichen an Position 1 des Hero-Karussells.",
@@ -2871,7 +2871,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Não foi possível salvar o perfil",
     ja: "プロフィールを保存できませんでした",
   },
-  "Votre nom d'affichage a été mis à jour, mais ce @handle est déjà utilisé.": {
+  "Ton nom d'affichage a été mis à jour, mais ce @handle est déjà utilisé.": {
     en: "Your display name was updated, but that @handle is already taken.",
     es: "Tu nombre visible se actualizó, pero ese @usuario ya está en uso.",
     de: "Dein Anzeigename wurde aktualisiert, aber dieses @Handle ist bereits vergeben.",
@@ -2887,7 +2887,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "+{n} ep. lançados para ver",
     ja: "未視聴の最新話 +{n}話",
   },
-  "Vos séries en cours avec leur épisode diffusé en direct": {
+  "Tes séries en cours avec leur épisode diffusé en direct": {
     en: "Your ongoing series with their live latest aired episode",
     es: "Tus series en curso con el último episodio emitido en directo",
     de: "Deine laufenden Serien mit der aktuell erschienenen Episode",
@@ -2983,7 +2983,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Clima",
     ja: "雰囲気",
   },
-  "Filtrez par atmosphère ressentie : flirt à gogo, séduction, cosy apaisant, humour déjanté, tension sombre, émotions...": {
+  "Filtre par atmosphère ressentie : flirt à gogo, séduction, cosy apaisant, humour déjanté, tension sombre, émotions...": {
     en: "Filter by the mood you want: nonstop flirting, seduction, cozy chill, wild comedy, dark tension, emotional tears...",
     es: "Filtra por el ambiente que buscas: coqueteo sin parar, seducción, chill acogedor, humor alocado, tensión oscura, emoción...",
     de: "Filtere nach der gewünschten Stimmung: Flirt ohne Ende, Verführung, gemütlich, schräge Komödie, düstere Spannung, Emotionen...",
@@ -3287,7 +3287,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Adrenalina pura, arrepios e batalhas grandiosas",
     ja: "胸が熱くなる激闘と高揚感あふれる展開",
   },
-  "En toute honnêteté : Shiori ne vous invente aucune facture. Voici exactement à quoi sert votre soutien.": {
+  "En toute honnêteté : Shiori ne t'invente aucune facture. Voici exactement à quoi sert ton soutien.": {
     en: "With complete honesty: Shiori doesn't invent fake bills. Here is exactly what your support goes toward.",
     es: "Con total honestidad: Shiori no inventa facturas falsas. Esto es exactamente a lo que se destina tu apoyo.",
     de: "Ganz ehrlich: Shiori erfindet keine Rechnungen. Hier siehst du genau, wofür deine Unterstützung gedacht ist.",
@@ -3343,7 +3343,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "O Shiori continua totalmente gratuito, sem anúncios e sem assinatura. Cada gesto é livre e simplesmente incentiva o criador a continuar melhorando o app.",
     ja: "Shioriは広告もサブスクもない完全無料アプリです。ご支援は完全に自由で、開発者が改善を続ける励みになります。",
   },
-  "6t79 vérifie votre soutien et active manuellement le badge doré Supporter directement sur votre compte depuis l'administration Shiori.": {
+  "6t79 vérifie ton soutien et active manuellement le badge doré Supporter directement sur ton compte depuis l'administration Shiori.": {
     en: "6t79 verifies your support and manually activates the golden Supporter badge directly on your account from the Shiori admin panel.",
     es: "6t79 verifica tu apoyo y activa manualmente la insignia dorada Supporter directamente en tu cuenta desde la administración de Shiori.",
     de: "6t79 prüft deine Unterstützung und schaltet das goldene Supporter-Abzeichen manuell im Shiori-Adminbereich für dein Konto frei.",
@@ -3367,7 +3367,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Ver insígnias",
     ja: "バッジを見る",
   },
-  "Aperçu compact · Cliquez pour tout voir": {
+  "Aperçu compact · Clique pour tout voir": {
     en: "Compact preview · Click to view all",
     es: "Vista compacta · Haz clic para ver todo",
     de: "Kompaktansicht · Klicken für alle Abzeichen",
@@ -3431,7 +3431,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Agradece a um membro que apoiou o Shiori no Ko-fi. Desbloqueia o medalhão de coração dourado Supporter, fixável no perfil público e em toda a comunidade.",
     ja: "Ko-fiでShioriを支援してくれたメンバーへの感謝バッジです。ゴールドのサポーター・ハートメダルが解放され、公開プロフィールやコミュニティ全体でピン留めできます。",
   },
-  "Distinction d'honneur réservée à vos proches, amis ou membres clés. Débloque un badge Légendaire avec aura holographique brillante épinglable à côté du pseudo.": {
+  "Distinction d'honneur réservée à tes proches, amis ou membres clés. Débloque un badge Légendaire avec aura holographique brillante épinglable à côté du pseudo.": {
     en: "Honorary distinction reserved for close friends or key members. Unlocks a Legendary badge with a bright holographic aura pinnable next to their username.",
     es: "Distinción de honor reservada para tus allegados, amigos o miembros clave. Desbloquea una insignia Legendaria con aura holográfica brillante fijable junto al apodo.",
     de: "Ehrenauszeichnung für enge Freunde oder wichtige Mitglieder. Schaltet ein Legendäres Abzeichen mit schimmernder Hologramm-Aura frei, anpinnbar neben dem Namen.",
@@ -3463,7 +3463,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Ordem das insígnias fixadas",
     ja: "ピン留めバッジの並び順",
   },
-  "Utilisez les flèches ou glissez pour choisir l'ordre #1 → #3": {
+  "Utilise les flèches ou glisse pour choisir l'ordre #1 → #3": {
     en: "Use the arrows or drag to choose the #1 → #3 order",
     es: "Usa las flechas o arrastra para elegir el orden #1 → #3",
     de: "Nutze die Pfeile oder ziehe, um die Reihenfolge #1 → #3 zu wählen",
@@ -3551,7 +3551,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Mensagem obrigatória",
     ja: "メッセージが必要です",
   },
-  "Écrivez un message d'annonce avant de diffuser.": {
+  "Écris un message d'annonce avant de diffuser.": {
     en: "Write an announcement message before broadcasting.",
     es: "Escribe un mensaje de anuncio antes de transmitir.",
     de: "Schreibe eine Ankündigung, bevor du sie veröffentlichst.",
@@ -3663,7 +3663,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Meu progresso (Ep. {n})",
     ja: "自分の視聴話数 (第{n}話)",
   },
-  "Estimation calibrée sur votre épisode {n}.": {
+  "Estimation calibrée sur ton épisode {n}.": {
     en: "Estimate calibrated to your episode {n}.",
     es: "Estimación calibrada a tu episodio {n}.",
     de: "Schätzung kalibriert auf deine Folge {n}.",
@@ -3703,7 +3703,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Sugerir uma ideia ou relatar um problema",
     ja: "新機能の提案や不具合の報告",
   },
-  "Vos suggestions arrivent directement dans l'espace Créateur de 6t79 pour faire évoluer Shiori.": {
+  "Tes suggestions arrivent directement dans l'espace Créateur de 6t79 pour faire évoluer Shiori.": {
     en: "Your suggestions go directly to 6t79's Creator dashboard to help shape Shiori.",
     es: "Tus sugerencias llegan directamente al panel de Creador de 6t79 para mejorar Shiori.",
     de: "Deine Vorschläge landen direkt im Creator-Bereich von 6t79, um Shiori weiterzuentwickeln.",
@@ -3719,7 +3719,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Modo convidado",
     ja: "ゲストモード",
   },
-  "Merci pour votre suggestion !": {
+  "Merci pour ta suggestion !": {
     en: "Thank you for your suggestion!",
     es: "¡Gracias por tu sugerencia!",
     de: "Danke für deinen Vorschlag!",
@@ -3791,7 +3791,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Ex. Adicionar filtro por estúdio em Descobrir",
     ja: "例：探すページに制作会社フィルターを追加してほしい",
   },
-  "Votre pseudo (optionnel)": {
+  "Ton pseudo (optionnel)": {
     en: "Your nickname (optional)",
     es: "Tu apodo (opcional)",
     de: "Dein Name (optional)",
@@ -3807,7 +3807,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Ex. Sora",
     ja: "例：ソラ",
   },
-  "Votre suggestion": {
+  "Ta suggestion": {
     en: "Your suggestion",
     es: "Tu sugerencia",
     de: "Dein Vorschlag",
@@ -3815,7 +3815,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Sua sugestão",
     ja: "ご提案内容",
   },
-  "Décrivez votre idée, ce que vous aimeriez voir dans Shiori ou un bug rencontré...": {
+  "Décris ton idée, ce que tu aimerais voir dans Shiori ou un bug rencontré...": {
     en: "Describe your idea, what you would love to see in Shiori, or a bug you ran into...",
     es: "Describe tu idea, qué te gustaría ver en Shiori o algún error que hayas encontrado...",
     de: "Beschreibe deine Idee, was du dir für Shiori wünschst, oder einen gefundenen Fehler...",
@@ -3863,7 +3863,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Falha ao enviar",
     ja: "送信できませんでした",
   },
-  "Impossible d'envoyer votre suggestion.": {
+  "Impossible d'envoyer ta suggestion.": {
     en: "Could not send your suggestion.",
     es: "No se pudo enviar tu sugerencia.",
     de: "Dein Vorschlag konnte nicht gesendet werden.",
@@ -3895,7 +3895,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Sugestões dos usuários",
     ja: "ユーザーからの提案",
   },
-  "Consultez en direct les idées, améliorations et retours envoyés depuis Shiori.": {
+  "Consulte en direct les idées, améliorations et retours envoyés depuis Shiori.": {
     en: "Review live ideas, improvements, and feedback submitted from Shiori.",
     es: "Consulta en directo las ideas, mejoras y comentarios enviados desde Shiori.",
     de: "Sieh dir live alle Ideen, Verbesserungen und Rückmeldungen aus Shiori an.",
@@ -4119,7 +4119,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "{n} no total",
     ja: "全{n}話",
   },
-  "{n} notés par vous": {
+  "{n} notés par toi": {
     en: "{n} rated by you",
     es: "{n} puntuados por ti",
     de: "{n} von dir bewertet",
@@ -4175,7 +4175,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Buscar um episódio (ex. 10)...",
     ja: "エピソードを検索（例: 10）...",
   },
-  "Cliquez sur un épisode pour voir son résumé détaillé, sa note externe et ajouter votre propre note.": {
+  "Clique sur un épisode pour voir son résumé détaillé, sa note externe et ajouter ta propre note.": {
     en: "Click any episode to read its detailed synopsis, see its external rating, and add your own score.",
     es: "Haz clic en un episodio para ver su sinopsis detallada, su nota externa y añadir tu propia puntuación.",
     de: "Klicke auf eine Episode, um die ausführliche Zusammenfassung, externe Bewertung und deine eigene Note hinzuzufügen.",
@@ -4263,7 +4263,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Não foi possível salvar a nota.",
     ja: "評価を保存できませんでした。",
   },
-  "Le détail épisode par épisode n'est pas encore indexé pour cette entrée, mais vous pouvez consulter la fiche officielle sur IMDb.": {
+  "Le détail épisode par épisode n'est pas encore indexé pour cette entrée, mais tu peux consulter la fiche officielle sur IMDb.": {
     en: "Episode-by-episode details aren't indexed for this entry yet, but you can view the official page directly on IMDb.",
     es: "El detalle episodio por episodio aún no está indexado para esta entrada, pero puedes consultar la ficha oficial en IMDb.",
     de: "Episodendetails sind für diesen Titel noch nicht indexiert, aber du kannst die offizielle Seite direkt auf IMDb ansehen.",
@@ -4375,7 +4375,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Sinopse detalhada do episódio",
     ja: "エピソードの詳細あらすじ",
   },
-  "Sauvegardé sur cet appareil (connectez-vous pour partager).": {
+  "Sauvegardé sur cet appareil (connecte-toi pour partager).": {
     en: "Saved on this device (sign in to share with the community).",
     es: "Guardado en este dispositivo (inicia sesión para compartir).",
     de: "Auf diesem Gerät gespeichert (zum Teilen anmelden).",
@@ -4455,7 +4455,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Sem estatísticas ainda",
     ja: "まだ統計データがありません",
   },
-  "Ajoutez quelques animés ou mangas à votre bibliothèque pour voir automatiquement votre temps passé, vos genres préférés et vos notes.": {
+  "Ajoute quelques animés ou mangas à ta bibliothèque pour voir automatiquement ton temps passé, tes genres préférés et tes notes.": {
     en: "Add a few anime or manga to your library to automatically see your watch time, favorite genres, and ratings.",
     es: "Añade algunos animes o mangas a tu biblioteca para ver automáticamente tu tiempo invertido, géneros favoritos y notas.",
     de: "Füge deiner Bibliothek einige Anime oder Manga hinzu, um automatisch deine Zeit, Lieblingsgenres und Bewertungen zu sehen.",
@@ -4511,7 +4511,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "votos",
     ja: "票",
   },
-  "Votre avis sur cet épisode (optionnel)...": {
+  "Ton avis sur cet épisode (optionnel)...": {
     en: "Your thoughts on this episode (optional)...",
     es: "Tu opinión sobre este episodio (opcional)...",
     de: "Deine Meinung zu dieser Episode (optional)...",
@@ -4519,7 +4519,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Sua opinião sobre este episódio (opcional)...",
     ja: "このエピソードの感想（任意）...",
   },
-  "Votre note": {
+  "Ta note": {
     en: "Your rating",
     es: "Tu nota",
     de: "Deine Note",
@@ -4527,7 +4527,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Sua nota",
     ja: "あなたの評価",
   },
-  "Vous préférez consulter les critiques directement sur IMDb ?": {
+  "Tu préfères consulter les critiques directement sur IMDb ?": {
     en: "Prefer reading reviews directly on IMDb?",
     es: "¿Prefieres consultar las reseñas directamente en IMDb?",
     de: "Möchtest du Bewertungen lieber direkt auf IMDb lesen?",
@@ -4919,7 +4919,7 @@ export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
     pt: "Nudez indicada (AniList)",
     ja: "ヌード表示（AniList）",
   },
-  "Nudité signalée par la communauté AniList (vérifiez le contenu selon les chapitres).": {
+  "Nudité signalée par la communauté AniList (vérifie le contenu selon les chapitres).": {
     en: "Nudity flagged by the AniList community (varies by chapter).",
     es: "Desnudez señalada por la comunidad de AniList (varía según los capítulos).",
     de: "Von der AniList-Community als Nacktheit markiert (je nach Kapitel unterschiedlich).",

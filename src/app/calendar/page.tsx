@@ -9,7 +9,7 @@ export const revalidate = 180;
 export const metadata: Metadata = {
   title: "Calendrier des sorties d'animés",
   description:
-    "Jour et heure de sortie des épisodes de la semaine, convertis à votre heure locale, et programme des saisons d'animés.",
+    "Jour et heure de sortie des épisodes de la semaine, convertis à ton heure locale, et programme des saisons d'animés.",
   alternates: { canonical: "/calendar" },
 };
 

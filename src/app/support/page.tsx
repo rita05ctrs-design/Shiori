@@ -6,7 +6,7 @@ import { SupportClient } from "@/components/support/SupportClient";
 export const metadata: Metadata = {
   title: "Soutenir Shiori",
   description:
-    "Découvrez le projet indépendant Shiori créé par 6t79, soutenez le financement d'Antigravity sur Ko-fi et obtenez le badge Supporter.",
+    "Découvre le projet indépendant Shiori créé par 6t79, soutiens le financement d'Antigravity sur Ko-fi et obtiens le badge Supporter.",
   alternates: { canonical: "/support" },
 };
 

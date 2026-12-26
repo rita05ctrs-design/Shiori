@@ -114,7 +114,7 @@ function classifyTranscribeError(err: unknown, apiKey: string): TranscribeDiagno
   ) {
     return {
       status,
-      shortReason: "Clé API Gemini invalide ou refusée (vérifiez GEMINI_API_KEY).",
+      shortReason: "Clé API Gemini invalide ou refusée (vérifie GEMINI_API_KEY).",
       rawMessage: raw,
       isFatalKeyError: true,
       priority: 100,
@@ -124,7 +124,7 @@ function classifyTranscribeError(err: unknown, apiKey: string): TranscribeDiagno
   if (status === 429 || /resource_exhausted|quota|rate limit/i.test(lower)) {
     return {
       status,
-      shortReason: "Quota Gemini temporairement dépassé. Réessayez dans quelques secondes.",
+      shortReason: "Quota Gemini temporairement dépassé. Réessaie dans quelques secondes.",
       rawMessage: raw,
       isFatalKeyError: false,
       priority: 80,
@@ -134,7 +134,7 @@ function classifyTranscribeError(err: unknown, apiKey: string): TranscribeDiagno
   if (status === 503 || /high demand|overloaded|service unavailable/i.test(lower)) {
     return {
       status,
-      shortReason: "Serveurs Google Gemini momentanément surchargés (503). Réessayez.",
+      shortReason: "Serveurs Google Gemini momentanément surchargés (503). Réessaie.",
       rawMessage: raw,
       isFatalKeyError: false,
       priority: 70,
@@ -144,7 +144,7 @@ function classifyTranscribeError(err: unknown, apiKey: string): TranscribeDiagno
   if (status === 400 || /invalid_argument|unsupported/i.test(lower)) {
     return {
       status,
-      shortReason: "Format audio refusé par Gemini. Essayez d'enregistrer un peu plus longtemps.",
+      shortReason: "Format audio refusé par Gemini. Essaie d'enregistrer un peu plus longtemps.",
       rawMessage: raw,
       isFatalKeyError: false,
       priority: 60,
@@ -163,7 +163,7 @@ function classifyTranscribeError(err: unknown, apiKey: string): TranscribeDiagno
 
   return {
     status,
-    shortReason: "Erreur lors de la transcription audio Gemini. Réessayez.",
+    shortReason: "Erreur lors de la transcription audio Gemini. Réessaie.",
     rawMessage: raw,
     isFatalKeyError: false,
     priority: 40,
@@ -206,7 +206,7 @@ export async function POST(request: NextRequest) {
   const audioSize = fileField.size;
   if (audioSize < 120) {
     return NextResponse.json(
-      { error: "Enregistrement trop court. Maintenez la parole au moins une seconde." },
+      { error: "Enregistrement trop court. Maintiens la parole au moins une seconde." },
       { status: 400 }
     );
   }

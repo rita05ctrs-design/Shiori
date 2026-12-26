@@ -368,7 +368,7 @@ export function ShioriAiChatPanel({
       if (!isSpeechSynthesisSupported()) {
         toast({
           title: "Lecture vocale indisponible",
-          description: "Votre navigateur ne prend pas en charge la synthèse vocale.",
+          description: "Ton navigateur ne prend pas en charge la synthèse vocale.",
           variant: "info",
         });
         return;
@@ -411,7 +411,7 @@ export function ShioriAiChatPanel({
     if (!speechOutputSupported) {
       toast({
         title: "Synthèse vocale indisponible",
-        description: "Votre navigateur ne prend pas en charge la lecture à voix haute.",
+        description: "Ton navigateur ne prend pas en charge la lecture à voix haute.",
         variant: "info",
       });
       return;
@@ -426,7 +426,7 @@ export function ShioriAiChatPanel({
         title: next ? "Réponse vocale activée" : "Réponse vocale désactivée",
         description: next
           ? "Shiori IA lira ses réponses à voix haute."
-          : "Vous pouvez toujours cliquer sur Écouter sous chaque réponse.",
+          : "Tu peux toujours cliquer sur Écouter sous chaque réponse.",
         variant: "info",
         durationMs: 3200,
       });
@@ -495,7 +495,7 @@ export function ShioriAiChatPanel({
       const msg =
         typeof window !== "undefined" && !window.isSecureContext
           ? "L'accès au microphone nécessite une connexion sécurisée (HTTPS ou localhost)."
-          : "Votre navigateur ne prend pas en charge l'enregistrement vocal (MediaRecorder indisponible).";
+          : "Ton navigateur ne prend pas en charge l'enregistrement vocal (MediaRecorder indisponible).";
       setVoiceStatus("error");
       setVoiceErrorMsg(msg);
       toast({
@@ -559,7 +559,7 @@ export function ShioriAiChatPanel({
       recorder.onerror = () => {
         audioChunksRef.current = [];
         releaseAudioResources();
-        const msg = "Erreur pendant l'enregistrement audio. Réessayez.";
+        const msg = "Erreur pendant l'enregistrement audio. Réessaie.";
         setVoiceStatus("error");
         setVoiceErrorMsg(msg);
       };
@@ -578,7 +578,7 @@ export function ShioriAiChatPanel({
         const audioBlob = new Blob(chunks, { type: finalMime });
         if (audioBlob.size < 120) {
           const msg =
-            "Enregistrement trop court. Parlez au moins une seconde puis cliquez pour envoyer.";
+            "Enregistrement trop court. Parle au moins une seconde puis clique pour envoyer.";
           setVoiceStatus("error");
           setVoiceErrorMsg(msg);
           return;
@@ -627,7 +627,7 @@ export function ShioriAiChatPanel({
           const transcribed = typeof data?.text === "string" ? data.text.trim() : "";
           if (!transcribed) {
             const msg =
-              "Aucune parole détectée dans l'enregistrement. Réessayez en parlant près du micro.";
+              "Aucune parole détectée dans l'enregistrement. Réessaie en parlant près du micro.";
             setVoiceStatus("error");
             setVoiceErrorMsg(msg);
             return;
@@ -873,7 +873,7 @@ export function ShioriAiChatPanel({
                   ...m,
                   content:
                     m.content ||
-                    "Désolé, je n'ai pas pu générer de réponse pour le moment. Réessayez dans un instant.",
+                    "Désolé, je n'ai pas pu générer de réponse pour le moment. Réessaie dans un instant.",
                   streaming: false,
                 }
               : m
@@ -990,7 +990,7 @@ export function ShioriAiChatPanel({
     if (prevMessages.length > 0 && !prevSavedId) {
       toast({
         title: tr("Conversation effacée"),
-        description: tr("Vous pouvez la restaurer ou démarrer un nouveau chat."),
+        description: tr("Tu peux la restaurer ou démarrer un nouveau chat."),
         variant: "default",
         durationMs: 5000,
         action: {

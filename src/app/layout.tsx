@@ -41,7 +41,7 @@ const cormorant = localFont({
 const SITE_URL = "https://shiori-lac.vercel.app";
 const SITE_TITLE = "Shiori — Suivi Anime & Manga";
 const SITE_DESCRIPTION =
-  "Retrouvez votre épisode, la date du prochain et où le regarder. Importez votre liste AniList ou MyAnimeList. Gratuit, en français et sans compte obligatoire.";
+  "Retrouve ton épisode, la date du prochain et où le regarder. Importe ta liste AniList ou MyAnimeList. Gratuit, en français et sans compte obligatoire.";
 
 export const viewport: Viewport = {
   width: "device-width",

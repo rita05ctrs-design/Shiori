@@ -19,7 +19,7 @@ export default function GlobalError({
               Interruption temporaire de Shiori
             </h1>
             <p className="text-sm text-[#9EA4B8] leading-relaxed">
-              Une erreur critique est survenue lors du chargement de l&apos;application. Vos données sauvegardées ne sont pas affectées.
+              Une erreur critique est survenue lors du chargement de l&apos;application. Tes données sauvegardées ne sont pas affectées.
             </p>
           </div>
           <div className="flex items-center justify-center gap-3">

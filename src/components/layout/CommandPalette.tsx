@@ -37,7 +37,7 @@ type SearchScope = "ALL" | MediaType;
 
 const QUICK_ROUTES = [
   { href: "/library", label: "Ma Bibliothèque", sub: "En cours, Terminés et À voir", icon: Library },
-  { href: "/library?favorites=1", label: "Mes Favoris", sub: "Vos coups de cœur classés", icon: Heart },
+  { href: "/library?favorites=1", label: "Mes Favoris", sub: "Tes coups de cœur classés", icon: Heart },
   { href: "/discover", label: "Découvrir", sub: "Explorer le catalogue animés & mangas", icon: Compass },
   { href: "/episodes", label: "Épisodes de la semaine", sub: "Suivi rapide +1 Vu", icon: CalendarDays },
   { href: "/stats", label: "Statistiques", sub: "Notes, genres et temps passé", icon: BarChart3 },
@@ -308,7 +308,7 @@ export function CommandPalette() {
               {localMatches.length > 0 && (
                 <div>
                   <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7D8296]">
-                    {tr("Dans votre bibliothèque")}
+                    {tr("Dans ta bibliothèque")}
                   </p>
                   <div className="space-y-1">
                     {localMatches.map((entry) => (

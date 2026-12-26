@@ -107,7 +107,7 @@ export function StatsCoreCharts({ statusData, scoreBuckets }: StatsCoreChartsPro
       <div className="lg:col-span-7 rounded-2xl card-surface p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold text-white">
-            {tr("Répartition de vos notes")}
+            {tr("Répartition de tes notes")}
           </h2>
           <span className="text-xs font-mono text-[#858A9E]">{tr("Note / 10")}</span>
         </div>
@@ -229,7 +229,7 @@ export function StatsAdvancedCharts({
 
         {!hasMonthlyActivity ? (
           <div className="h-52 flex items-center justify-center text-sm text-[#7D8296] text-center px-4">
-            {tr("Vos mises à jour apparaîtront mois par mois ici.")}
+            {tr("Tes mises à jour apparaîtront mois par mois ici.")}
           </div>
         ) : (
           <div className="h-56 w-full">

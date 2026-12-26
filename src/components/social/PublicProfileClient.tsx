@@ -357,7 +357,7 @@ export function PublicProfileClient({ username }: PublicProfileClientProps) {
           <div className="flex items-center gap-2.5">
             <Ban className="w-4 h-4 text-rose-300 shrink-0" />
             <span>
-              {tr("Vous avez bloqué @{username}.", { username: displayProfile.username })}
+              {tr("Tu as bloqué @{username}.", { username: displayProfile.username })}
             </span>
           </div>
           <button
@@ -873,7 +873,7 @@ export function PublicProfileClient({ username }: PublicProfileClientProps) {
                 maxLength={500}
                 value={reportDetails}
                 onChange={(e) => setReportDetails(e.target.value)}
-                placeholder={tr("Précisez ce qui vous pose problème...")}
+                placeholder={tr("Précise ce qui te pose problème...")}
                 className="w-full px-3 py-2 rounded-xl bg-obsidian/80 border border-white/[0.1] text-base sm:text-xs text-white placeholder:text-[#656A7E] focus:outline-none focus:border-amber-400"
               />
             </div>

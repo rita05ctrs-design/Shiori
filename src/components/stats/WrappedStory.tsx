@@ -59,7 +59,7 @@ export function WrappedStory({
 
   const slides: React.ReactNode[] = [
     <>
-      <p className={label}>{tr("Votre année en")}</p>
+      <p className={label}>{tr("Ton année en")}</p>
       <p className={big}>{wrapped.year}</p>
       <p className={label}>{tr("{n} titres suivis", { n: wrapped.titlesTracked })}</p>
     </>,
@@ -87,14 +87,14 @@ export function WrappedStory({
         <p className={label}>{tr("heures dans d'autres mondes")}</p>
         {busiestMonth && (
           <p className="text-sm text-[#9A9EAE]">
-            {tr("Votre mois le plus intense : {month}", { month: busiestMonth })}
+            {tr("Ton mois le plus intense : {month}", { month: busiestMonth })}
           </p>
         )}
       </>
     ),
     wrapped.topGenres.length > 0 && (
       <>
-        <p className={label}>{tr("Vos genres de l'année")}</p>
+        <p className={label}>{tr("Tes genres de l'année")}</p>
         <ol className="space-y-2">
           {wrapped.topGenres.slice(0, 3).map((g, i) => (
             <li
@@ -113,7 +113,7 @@ export function WrappedStory({
     ),
     covers.length > 0 && (
       <>
-        <p className={label}>{tr("Vos préférés")}</p>
+        <p className={label}>{tr("Tes préférés")}</p>
         <ol className="flex items-start justify-center gap-3 sm:gap-6">
           {covers.map((item, i) => (
             <li
@@ -133,7 +133,7 @@ export function WrappedStory({
       </>
     ),
     <>
-      <p className={label}>{tr("Votre profil de l'année")}</p>
+      <p className={label}>{tr("Ton profil de l'année")}</p>
       <p className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white">
         {tr(wrapped.archetype.title)}
       </p>

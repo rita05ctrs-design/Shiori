@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const actor = await resolveServerActor();
   if (actor.source !== "supabase") {
-    return NextResponse.json({ error: "Connectez-vous pour participer." }, { status: 401 });
+    return NextResponse.json({ error: "Connecte-toi pour participer." }, { status: 401 });
   }
   const limit = checkRateLimit(`episode:comment:${actor.id}`, 10, 60_000);
   if (!limit.ok) return rateLimitResponse(limit.retryAfterSec);

@@ -582,7 +582,7 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
               {userRatedCount > 0 && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#FDE68A]">
                   <Star className="w-3 h-3 fill-[#F5C518] text-[#F5C518]" />
-                  <span>{tr("{n} notés par vous", { n: userRatedCount })}</span>
+                  <span>{tr("{n} notés par toi", { n: userRatedCount })}</span>
                 </span>
               )}
               {!loading && !bestEpisode && episodes.length === 0 && guide?.imdbUrl && (
@@ -593,7 +593,7 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
             </div>
           ) : (
             <p className="text-xs text-[#8E93A6]">
-              {tr("Cliquez sur un épisode pour voir son résumé détaillé, sa note externe et ajouter votre propre note.")}
+              {tr("Clique sur un épisode pour voir son résumé détaillé, sa note externe et ajouter ta propre note.")}
             </p>
           )}
         </div>
@@ -652,7 +652,7 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
       ) : episodes.length === 0 ? (
         <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="text-xs text-[#A5A9BB]">
-            {tr("Le détail épisode par épisode n'est pas encore indexé pour cette entrée, mais vous pouvez consulter la fiche officielle sur IMDb.")}
+            {tr("Le détail épisode par épisode n'est pas encore indexé pour cette entrée, mais tu peux consulter la fiche officielle sur IMDb.")}
           </p>
           {guide?.imdbUrl && (
             <a
@@ -689,7 +689,7 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
                 <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#F5C518]/12 border border-[#F5C518]/35 text-[11px] font-semibold text-[#FDE68A]">
                   <Star className="w-3 h-3 fill-[#F5C518] text-[#F5C518]" />
                   <span>
-                    {tr("{n} notés par vous", { n: userRatedCount })}
+                    {tr("{n} notés par toi", { n: userRatedCount })}
                   </span>
                 </span>
               )}
@@ -787,7 +787,7 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
                     </span>
                     {myScore !== null && (
                       <span
-                        title={`${tr("Votre note")} : ${myScore}/10`}
+                        title={`${tr("Ta note")} : ${myScore}/10`}
                         className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#F5C518] text-[#090A0F] text-[8px] font-black flex items-center justify-center shadow"
                       >
                         ★
@@ -1056,7 +1056,7 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
                   {/* User Personal Score */}
                   <div className="rounded-2xl bg-white/[0.04] border border-white/[0.1] p-3 text-center">
                     <p className="text-[10px] font-mono uppercase tracking-wider text-[#B8BCCB]">
-                      {tr("Votre note")}
+                      {tr("Ta note")}
                     </p>
                     <p className="text-lg sm:text-xl font-mono font-extrabold text-[#F5C518] mt-1">
                       {myRatings[activeEpisode.number]
@@ -1130,7 +1130,7 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
                     maxLength={400}
                     value={draftReview}
                     onChange={(e) => setDraftReview(e.target.value)}
-                    placeholder={tr("Votre avis sur cet épisode (optionnel)...")}
+                    placeholder={tr("Ton avis sur cet épisode (optionnel)...")}
                     className="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/[0.1] focus:border-[#F5C518]/60 focus:outline-none text-base sm:text-xs text-white placeholder:text-[#666B7D] resize-none"
                   />
 
@@ -1138,7 +1138,7 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
                     <span className="text-[10.5px] text-[#858A9E]">
                       {isAuthenticated
                         ? tr("Synchronisé avec la communauté Shiori.")
-                        : tr("Sauvegardé sur cet appareil (connectez-vous pour partager).")}
+                        : tr("Sauvegardé sur cet appareil (connecte-toi pour partager).")}
                     </span>
                     <div className="flex items-center gap-2">
                       {myRatings[activeEpisode.number] && (
@@ -1228,7 +1228,7 @@ export function EpisodesImdbSection({ media }: EpisodesImdbSectionProps) {
                 {(activeEpisode.imdbEpisodeUrl || guide?.imdbUrl) && (
                   <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08]">
                     <span className="text-[11px] text-[#8E93A6]">
-                      {tr("Vous préférez consulter les critiques directement sur IMDb ?")}
+                      {tr("Tu préfères consulter les critiques directement sur IMDb ?")}
                     </span>
                     <a
                       href={activeEpisode.imdbEpisodeUrl || guide?.imdbUrl || "#"}

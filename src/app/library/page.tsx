@@ -764,7 +764,7 @@ function LibraryPageInner() {
             {
               id: "anime" as const,
               label: tr("Animés"),
-              sub: tr("Votre collection d'animés"),
+              sub: tr("Ta collection d'animés"),
               icon: Tv,
               accent: "text-sky-400",
               badge: spaceStats.animeCount,

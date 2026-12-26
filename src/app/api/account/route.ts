@@ -27,7 +27,7 @@ export async function GET() {
   const actor = await resolveServerActor();
   if (!isAuthenticatedActor(actor)) {
     return NextResponse.json(
-      { error: "Authentification requise pour exporter vos données." },
+      { error: "Authentification requise pour exporter tes données." },
       { status: 401 }
     );
   }
@@ -74,7 +74,7 @@ export async function GET() {
     if (results.some((res) => res.error)) {
       console.error("[account] export failed", results.map((res) => res.error?.code ?? null));
       return NextResponse.json(
-        { error: "Export incomplet, réessayez dans un instant." },
+        { error: "Export incomplet, réessaie dans un instant." },
         { status: 502 }
       );
     }
@@ -157,7 +157,7 @@ export async function DELETE(request: NextRequest) {
   const actor = await resolveServerActor();
   if (!isAuthenticatedActor(actor)) {
     return NextResponse.json(
-      { error: "Authentification requise pour supprimer votre compte." },
+      { error: "Authentification requise pour supprimer ton compte." },
       { status: 401 }
     );
   }
@@ -171,7 +171,7 @@ export async function DELETE(request: NextRequest) {
   const confirmation = String(body?.confirmation ?? "").trim().toUpperCase();
   if (confirmation !== "SUPPRIMER") {
     return NextResponse.json(
-      { error: 'Confirmation requise : envoyez { "confirmation": "SUPPRIMER" }.' },
+      { error: 'Confirmation requise : envoie { "confirmation": "SUPPRIMER" }.' },
       { status: 400 }
     );
   }
@@ -196,7 +196,7 @@ export async function DELETE(request: NextRequest) {
     if (failure) {
       console.error("[account] deletion failed", failure.message);
       return NextResponse.json(
-        { error: "La suppression a échoué : votre compte existe toujours. Réessayez plus tard." },
+        { error: "La suppression a échoué : ton compte existe toujours. Réessaie plus tard." },
         { status: 502 }
       );
     }
@@ -209,7 +209,7 @@ export async function DELETE(request: NextRequest) {
       mode: "supabase",
       profileDeleted: true,
       authUserDeleted: true,
-      note: "Votre compte et toutes les données associées ont été supprimés définitivement.",
+      note: "Ton compte et toutes les données associées ont été supprimés définitivement.",
     });
     await clearAniListConnection(res).catch(() => {});
     return res;
@@ -233,7 +233,7 @@ export async function DELETE(request: NextRequest) {
     mode: "account",
     profileDeleted: true,
     authUserDeleted: true,
-    note: "Votre compte et toutes les données associées ont été supprimés définitivement.",
+    note: "Ton compte et toutes les données associées ont été supprimés définitivement.",
   });
 
   res.cookies.set(SESSION_COOKIE_NAME, "", {

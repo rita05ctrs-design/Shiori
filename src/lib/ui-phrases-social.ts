@@ -120,7 +120,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Projeto Independente",
     ja: "インディープロジェクト",
   },
-  "Aidez Shiori (栞) à rester libre et indépendant.": {
+  "Aide Shiori (栞) à rester libre et indépendant.": {
     en: "Help Shiori (栞) stay free and independent.",
     es: "Ayuda a Shiori (栞) a seguir siendo libre e independiente.",
     de: "Hilf Shiori (栞), frei und unabhängig zu bleiben.",
@@ -160,7 +160,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Link de doação em breve",
     ja: "支援リンクは近日公開予定",
   },
-  "La plateforme de soutien n'est pas encore reliée sur cette instance. En attendant son ouverture officielle, la meilleure façon d'aider Shiori est de partager le site avec vos amis et de faire vivre la communauté !": {
+  "La plateforme de soutien n'est pas encore reliée sur cette instance. En attendant son ouverture officielle, la meilleure façon d'aider Shiori est de partager le site avec tes amis et de faire vivre la communauté !": {
     en: "The support platform is not yet linked on this instance. Until it opens, the best way to help Shiori is to share the site with friends and enjoy the community!",
     es: "La plataforma de apoyo aún no está vinculada en esta instancia. Mientras tanto, la mejor forma de ayudar a Shiori es compartirlo con amigos y participar en la comunidad.",
     de: "Die Unterstützungsplattform ist auf dieser Instanz noch nicht verbunden. Bis dahin hilfst du Shiori am besten, indem du die Seite mit Freunden teilst!",
@@ -184,7 +184,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Transparência total",
     ja: "完全な透明性",
   },
-  "À quoi sert votre soutien ?": {
+  "À quoi sert ton soutien ?": {
     en: "How is your support used?",
     es: "¿En qué se utiliza tu apoyo?",
     de: "Wofür wird deine Unterstützung verwendet?",
@@ -216,7 +216,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Hospedagem e Nuvem",
     ja: "ホスティング・クラウド",
   },
-  "Financement de l'hébergement, de la base Supabase, de la synchronisation de votre bibliothèque et de la messagerie communautaire 24h/24.": {
+  "Financement de l'hébergement, de la base Supabase, de la synchronisation de ta bibliothèque et de la messagerie communautaire 24h/24.": {
     en: "Covers hosting, Supabase database, instant library sync, and 24/7 community messaging.",
     es: "Financia el alojamiento, la base Supabase, la sincronización de tu biblioteca y la mensajería 24/7.",
     de: "Deckt Hosting, Supabase-Datenbank, Bibliothekssynchronisation und Community-Nachrichten rund um die Uhr.",
@@ -288,7 +288,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Insígnia «Supporter»",
     ja: "「サポーター」バッジ",
   },
-  "Épinglable sur votre profil public et visible dans la communauté.": {
+  "Épinglable sur ton profil public et visible dans la communauté.": {
     en: "Pinnable on your public profile and visible across the community.",
     es: "Fijable en tu perfil público y visible en toda la comunidad.",
     de: "Auf deinem öffentlichen Profil anpinnbar und in der Community sichtbar.",
@@ -296,7 +296,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Fixável no seu perfil público e visível na comunidade.",
     ja: "公開プロフィールにピン留めでき、コミュニティ全体で表示されます。",
   },
-  "Déjà débloqué sur votre profil !": {
+  "Déjà débloqué sur ton profil !": {
     en: "Already unlocked on your profile!",
     es: "¡Ya desbloqueado en tu perfil!",
     de: "Bereits auf deinem Profil freigeschaltet!",
@@ -304,7 +304,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Já desbloqueado no seu perfil!",
     ja: "プロフィールで解放済み！",
   },
-  "Merci pour votre geste": {
+  "Merci pour ton geste": {
     en: "Thank you for your support",
     es: "Gracias por tu gesto",
     de: "Danke für deine Unterstützung",
@@ -312,7 +312,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Obrigado pelo seu gesto",
     ja: "ご支援ありがとうございます",
   },
-  "Comment obtenir le badge « Supporter » sur votre profil ?": {
+  "Comment obtenir le badge « Supporter » sur ton profil ?": {
     en: "How to get the “Supporter” badge on your profile?",
     es: "¿Cómo obtener la medalla «Supporter» en tu perfil?",
     de: "Wie bekommst du das „Supporter“-Abzeichen?",
@@ -320,7 +320,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Como obter a insígnia «Supporter» no seu perfil?",
     ja: "「サポーター」バッジの受け取り方",
   },
-  "Lors de votre don, indiquez simplement votre @pseudo Shiori dans le champ message (Ko-fi, Buy Me a Coffee ou PayPal).": {
+  "Lors de ton don, indique simplement ton @pseudo Shiori dans le champ message (Ko-fi, Buy Me a Coffee ou PayPal).": {
     en: "When donating, simply include your Shiori @username in the message box (Ko-fi, Buy Me a Coffee, or PayPal).",
     es: "Al donar, incluye simplemente tu @usuario de Shiori en el mensaje (Ko-fi, Buy Me a Coffee o PayPal).",
     de: "Gib bei deiner Spende einfach deinen Shiori-@Benutzernamen im Nachrichtenfeld an (Ko-fi, Buy Me a Coffee oder PayPal).",
@@ -328,7 +328,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Ao doar, informe seu @usuário do Shiori na mensagem (Ko-fi, Buy Me a Coffee ou PayPal).",
     ja: "支援時のメッセージ欄にあなたのShiori @ユーザー名を記載してください（Ko-fi・Buy Me a Coffee・PayPal）。",
   },
-  "Le créateur vérifie votre soutien et active manuellement le badge doré Supporter directement sur votre compte depuis l'administration Shiori.": {
+  "Le créateur vérifie ton soutien et active manuellement le badge doré Supporter directement sur ton compte depuis l'administration Shiori.": {
     en: "The creator verifies your support and manually enables the golden Supporter badge directly on your account.",
     es: "El creador verifica tu apoyo y activa manualmente la medalla dorada Supporter directamente en tu cuenta.",
     de: "Der Ersteller prüft deine Unterstützung und schaltet das goldene Supporter-Abzeichen direkt für dein Konto frei.",
@@ -336,7 +336,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "O criador verifica seu apoio e ativa manualmente a insígnia dourada Supporter direto na sua conta.",
     ja: "制作者がご支援を確認し、管理画面からアカウントへゴールドのサポーターバッジを手動付与します。",
   },
-  "Rendez-vous dans votre profil public pour épingler votre badge et le faire apparaître à côté de votre pseudo !": {
+  "Va dans ton profil public pour épingler ton badge et le faire apparaître à côté de ton pseudo !": {
     en: "Visit your public profile to pin your badge and showcase it next to your username!",
     es: "¡Visita tu perfil público para fijar tu medalla y lucirla junto a tu nombre!",
     de: "Besuche dein öffentliches Profil, um dein Abzeichen neben deinem Namen anzupinnen!",
@@ -370,7 +370,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
   },
 
   // === AuthModal ===
-  "Créer votre compte Shiori": {
+  "Créer ton compte Shiori": {
     en: "Create your Shiori account",
     es: "Crea tu cuenta de Shiori",
     de: "Erstelle dein Shiori-Konto",
@@ -386,7 +386,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Entrar no Shiori",
     ja: "Shioriにログイン",
   },
-  "Sauvegardez votre bibliothèque, vos notes et vos statistiques.": {
+  "Sauvegarde ta bibliothèque, tes notes et tes statistiques.": {
     en: "Save your library, ratings, and statistics.",
     es: "Guarda tu biblioteca, tus notas y tus estadísticas.",
     de: "Speichere deine Bibliothek, Bewertungen und Statistiken.",
@@ -394,7 +394,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Salve sua biblioteca, suas notas e estatísticas.",
     ja: "ライブラリ、評価、統計データを保存できます。",
   },
-  "Retrouvez votre collection et votre progression sauvegardée.": {
+  "Retrouve ta collection et ta progression sauvegardée.": {
     en: "Access your saved collection and progress.",
     es: "Recupera tu colección y progreso guardado.",
     de: "Greife auf deine gespeicherte Sammlung und Fortschritte zu.",
@@ -514,7 +514,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Importar minha biblioteca atual ({n} títulos)",
     ja: "現在のライブラリを引き継ぐ（{n}件）",
   },
-  "Décochez pour démarrer avec une bibliothèque vierge.": {
+  "Décoche pour démarrer avec une bibliothèque vierge.": {
     en: "Uncheck to start with an empty library.",
     es: "Desmarca para empezar con una biblioteca vacía.",
     de: "Deaktivieren für eine leere Bibliothek.",
@@ -556,7 +556,7 @@ export const UI_PHRASES_SOCIAL: Record<string, PhraseMap> = {
     pt: "Título (PT, EN, JP), sigla (snk, jjk)...",
     ja: "タイトル（日・英・ローマ字）、略称で検索...",
   },
-  "Dans votre bibliothèque": {
+  "Dans ta bibliothèque": {
     en: "In your library",
     es: "En tu biblioteca",
     de: "In deiner Bibliothek",

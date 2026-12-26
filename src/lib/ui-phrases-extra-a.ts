@@ -77,7 +77,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "9–10 ★",
     ja: "9–10 ★",
   },
-  "@pseudo de votre ami...": {
+  "@pseudo de ton ami...": {
     en: "Friend's @username...",
     es: "@usuario de tu amigo...",
     de: "@Benutzername deines Freundes...",
@@ -229,7 +229,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Mostrar mais (+{n})",
     ja: "さらに表示 (+{n})",
   },
-  "Affichez toutes les sorties et cliquez sur +1 pour ajouter instantanément les animés de la saison.": {
+  "Affiche toutes les sorties et clique sur +1 pour ajouter instantanément les animés de la saison.": {
     en: "View all releases and click +1 to instantly track this season's anime.",
     es: "Muestra todos los estrenos y pulsa +1 para añadir al instante los animes de la temporada.",
     de: "Alle Releases anzeigen und per +1 sofort die Saison-Anime verfolgen.",
@@ -269,7 +269,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Adicionar amigo",
     ja: "フレンド追加",
   },
-  "Ajouter un titre de votre bibliothèque aux favoris": {
+  "Ajouter un titre de ta bibliothèque aux favoris": {
     en: "Add a title from your library to favorites",
     es: "Añade un título de tu biblioteca a favoritos",
     de: "Einen Titel aus deiner Bibliothek zu Favoriten hinzufügen",
@@ -285,7 +285,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Adicionar {name} aos favoritos",
     ja: "{name} をお気に入りに追加",
   },
-  "Ajoutez des œuvres pour découvrir votre ADN.": {
+  "Ajoute des œuvres pour découvrir ton ADN.": {
     en: "Add titles to discover your genre DNA.",
     es: "Añade obras para descubrir tu ADN.",
     de: "Füge Titel hinzu, um deine DNA zu entdecken.",
@@ -293,7 +293,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Adicione obras para descobrir seu DNA.",
     ja: "作品を追加してあなたのジャンルDNAを発見しましょう。",
   },
-  "Ajoutez quelques œuvres à votre bibliothèque pour découvrir vos genres préférés.": {
+  "Ajoute quelques œuvres à ta bibliothèque pour découvrir tes genres préférés.": {
     en: "Add a few titles to your library to uncover your favorite genres.",
     es: "Añade algunas obras a tu biblioteca para descubrir tus géneros favoritos.",
     de: "Füge ein paar Titel zu deiner Bibliothek hinzu, um deine Lieblingsgenres zu sehen.",
@@ -301,7 +301,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Adicione algumas obras à sua biblioteca para descobrir seus gêneros favoritos.",
     ja: "ライブラリに作品を追加すると、お気に入りのジャンルが表示されます。",
   },
-  "Ajoutez un favori ou notez un titre pour partager votre activité avec la communauté.": {
+  "Ajoute un favori ou note un titre pour partager ton activité avec la communauté.": {
     en: "Favorite or rate a title to share your activity with the community.",
     es: "Añade un favorito o puntúa un título para compartir tu actividad con la comunidad.",
     de: "Markiere einen Favoriten oder bewerte einen Titel, um deine Aktivität zu teilen.",
@@ -501,7 +501,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Nenhum dublador favorito ainda.",
     ja: "お気に入りの声優はまだ登録されていません。",
   },
-  "Aucun animé épinglé. Recherchez un animé ci-dessous pour activer la Sélection Shiori.": {
+  "Aucun animé épinglé. Recherche un animé ci-dessous pour activer la Sélection Shiori.": {
     en: "No anime pinned. Search for an anime below to enable Shiori's Pick.",
     es: "Ningún anime fijado. Busca un anime abajo para activar la Selección Shiori.",
     de: "Kein Anime angepinnt. Suche unten nach einem Anime, um Shioris Wahl zu aktivieren.",
@@ -629,7 +629,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Nenhuma atividade pública registrada ainda.",
     ja: "公開アクティビティはまだ記録されていません。",
   },
-  "Aucune collection créée pour le moment. Ajoutez-y vos œuvres via le bouton d'édition rapide.": {
+  "Aucune collection créée pour le moment. Ajoutes-y tes œuvres via le bouton d'édition rapide.": {
     en: "No collections created yet. Add titles to them via the quick edit button.",
     es: "Aún no has creado colecciones. Añade tus obras desde el botón de edición rápida.",
     de: "Noch keine Sammlungen erstellt. Füge Titel über die Schnellbearbeitung hinzu.",
@@ -653,7 +653,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Nenhum dado anual disponível.",
     ja: "年別データはまだありません。",
   },
-  "Aucune entrée anime ou manga détectée. Vérifiez qu'il s'agit bien d'un export XML MyAnimeList.": {
+  "Aucune entrée anime ou manga détectée. Vérifie qu'il s'agit bien d'un export XML MyAnimeList.": {
     en: "No anime or manga entries detected. Make sure this is a valid MyAnimeList XML export.",
     es: "No se detectaron entradas de anime o manga. Comprueba que sea un archivo XML exportado de MyAnimeList.",
     de: "Keine Anime- oder Manga-Einträge gefunden. Prüfe, ob es ein gültiger MyAnimeList-XML-Export ist.",
@@ -829,7 +829,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Catálogo",
     ja: "カタログ",
   },
-  "Ce marque-page semble mener vers un chapitre inexistant. Revenez à l'accueil ou explorez le catalogue.": {
+  "Ce marque-page semble mener vers un chapitre inexistant. Reviens à l'accueil ou explore le catalogue.": {
     en: "This bookmark seems to lead to a missing chapter. Return home or explore the catalog.",
     es: "Este marcapáginas parece llevar a un capítulo inexistente. Vuelve al inicio o explora el catálogo.",
     de: "Dieses Lesezeichen führt wohl zu einem fehlenden Kapitel. Kehre zur Startseite zurück oder entdecke den Katalog.",
@@ -853,7 +853,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Este usuário optou por manter sua atividade privada.",
     ja: "このユーザーはアクティビティを非公開に設定しています。",
   },
-  "Cette page a rencontré une erreur temporaire. Vos données enregistrées dans Shiori restent intactes.": {
+  "Cette page a rencontré une erreur temporaire. Tes données enregistrées dans Shiori restent intactes.": {
     en: "This page encountered a temporary error. Your saved Shiori data remains safe.",
     es: "Esta página ha sufrido un error temporal. Tus datos guardados en Shiori siguen intactos.",
     de: "Auf dieser Seite ist ein vorübergehender Fehler aufgetreten. Deine Shiori-Daten sind sicher.",
@@ -957,7 +957,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Buscar um estúdio...",
     ja: "スタジオを検索...",
   },
-  "Chiffres globaux issus de votre dernier import AniList (peut inclure des révisions).": {
+  "Chiffres globaux issus de ton dernier import AniList (peut inclure des révisions).": {
     en: "Global totals from your latest AniList import (may include rewatches).",
     es: "Cifras globales de tu última importación de AniList (puede incluir re-visionados).",
     de: "Gesamtzahlen deines letzten AniList-Imports (kann Rewatches enthalten).",
@@ -989,7 +989,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Escolher posição",
     ja: "順位を選択",
   },
-  "Choisissez une atmosphère en un clic ou lancez la roulette pour découvrir un chef-d'œuvre hors de votre liste.": {
+  "Choisis une atmosphère en un clic ou lance la roulette pour découvrir un chef-d'œuvre hors de ta liste.": {
     en: "Pick a vibe in one click or spin the roulette to discover a masterpiece outside your list.",
     es: "Elige un ambiente en un clic o gira la ruleta para descubrir una obra maestra fuera de tu lista.",
     de: "Wähle per Klick eine Stimmung oder dreh das Roulette für ein Meisterwerk außerhalb deiner Liste.",
@@ -1029,7 +1029,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Ordenar meus favoritos",
     ja: "お気に入りを並べ替える",
   },
-  "Cliquez sur « Ajouter » ou sur le cœur d'un titre dans votre bibliothèque.": {
+  "Clique sur « Ajouter » ou sur le cœur d'un titre dans ta bibliothèque.": {
     en: 'Click "Add" or the heart icon on any title in your library.',
     es: 'Pulsa en "Añadir" o en el corazón de un título en tu biblioteca.',
     de: 'Klicke auf „Hinzufügen“ oder auf das Herz eines Titels in deiner Bibliothek.',
@@ -1165,7 +1165,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Conectar minha conta AniList",
     ja: "AniListアカウントを連携する",
   },
-  "Connectez votre compte AniList pour voir vos abonnements": {
+  "Connecte ton compte AniList pour voir tes abonnements": {
     en: "Connect your AniList account to view your Following feed",
     es: "Conecta tu cuenta de AniList para ver a quién sigues",
     de: "Verbinde dein AniList-Konto, um deinen Following-Feed zu sehen",
@@ -1189,7 +1189,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Conexão com AniList necessária",
     ja: "AniList連携が必要です",
   },
-  "Consultez la cloche en haut de l'écran.": {
+  "Consulte la cloche en haut de l'écran.": {
     en: "Check the bell icon at the top of the screen.",
     es: "Revisa la campana en la parte superior de la pantalla.",
     de: "Prüfe das Glockensymbol oben auf dem Bildschirm.",
@@ -1293,7 +1293,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Crítica e Favoritos",
     ja: "評価＆お気に入り",
   },
-  "Cumulez plusieurs genres pour affiner exactement le ton recherché.": {
+  "Cumule plusieurs genres pour affiner exactement le ton recherché.": {
     en: "Combine multiple genres to pinpoint the exact tone you want.",
     es: "Combina varios géneros para afinar exactamente el tono que buscas.",
     de: "Kombiniere mehrere Genres, um genau die gewünschte Stimmung zu treffen.",
@@ -1533,7 +1533,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Salvar esta conversa e os animes recomendados",
     ja: "この会話とおすすめアニメを保存",
   },
-  "Entrez un @pseudo ci-dessus ou parcourez les membres suggérés ci-dessous.": {
+  "Entre un @pseudo ci-dessus ou parcours les membres suggérés ci-dessous.": {
     en: "Enter a @username above or browse suggested members below.",
     es: "Introduce un @usuario arriba o explora los miembros sugeridos abajo.",
     de: "Gib oben einen @Benutzernamen ein oder stöbere unten in vorgeschlagenen Mitgliedern.",
@@ -1645,7 +1645,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Erro de usuários",
     ja: "ユーザー取得エラー",
   },
-  "Essayez un autre filtre ou passez sur Global AniList.": {
+  "Essaie un autre filtre ou passe sur Global AniList.": {
     en: "Try another filter or switch to Global AniList.",
     es: "Prueba otro filtro o cambia a Global AniList.",
     de: "Probiere einen anderen Filter oder wechsle zu Global AniList.",
@@ -1933,7 +1933,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Gestão de membros e insígnias especiais",
     ja: "メンバー＆限定バッジ管理",
   },
-  "Glissez-déposez une carte ou cliquez sur Place # pour choisir sa position exacte (#1 → #{total}).": {
+  "Glisse-dépose une carte ou clique sur Place # pour choisir sa position exacte (#1 → #{total}).": {
     en: "Drag and drop a card or click Rank # to pick its exact position (#1 → #{total}).",
     es: "Arrastra y suelta una tarjeta o pulsa Posición # para elegir su lugar exacto (#1 → #{total}).",
     de: "Ziehe eine Karte per Drag & Drop oder klicke auf Platz # für die genaue Position (#1 → #{total}).",
@@ -2085,7 +2085,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Não foi possível publicar no AniList.",
     ja: "AniListに投稿できませんでした。",
   },
-  "Indiquez votre pseudo AniList ci-dessus ou connectez votre compte AniList.": {
+  "Indique ton pseudo AniList ci-dessus ou connecte ton compte AniList.": {
     en: "Enter your AniList username above or connect your AniList account.",
     es: "Introduce tu usuario de AniList arriba o conecta tu cuenta.",
     de: "Gib oben deinen AniList-Benutzernamen ein oder verbinde dein Konto.",
@@ -2093,7 +2093,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Informe seu usuário AniList acima ou conecte sua conta.",
     ja: "上でAniListユーザー名を入力するか、アカウントを連携してください。",
   },
-  "Informez toute la communauté d'une nouveauté, d'un événement ou d'une maintenance.": {
+  "Informe toute la communauté d'une nouveauté, d'un événement ou d'une maintenance.": {
     en: "Notify the entire community about a feature, event, or maintenance.",
     es: "Informa a toda la comunidad sobre una novedad, evento o mantenimiento.",
     de: "Informiere die gesamte Community über Neuheiten, Events oder Wartungen.",
@@ -2141,7 +2141,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "O conteúdo foi removido da comunidade.",
     ja: "コンテンツをコミュニティから削除しました。",
   },
-  "Le fil « Abonnements » affiche en direct l'activité des amis que vous suivez sur AniList et vous permet aussi de liker, répondre et publier depuis Shiori.": {
+  "Le fil « Abonnements » affiche en direct l'activité des amis que tu suis sur AniList et te permet aussi de liker, répondre et publier depuis Shiori.": {
     en: 'The "Following" feed shows live activity from friends you follow on AniList and lets you like, reply, and post directly from Shiori.',
     es: 'El feed "Siguiendo" muestra en directo la actividad de tus amigos en AniList y te permite dar me gusta, responder y publicar desde Shiori.',
     de: 'Der Feed „Folge ich“ zeigt Live-Aktivitäten deiner AniList-Freunde und lässt dich direkt aus Shiori liken, antworten und posten.',
@@ -2197,7 +2197,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Histórias complexas, sombrias e cheias de mistério dominam sua seleção.",
     ja: "緻密でダークな謎解き・心理サスペンスが中心のラインナップ。",
   },
-  "Les sorties d'épisodes apparaîtront aussi sur votre appareil.": {
+  "Les sorties d'épisodes apparaîtront aussi sur ton appareil.": {
     en: "Episode releases will also appear on your device.",
     es: "Los estrenos de episodios también aparecerán en tu dispositivo.",
     de: "Neue Episoden erscheinen nun auch auf deinem Gerät.",
@@ -2213,7 +2213,7 @@ export const UI_PHRASES_EXTRA_A: Record<string, PhraseMap> = {
     pt: "Os lançamentos mais aguardados das próximas temporadas",
     ja: "来期以降の注目・期待作ラインナップ",
   },
-  "Les œuvres qui ont marqué votre sélection": {
+  "Les œuvres qui ont marqué ta sélection": {
     en: "The titles that defined your collection",
     es: "Las obras que marcaron tu selección",
     de: "Die Titel, die deine Sammlung geprägt haben",

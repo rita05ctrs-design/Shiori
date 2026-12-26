@@ -73,10 +73,10 @@ export function MoodCarousel({ activeMoodId, onSelectMood }: MoodCarouselProps) 
           </span>
           <div>
             <h2 className="text-sm sm:text-base font-semibold text-[#F4F3EE] leading-tight">
-              {tr("Quelle est votre envie ce soir ?")}
+              {tr("Quelle est ton envie ce soir ?")}
             </h2>
             <p className="text-[11.5px] text-[#83889C] hidden sm:block">
-              {tr("Appuyez sur une ambiance pour filtrer instantanément le catalogue")}
+              {tr("Appuie sur une ambiance pour filtrer instantanément le catalogue")}
             </p>
           </div>
         </div>

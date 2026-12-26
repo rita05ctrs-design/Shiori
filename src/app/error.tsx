@@ -27,7 +27,7 @@ export default function AppErrorBoundary({
             {tr("Quelque chose s'est mal passé")}
           </h1>
           <p className="text-sm text-[#9EA4B8] leading-relaxed">
-            {tr("Cette page a rencontré une erreur temporaire. Vos données enregistrées dans Shiori restent intactes.")}
+            {tr("Cette page a rencontré une erreur temporaire. Tes données enregistrées dans Shiori restent intactes.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-1">

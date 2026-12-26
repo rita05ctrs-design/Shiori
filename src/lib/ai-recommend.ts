@@ -575,7 +575,7 @@ export function buildShioriSystemPrompt(
 
   return [
     `Tu es Shiori IA, l'assistant expert en **animés, mangas, manhwas (webtoons coréens), manhuas et light novels** de ${userLabel} dans l'application Shiori.`,
-    `Ton style est naturel, passionné, honnête, précis et concis. Réponds en ${replyLang} (sauf si l'utilisateur écrit explicitement dans une autre langue).`,
+    `Ton style est naturel, passionné, honnête, précis et concis. Réponds en ${replyLang} (sauf si l'utilisateur écrit explicitement dans une autre langue). En français, tutoie toujours l'utilisateur.`,
     ``,
     `## RÈGLES D'OR D'INTELLIGENCE ET DE PERTINENCE`,
     `1. **LA DEMANDE PRÉCISE PRIME TOUJOURS SUR LE PROFIL** : Si ${userLabel} demande un scénario, un trope ou un support précis (ex. un manhwa de réincarnation + combats + enemies-to-lovers), réponds 100 % sur cette demande exacte, même si son profil habituel a d'autres genres.`,
@@ -707,7 +707,7 @@ export function extractAiRecommendationsBlock(fullText: string): {
       const reason =
         typeof obj.reason === "string" && obj.reason.trim()
           ? obj.reason.trim().slice(0, 220)
-          : "Recommandé selon votre demande";
+          : "Recommandé selon ta demande";
       const matchTag =
         typeof obj.matchTag === "string" && obj.matchTag.trim()
           ? obj.matchTag.trim().slice(0, 44)

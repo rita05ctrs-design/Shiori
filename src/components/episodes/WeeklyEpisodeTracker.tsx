@@ -763,10 +763,10 @@ export function WeeklyEpisodeTracker({
           {scope === "mylist" && myListRows.length === 0 ? (
             <>
               <p className="text-base font-semibold text-white">
-                {tr("Aucun anime en cours de diffusion dans votre liste pour l'instant.")}
+                {tr("Aucun anime en cours de diffusion dans ta liste pour l'instant.")}
               </p>
               <p className="text-xs text-[#858A9E] max-w-md mx-auto">
-                {tr("Affichez toutes les sorties et cliquez sur +1 pour ajouter instantanément les animés de la saison.")}
+                {tr("Affiche toutes les sorties et clique sur +1 pour ajouter instantanément les animés de la saison.")}
               </p>
               <button
                 type="button"

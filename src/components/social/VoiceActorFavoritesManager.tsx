@@ -62,7 +62,7 @@ export function VoiceActorFavoritesManager({
             {tr("Voice Actors favoris ({n})", { n: favoriteStaff.length })}
           </h2>
           <p className="text-xs text-[#8A8FA4] mt-0.5">
-            {tr("Recherchez vos doubleurs (Seiyuu) préférés et ajoutez-les en favoris pour les afficher sur votre profil public.")}
+            {tr("Recherche tes doubleurs (Seiyuu) préférés et ajoute-les en favoris pour les afficher sur ton profil public.")}
           </p>
         </div>
 
@@ -81,7 +81,7 @@ export function VoiceActorFavoritesManager({
       {favoriteStaff.length > 0 && (
         <div className="space-y-2.5">
           <p className="text-[10.5px] font-mono uppercase tracking-wider text-[#8E93A6]">
-            {tr("Vos favoris affichés sur votre profil public")}
+            {tr("Tes favoris affichés sur ton profil public")}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
             {favoriteStaff.map((staff) => (

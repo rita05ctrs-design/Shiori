@@ -473,7 +473,7 @@ export function FavoritesOrganizer({
                       toast({
                         title: tr("Classement favoris enregistré !"),
                         description: tr(
-                          "Votre Top #1 → dernier est sauvegardé et visible sur votre profil."
+                          "Ton Top #1 → dernier est sauvegardé et visible sur ton profil."
                         ),
                         variant: "success",
                       });
@@ -509,7 +509,7 @@ export function FavoritesOrganizer({
         <div className="rounded-2xl card-surface border border-white/[0.1] p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-white">
-              {tr("Ajouter un titre de votre bibliothèque aux favoris")}
+              {tr("Ajouter un titre de ta bibliothèque aux favoris")}
             </p>
             <button
               type="button"
@@ -525,7 +525,7 @@ export function FavoritesOrganizer({
               type="text"
               value={pickerQuery}
               onChange={(e) => setPickerQuery(e.target.value)}
-              placeholder={tr("Rechercher dans votre bibliothèque...")}
+              placeholder={tr("Rechercher dans ta bibliothèque...")}
               className="w-full h-9 pl-9 pr-3 rounded-xl bg-obsidian/80 border border-white/[0.09] text-base sm:text-xs text-white placeholder:text-[#656A7E] focus:outline-none focus:border-accent"
             />
           </div>
@@ -569,7 +569,7 @@ export function FavoritesOrganizer({
         <div className="rounded-2xl card-surface p-6 text-xs text-[#858A9E]">
           {tr("Aucun coup de cœur sélectionné dans cette catégorie pour le moment.")}
           {editable &&
-            ` ${tr("Cliquez sur « Ajouter » ou sur le cœur d'un titre dans votre bibliothèque.")}`}
+            ` ${tr("Clique sur « Ajouter » ou sur le cœur d'un titre dans ta bibliothèque.")}`}
         </div>
       ) : editable && editMode ? (
         /* LUXURY EDITORIAL PODIUM REORDER LIST */
@@ -578,7 +578,7 @@ export function FavoritesOrganizer({
             <p className="text-xs text-[#C2C6D8] flex items-center gap-2">
               <GripVertical className="w-4 h-4 text-accent shrink-0" />
               <span>
-                {tr("Glissez-déposez une carte ou cliquez sur Place # pour choisir sa position exacte (#1 → #{total}).", {
+                {tr("Glisse-dépose une carte ou clique sur Place # pour choisir sa position exacte (#1 → #{total}).", {
                   total: scopedFavorites.length,
                 })}
               </span>

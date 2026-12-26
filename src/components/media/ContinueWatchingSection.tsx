@@ -147,10 +147,10 @@ export function ContinueWatchingSection({
             </div>
             <p className="text-xs text-[#8A8FA4] mt-0.5">
               {mediaTypeFilter === "MANGA"
-                ? tr("Vos mangas, manhwas et manhuas en cours de lecture")
+                ? tr("Tes mangas, manhwas et manhuas en cours de lecture")
                 : mediaTypeFilter === "ANIME"
-                  ? tr("Vos animés en cours avec leur épisode diffusé en direct")
-                  : tr("Vos séries en cours avec leur épisode diffusé en direct")}
+                  ? tr("Tes animés en cours avec leur épisode diffusé en direct")
+                  : tr("Tes séries en cours avec leur épisode diffusé en direct")}
             </p>
           </div>
         </div>

@@ -296,7 +296,7 @@ export function ShioriWrappedCard() {
             Shiori Wrapped {wrapped.year}
           </h2>
           <p className="text-xs text-[#9EA3B5] mt-1">
-            {tr("Calculé d'après votre liste et vos notes.")}
+            {tr("Calculé d'après ta liste et tes notes.")}
           </p>
         </div>
 
@@ -516,7 +516,7 @@ export function ShioriWrappedCard() {
                 <div className="space-y-2.5">
                   {wrapped.topGenres.length === 0 ? (
                     <p className="text-xs text-[#8A8FA4]">
-                      {tr("Ajoutez des œuvres pour découvrir votre ADN.")}
+                      {tr("Ajoute des œuvres pour découvrir ton ADN.")}
                     </p>
                   ) : (
                     wrapped.topGenres.map((g, idx) => (
@@ -562,7 +562,7 @@ export function ShioriWrappedCard() {
                           score: wrapped.topStudio.avgScore.toFixed(1),
                         })
                       : tr("{n} œuvres suivies.", { n: wrapped.topStudio.count })
-                    : tr("Notez et suivez vos studios préférés pour révéler votre signature.")}
+                    : tr("Note et suis tes studios préférés pour révéler ta signature.")}
                 </p>
                 {wrapped.busiestMonth && busiestMonthLabel && (
                   <p className="text-[11px] font-mono text-[#9EA3B5] flex items-center gap-1.5 pt-1">
@@ -591,7 +591,7 @@ export function ShioriWrappedCard() {
                   {tr("Podium {year}", { year: wrapped.year })}
                 </p>
                 <h3 className="text-xl font-bold text-white mt-0.5">
-                  {tr("Les œuvres qui ont marqué votre sélection")}
+                  {tr("Les œuvres qui ont marqué ta sélection")}
                 </h3>
               </div>
 
@@ -640,10 +640,10 @@ export function ShioriWrappedCard() {
                   {tr("Prêt à partager")}
                 </p>
                 <h3 className="text-xl sm:text-2xl font-bold text-white">
-                  {tr("Votre affiche Shiori Wrapped {year}", { year: wrapped.year })}
+                  {tr("Ton affiche Shiori Wrapped {year}", { year: wrapped.year })}
                 </h3>
                 <p className="text-xs sm:text-sm text-[#9EA3B5] leading-relaxed">
-                  {tr("Téléchargez votre carte haute définition (1080×1350 PNG aux couleurs de votre thème actif) ou copiez votre résumé texte en un clic.")}
+                  {tr("Télécharge ta carte haute définition (1080×1350 PNG aux couleurs de ton thème actif) ou copie ton résumé texte en un clic.")}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 pt-2">
                   <button

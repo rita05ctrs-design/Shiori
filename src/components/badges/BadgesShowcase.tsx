@@ -126,7 +126,7 @@ export function BadgesShowcase({
           </span>
           {canReorder && orderedPinnedBadges.length > 1 && (
             <span className="text-[11px] text-[#858A9E]">
-              {tr("Utilisez les flèches ou glissez pour choisir l'ordre #1 → #3")}
+              {tr("Utilise les flèches ou glisse pour choisir l'ordre #1 → #3")}
             </span>
           )}
         </div>
@@ -308,7 +308,7 @@ export function BadgesShowcase({
               <p className="text-[11.5px] text-[#8D92A6] truncate">
                 {canPin
                   ? tr("{n} / 3 épinglés", { n: pinnedBadges.length })
-                  : tr("Aperçu compact · Cliquez pour tout voir")}
+                  : tr("Aperçu compact · Clique pour tout voir")}
               </p>
             </div>
           </div>
@@ -425,7 +425,7 @@ export function BadgesShowcase({
           <p className="text-xs text-[#8D92A6] max-w-2xl">
             {subtitle ||
               (canPin
-                ? tr("Épinglez jusqu'à 3 badges favoris à côté de votre pseudo.")
+                ? tr("Épingle jusqu'à 3 badges favoris à côté de ton pseudo.")
                 : tr("Trophées débloqués automatiquement selon l'historique de visionnage, de lecture et d'engagement."))}
           </p>
         </div>

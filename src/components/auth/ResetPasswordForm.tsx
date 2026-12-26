@@ -37,10 +37,10 @@ export function ResetPasswordForm() {
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (!updateError) setState("done");
       else if (updateError.code === "same_password")
-        setError(tr("Choisissez un mot de passe différent de l'ancien."));
-      else setError(tr("Mot de passe refusé. Essayez-en un plus long ou redemandez un lien."));
+        setError(tr("Choisis un mot de passe différent de l'ancien."));
+      else setError(tr("Mot de passe refusé. Essaies-en un plus long ou redemande un lien."));
     } catch {
-      setError(tr("Connexion impossible. Réessayez."));
+      setError(tr("Connexion impossible. Réessaie."));
     } finally {
       setSaving(false);
     }
@@ -53,8 +53,8 @@ export function ResetPasswordForm() {
       <div role="status" className="mt-3 text-sm text-[#A3A7B8] leading-relaxed">
         {state === "checking" && tr("Vérification du lien...")}
         {state === "expired" &&
-          tr("Ce lien a expiré ou a été ouvert dans un autre navigateur. Demandez-en un nouveau.")}
-        {state === "done" && tr("Mot de passe enregistré. Vous êtes connecté.")}
+          tr("Ce lien a expiré ou a été ouvert dans un autre navigateur. Demandes-en un nouveau.")}
+        {state === "done" && tr("Mot de passe enregistré. Tu es connecté.")}
       </div>
 
       {state === "ready" && (

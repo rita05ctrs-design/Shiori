@@ -574,7 +574,7 @@ export function MangaContinuationSection({ media }: MangaContinuationSectionProp
           {(() => {
             const noteText =
               effectiveMode === "personal" && userWatchedEp
-                ? tr("Estimation calibrée sur votre épisode {n}.", { n: userWatchedEp })
+                ? tr("Estimation calibrée sur ton épisode {n}.", { n: userWatchedEp })
                 : isReleasing && activeInfo.syncedEpisode
                   ? activeInfo.note ||
                     tr("Synchronisation temps réel sur l'épisode {n} diffusé.", {

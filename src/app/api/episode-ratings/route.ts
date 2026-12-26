@@ -30,13 +30,13 @@ export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
   const rl = checkRateLimit(`ep-rating:${ip}`, 30, 5 * 60 * 1000);
   if (!rl.ok) {
-    return rateLimitResponse(rl.retryAfterSec, "Trop de notations envoyées. Réessayez dans un instant.");
+    return rateLimitResponse(rl.retryAfterSec, "Trop de notations envoyées. Réessaie dans un instant.");
   }
 
   const actor = await resolveServerActor();
   if (!isAuthenticatedActor(actor)) {
     return NextResponse.json(
-      { error: "Connectez-vous pour synchroniser vos notes d'épisodes avec la communauté." },
+      { error: "Connecte-toi pour synchroniser tes notes d'épisodes avec la communauté." },
       { status: 401 }
     );
   }

@@ -122,7 +122,7 @@ export async function POST(request: NextRequest) {
 
     if (targetUserId === actor.id) {
       return NextResponse.json(
-        { error: "Vous ne pouvez pas vous bloquer vous-même." },
+        { error: "Tu ne peux pas te bloquer toi-même." },
         { status: 400 }
       );
     }

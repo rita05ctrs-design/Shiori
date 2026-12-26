@@ -66,7 +66,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "anime_first_step",
     title: "Premier Pas",
-    description: "Terminer votre tout premier animé sur Shiori.",
+    description: "Terminer ton tout premier animé sur Shiori.",
     category: "anime",
     rarity: "bronze",
     iconKey: "footprints",
@@ -76,7 +76,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "anime_explorer",
     title: "Explorateur",
-    description: "Terminer 10 animés dans votre bibliothèque.",
+    description: "Terminer 10 animés dans ta bibliothèque.",
     category: "anime",
     rarity: "silver",
     iconKey: "compass",
@@ -150,7 +150,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "manga_curious",
     title: "Lecteur Curieux",
-    description: "Lire ou archiver 5 mangas dans votre collection.",
+    description: "Lire ou archiver 5 mangas dans ta collection.",
     category: "manga",
     rarity: "bronze",
     iconKey: "book",
@@ -160,7 +160,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "manga_devourer",
     title: "Dévoreur de Chapitres",
-    description: "Explorer 25 mangas dans votre bibliothèque papier.",
+    description: "Explorer 25 mangas dans ta bibliothèque papier.",
     category: "manga",
     rarity: "gold",
     iconKey: "scroll",
@@ -180,7 +180,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "manga_archivist",
     title: "Archiviste Impérial",
-    description: "Lire 100 mangas différents dans votre collection.",
+    description: "Lire 100 mangas différents dans ta collection.",
     category: "manga",
     rarity: "legendary",
     iconKey: "bookmark",
@@ -294,7 +294,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "genres_12",
     title: "Caméléon des Genres",
-    description: "Explorer au moins 12 genres différents dans votre bibliothèque.",
+    description: "Explorer au moins 12 genres différents dans ta bibliothèque.",
     category: "milestone",
     rarity: "silver",
     iconKey: "palette",
@@ -314,7 +314,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "collection_500",
     title: "Grande Collection",
-    description: "Répertorier 500 animés et mangas dans votre bibliothèque Shiori.",
+    description: "Répertorier 500 animés et mangas dans ta bibliothèque Shiori.",
     category: "milestone",
     rarity: "gold",
     iconKey: "archive",
@@ -324,7 +324,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "collection_1000",
     title: "Panthéon Vivant",
-    description: "Rassembler 1 000 œuvres (animés & mangas) dans votre collection.",
+    description: "Rassembler 1 000 œuvres (animés & mangas) dans ta collection.",
     category: "milestone",
     rarity: "mythic",
     iconKey: "gem",
@@ -348,7 +348,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "critic_100",
     title: "Plume Aiguisée",
-    description: "Évaluer 100 œuvres avec votre propre barème critique.",
+    description: "Évaluer 100 œuvres avec ton propre barème critique.",
     category: "critic",
     rarity: "gold",
     iconKey: "pen",
@@ -398,7 +398,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "heart_collector",
     title: "Coup de Cœur",
-    description: "Ajouter 5 animés ou mangas dans vos favoris.",
+    description: "Ajouter 5 animés ou mangas dans tes favoris.",
     category: "critic",
     rarity: "silver",
     iconKey: "heart",
@@ -408,7 +408,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "heart_20",
     title: "Collectionneur Passionné",
-    description: "Réunir 20 coups de cœur dans votre sélection d'élite.",
+    description: "Réunir 20 coups de cœur dans ta sélection d'élite.",
     category: "critic",
     rarity: "gold",
     iconKey: "heart",
@@ -428,7 +428,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "seiyuu_connoisseur",
     title: "Mélomane des Voix",
-    description: "Mettre en lumière 10 Voice Actors légendaires sur votre profil.",
+    description: "Mettre en lumière 10 Voice Actors légendaires sur ton profil.",
     category: "critic",
     rarity: "legendary",
     iconKey: "mic",
@@ -442,7 +442,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: "known_face",
     title: "Visage Reconnu",
-    description: "Personnaliser votre profil avec un avatar unique.",
+    description: "Personnaliser ton profil avec un avatar unique.",
     category: "social",
     rarity: "bronze",
     iconKey: "camera",

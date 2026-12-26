@@ -3,7 +3,7 @@ import React from "react";
 
 export const metadata: Metadata = {
   title: "Paramètres",
-  description: "Gérez votre profil, confidentialité, thèmes, sauvegardes et synchronisations Shiori.",
+  description: "Gère ton profil, confidentialité, thèmes, sauvegardes et synchronisations Shiori.",
   robots: {
     index: false,
     follow: false,

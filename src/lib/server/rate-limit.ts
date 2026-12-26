@@ -85,7 +85,7 @@ export function rateLimitResponse(retryAfterSec: number, message?: string): Next
       ok: false,
       error:
         message ||
-        `Trop de requêtes effectuées. Veuillez patienter ${retryAfterSec} seconde${retryAfterSec > 1 ? "s" : ""} avant de réessayer.`,
+        `Trop de requêtes effectuées. Patiente ${retryAfterSec} seconde${retryAfterSec > 1 ? "s" : ""} avant de réessayer.`,
     },
     {
       status: 429,
