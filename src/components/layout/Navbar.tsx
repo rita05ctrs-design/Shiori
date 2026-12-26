@@ -345,7 +345,7 @@ export function Navbar() {
               title={`${t("nav.search")} (⌘K)`}
               className="group flex items-center justify-center gap-1.5 w-8.5 h-8.5 sm:w-9 sm:h-9 lg:w-auto lg:px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.11] hover:border-white/[0.2] transition-[transform,background-color,border-color,color] duration-200 hover:-translate-y-0.5 active:scale-95 text-xs text-[#D2D5E2] hover:text-white cursor-pointer"
             >
-              <Search className="w-3.5 h-3.5 text-accent-soft group-hover:text-white group-hover:rotate-[-10deg] group-hover:scale-110 transition-transform duration-200" />
+              <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-accent-soft group-hover:text-white group-hover:rotate-[-10deg] group-hover:scale-110 transition-transform duration-200" />
               <span className="hidden lg:inline">{t("nav.search")}</span>
               <kbd className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded bg-white/[0.07] text-[10px] font-mono text-[#9EA3B5] border border-white/[0.08]">
                 ⌘K

@@ -1513,7 +1513,7 @@ export function DiscoverClient({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("discover.searchPlaceholder")}
-              className="w-full h-10 pl-10 pr-9 rounded-xl bg-[#080A10] border border-white/[0.09] text-base sm:text-sm text-white placeholder:text-[#656A7E] focus:outline-none focus:border-accent/70 transition-all"
+              className="w-full h-12 sm:h-10 pl-10 pr-9 text-ellipsis rounded-xl bg-[#080A10] border border-white/[0.09] text-base sm:text-sm text-white placeholder:text-[#656A7E] focus:outline-none focus:border-accent/70 transition-all"
             />
             {search && (
               <motion.button

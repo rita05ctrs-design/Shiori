@@ -213,10 +213,6 @@ select {
     animation: shiori-route-enter-mobile 210ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
   }
 
-  html[data-popstate="true"] .shiori-route-enter {
-    animation: none !important;
-  }
-
   .card-surface {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
