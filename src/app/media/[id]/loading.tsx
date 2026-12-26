@@ -12,14 +12,14 @@ export default function MediaDetailLoading() {
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 -mt-28 sm:-mt-44 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
           {/* Left Poster + Card */}
-          <div className="lg:col-span-3 space-y-5">
-            <div data-poster-slot className="w-36 sm:w-56 lg:w-full aspect-[2/3] rounded-2xl bg-white/[0.06] border border-white/[0.1]" />
+          <div className="max-lg:contents lg:col-span-3 lg:space-y-5">
+            <div data-poster-slot className="max-lg:-order-3 w-36 sm:w-56 lg:w-full aspect-[2/3] rounded-2xl bg-white/[0.06] border border-white/[0.1]" />
             <div className="h-44 rounded-2xl card-surface" />
           </div>
 
           {/* Right Title + Genres + Synopsis */}
-          <div className="lg:col-span-9 space-y-6 pt-2 lg:pt-20">
-            <div className="space-y-3">
+          <div className="max-lg:contents lg:col-span-9 lg:space-y-6 lg:pt-20">
+            <div className="max-lg:-order-2 space-y-3">
               <div className="flex gap-2">
                 <div className="h-6 w-24 rounded-full bg-white/[0.06]" />
                 <div className="h-6 w-20 rounded-full bg-kinpaku/15" />

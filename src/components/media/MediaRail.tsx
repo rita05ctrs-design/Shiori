@@ -2,7 +2,7 @@
 
 import React, { useMemo } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, ArrowRight, MoveHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import { MediaCard } from "./MediaCard";
 import { RevealSection } from "@/components/motion/MotionPrimitives";
 import { useDragScroll } from "@/hooks/useDragScroll";
@@ -72,18 +72,6 @@ export function MediaRail({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span
-            className={cn(
-              "hidden lg:inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full border transition-colors select-none",
-              isDragging
-                ? "bg-accent/15 border-accent/40 text-accent-soft"
-                : "bg-white/[0.025] border-white/[0.06] text-[#6F7489]"
-            )}
-          >
-            <MoveHorizontal className="w-3 h-3" />
-            <span>{isDragging ? t("common.scrolling") : t("common.drag")}</span>
-          </span>
-
           {href && (
             <Link
               href={href}

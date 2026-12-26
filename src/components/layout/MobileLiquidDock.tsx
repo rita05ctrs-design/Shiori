@@ -317,6 +317,11 @@ export function MobileLiquidDock({
       data-mobile-bottom-nav="true"
       className="md:hidden fixed bottom-0 inset-x-0 z-50 px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-1 pointer-events-none select-none"
     >
+      {/* The page fades out under the bar instead of showing through it */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 -top-8 bg-gradient-to-t from-obsidian via-obsidian/85 to-transparent"
+      />
       <div
         className={cn(
           "shiori-liquid-dock pointer-events-auto relative rounded-[26px] p-[5px] transition-transform duration-200 ease-out",

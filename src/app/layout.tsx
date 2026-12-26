@@ -38,13 +38,6 @@ const cormorant = localFont({
   display: "swap",
 });
 
-const jetbrainsMono = localFont({
-  src: "./fonts/jetbrains-mono.woff2",
-  variable: "--font-jetbrains",
-  weight: "400 700",
-  display: "swap",
-});
-
 const SITE_URL = "https://shiori-lac.vercel.app";
 const SITE_TITLE = "Shiori — Suivi Anime & Manga";
 const SITE_DESCRIPTION =
@@ -139,7 +132,7 @@ export default function RootLayout({
     <html
       lang="fr"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${cormorant.variable} ${jetbrainsMono.variable} dark overflow-x-clip`}
+      className={`${plusJakarta.variable} ${cormorant.variable} dark overflow-x-clip`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />

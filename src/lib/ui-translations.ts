@@ -348,7 +348,7 @@ export const UI_TRANSLATIONS: Record<ContentLanguage, UiMessages> = {
     "library.filters": "Filtres",
     "library.importExport": "Import / Export",
 
-    "discover.titleAnime": "Découvrir les Animes",
+    "discover.titleAnime": "Découvrir les animés",
     "discover.titleManga": "Découvrir les Mangas",
     "discover.subtitle": "Recherchez un titre ou parcourez par genre pour l'ajouter à votre bibliothèque.",
     "discover.searchPlaceholder": "Rechercher un titre, alias (snk, jjk, slime)...",

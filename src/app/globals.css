@@ -71,7 +71,7 @@ html[data-corners="soft"] {
 
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-cormorant), Georgia, serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-mono: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
@@ -225,8 +225,8 @@ select {
 .shiori-liquid-dock {
   background: linear-gradient(
     180deg,
-    rgba(22, 25, 38, 0.72) 0%,
-    rgba(11, 13, 22, 0.84) 100%
+    rgba(22, 25, 38, 0.9) 0%,
+    rgba(11, 13, 22, 0.96) 100%
   );
   backdrop-filter: blur(22px) saturate(185%);
   -webkit-backdrop-filter: blur(22px) saturate(185%);
@@ -381,9 +381,46 @@ body {
 }
 
 .text-gradient-editorial {
-  background: linear-gradient(135deg, #ffffff 0%, #e5e3dc 60%, #b5b8c8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #f8f7f3;
+  text-wrap: balance;
+}
+
+/* Figures keep one width, so scores and countdowns do not wobble */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Every button answers the finger. `scale` is separate from `transform`, so nothing else is overridden */
+@layer base {
+  button:not(:disabled):active,
+  a.rounded-full:active {
+    scale: 0.97;
+  }
+}
+
+.transition-colors {
+  transition-property: color, background-color, border-color, outline-color,
+    text-decoration-color, fill, stroke, scale;
+}
+
+/* Welcome posters open like a hand of cards */
+.welcome-fan > a {
+  transform: translate3d(var(--fan-x), var(--fan-y), 0) rotate(var(--fan-r));
+  transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
+  animation: welcome-fan-open 800ms cubic-bezier(0.23, 1, 0.32, 1) 120ms backwards;
+}
+
+@keyframes welcome-fan-open {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.94);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .welcome-fan > a:hover {
+    transform: translate3d(var(--fan-x), calc(var(--fan-y) - 12px), 0) rotate(var(--fan-r));
+  }
 }
 
 /* Subtle selection styling */
@@ -858,7 +895,8 @@ select option {
   .shiori-heart-pop,
   .shiori-pop-ring,
   .shiori-count-pop,
-  .shiori-progress-fill {
+  .shiori-progress-fill,
+  .welcome-fan > a {
     animation: none !important;
     transition: none !important;
   }
@@ -894,7 +932,8 @@ html[data-motion="reduced"] .shiori-poster-title,
 html[data-motion="reduced"] .shiori-heart-pop,
 html[data-motion="reduced"] .shiori-pop-ring,
 html[data-motion="reduced"] .shiori-count-pop,
-html[data-motion="reduced"] .shiori-progress-fill {
+html[data-motion="reduced"] .shiori-progress-fill,
+html[data-motion="reduced"] .welcome-fan > a {
   animation: none !important;
   transition: none !important;
 }
