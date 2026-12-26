@@ -336,7 +336,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                           ? tr("Note MyAnimeList (plus grande communauté active)")
                           : tr("Note AniList")
                       }
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/[0.12] text-xs font-mono font-semibold text-[#F0B95B]"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md lg:backdrop-blur-none border border-white/[0.12] text-xs font-mono font-semibold text-[#F0B95B]"
                     >
                       <Star className="w-3.5 h-3.5 fill-current" />
                       <span>
@@ -351,7 +351,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                       )}
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] backdrop-blur-md border border-white/[0.08] text-xs text-[#CFD3E0]">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] backdrop-blur-md lg:backdrop-blur-none border border-white/[0.08] text-xs text-[#CFD3E0]">
                     <Tv className="w-3 h-3 text-[#9A9EAE]" />
                     <span>{tFormat(active.format)}</span>
                     {activeIsLiveAiring ? (
@@ -384,7 +384,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                     <span
                       title={tr(activeContentWarning.detailKey)}
                       className={cn(
-                        "inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold backdrop-blur-md",
+                        "inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold backdrop-blur-md lg:backdrop-blur-none",
                         activeWarningTone.pill
                       )}
                     >
@@ -522,7 +522,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                     whileTap={{ scale: 0.96 }}
                     onClick={() => openQuickEdit(active)}
                     className={cn(
-                      "inline-flex items-center gap-2 h-10 sm:h-11 px-4 sm:px-5 rounded-full backdrop-blur-md border text-xs sm:text-sm font-medium transition-all cursor-pointer",
+                      "inline-flex items-center gap-2 h-10 sm:h-11 px-4 sm:px-5 rounded-full backdrop-blur-md lg:backdrop-blur-none border text-xs sm:text-sm font-medium transition-all cursor-pointer",
                       entry
                         ? "bg-emerald-500/18 border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/28"
                         : "bg-white/[0.08] hover:bg-white/[0.15] border-white/[0.14] text-white"
@@ -550,7 +550,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                       whileHover={{ scale: 1.03 }}
                       whileTap={{ scale: 0.96 }}
                       onClick={() => openTrailer(active.trailer!.id, title)}
-                      className="inline-flex items-center gap-2 h-10 sm:h-11 px-4 sm:px-5 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-md border border-white/[0.14] text-xs sm:text-sm font-medium text-[#E9E8E3] transition-all cursor-pointer"
+                      className="inline-flex items-center gap-2 h-10 sm:h-11 px-4 sm:px-5 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-md lg:backdrop-blur-none border border-white/[0.14] text-xs sm:text-sm font-medium text-[#E9E8E3] transition-all cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 fill-current text-[#F0B95B]" />
                       <span>{t("detail.watchTrailer")}</span>
