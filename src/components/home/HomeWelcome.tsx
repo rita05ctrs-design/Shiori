@@ -56,7 +56,7 @@ export function HomeWelcome({ items, onStart }: { items: MediaItem[]; onStart: (
         </p>
       </div>
 
-      <div className="welcome-fan lg:col-span-5 relative mx-auto w-full max-w-[460px] h-[290px] sm:h-[380px] flex items-center justify-center">
+      <div className="welcome-fan lg:col-span-5 relative mx-auto w-full max-w-[460px] lg:max-w-[540px] h-[290px] sm:h-[380px] lg:h-[460px] flex items-center justify-center">
         {items[0] && (
           <img
             src={items[0].coverImage.large}

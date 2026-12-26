@@ -408,23 +408,20 @@ export function HomeDashboardClient({
 
       {/* Horizontal 2:3 Poster Carousels directly beneath Hero (plus compact collapsible mobile episode bar) */}
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
-        <StreakStrip className="mb-3" />
+        <StreakStrip className="mb-3 md:mb-10" />
 
-        {/* Instant Quick-Access Strip (Anime-Sama style clarity for newcomers & regulars) */}
-        <div className="mb-5 sm:mb-7 flex flex-col md:flex-row md:items-center gap-2.5">
+        {/* Quick access on phones only: on a computer the top bar already shows the same four links */}
+        <div className="md:hidden mb-5 sm:mb-7 flex flex-col gap-2.5">
           <button
             type="button"
             onClick={() => setCommandOpen(true)}
-            className="md:flex-1 shrink-0 md:shrink flex items-center gap-2.5 h-12 md:h-11 px-4 rounded-2xl bg-white/[0.045] hover:bg-white/[0.08] border border-white/[0.1] hover:border-white/[0.18] text-left text-xs sm:text-sm text-[#9A9EAE] hover:text-white transition-colors cursor-pointer"
+            className="shrink-0 flex items-center gap-2.5 h-12 px-4 rounded-2xl bg-white/[0.045] hover:bg-white/[0.08] border border-white/[0.1] hover:border-white/[0.18] text-left text-xs sm:text-sm text-[#9A9EAE] hover:text-white transition-colors cursor-pointer"
           >
             <Search className="w-4 h-4 text-accent-soft shrink-0" />
             <span className="truncate">{tr("Rechercher un animé ou manga...")}</span>
-            <kbd className="ml-auto hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.09] text-[10px] font-mono text-[#858A9E]">
-              ⌘K
-            </kbd>
           </button>
 
-          <div className="grid grid-cols-3 md:flex items-center gap-2 shrink-0">
+          <div className="grid grid-cols-3 items-center gap-2 shrink-0">
             <Link
               href="/discover"
               className="inline-flex items-center justify-center gap-1.5 h-11 px-3.5 rounded-2xl bg-white/[0.045] hover:bg-white/[0.09] border border-white/[0.09] text-xs font-semibold text-[#E6E7EE] hover:text-white transition-colors"

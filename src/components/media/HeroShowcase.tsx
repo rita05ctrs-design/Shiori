@@ -236,7 +236,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
         }
       }}
       className={cn(
-        "relative w-full min-h-[370px] sm:min-h-[420px] lg:min-h-[460px] flex items-end overflow-hidden pt-[calc(4.75rem+env(safe-area-inset-top))] pb-8 sm:pb-10 select-none",
+        "relative w-full min-h-[370px] sm:min-h-[420px] lg:min-h-[clamp(500px,76vh,760px)] flex items-end overflow-hidden pt-[calc(4.75rem+env(safe-area-inset-top))] pb-8 sm:pb-10 lg:pb-16 select-none",
         heroDragging ? "cursor-grabbing" : "cursor-grab"
       )}
     >
@@ -261,8 +261,8 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
               className="w-full h-full object-cover object-center"
             />
             {/* Atmospheric editorial gradients (static GPU layer — no idle infinite animation) */}
-            <div className="absolute inset-0 bg-gradient-to-r from-obsidian via-obsidian/78 to-obsidian/20" />
-            <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/35 to-obsidian/55" />
+            <div className="absolute inset-0 bg-gradient-to-r from-obsidian via-obsidian/78 to-obsidian/20 lg:from-obsidian/95 lg:via-obsidian/70 lg:to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/35 to-obsidian/55 lg:via-obsidian/15 lg:to-obsidian/35" />
             <div
               className="absolute inset-0 opacity-30"
               style={{
@@ -412,7 +412,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                       transition: { duration: 0.45, ease: CINEMA_EASE },
                     },
                   }}
-                  className="text-3xl sm:text-5xl lg:text-[56px] font-bold tracking-tight text-gradient-editorial leading-[1.06] max-w-3xl"
+                  className="text-3xl sm:text-5xl lg:text-[68px] font-bold tracking-tight text-gradient-editorial leading-[1.06] max-w-3xl"
                 >
                   {title}
                 </motion.h2>
@@ -575,8 +575,8 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                     className={cn(
                       "relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer border shrink-0",
                       isSelected
-                        ? "w-14 h-20 border-accent shadow-[0_0_24px_rgb(var(--shiori-accent-rgb)/0.5)]"
-                        : "w-11 h-16 border-white/[0.14] opacity-55 hover:opacity-95"
+                        ? "w-14 h-20 lg:w-[72px] lg:h-[104px] border-accent shadow-[0_0_24px_rgb(var(--shiori-accent-rgb)/0.5)]"
+                        : "w-11 h-16 lg:w-[58px] lg:h-[84px] border-white/[0.14] opacity-55 hover:opacity-95"
                     )}
                   >
                     <img
