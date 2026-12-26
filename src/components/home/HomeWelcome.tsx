@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ContentWarningBadge } from "@/components/media/ContentWarningBadge";
+import { WindowsAppLink } from "@/components/pwa/WindowsAppLink";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { MediaItem } from "@/types/media";
@@ -54,6 +55,7 @@ export function HomeWelcome({ items, onStart }: { items: MediaItem[]; onStart: (
             </button>
           )}
         </p>
+        <WindowsAppLink className="mt-4 rounded-full" />
       </div>
 
       <div className="welcome-fan lg:col-span-5 relative mx-auto w-full max-w-[460px] lg:max-w-[540px] h-[290px] sm:h-[380px] lg:h-[460px] flex items-center justify-center">

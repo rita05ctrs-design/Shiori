@@ -493,6 +493,14 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Grátis. Importe do AniList ou MyAnimeList.",
     ja: "無料。AniListやMyAnimeListからインポートできます。",
   },
+  "Télécharger l'application Windows": {
+    en: "Download the Windows app",
+    es: "Descargar la app para Windows",
+    de: "Windows-App herunterladen",
+    it: "Scarica l'app per Windows",
+    pt: "Baixar o app para Windows",
+    ja: "Windowsアプリをダウンロード",
+  },
   "J'ai déjà un compte": {
     en: "I already have an account",
     es: "Ya tengo una cuenta",

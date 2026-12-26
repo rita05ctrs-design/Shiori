@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isInWindowsApp } from "@/components/pwa/WindowsAppLink";
 import { useShiori } from "@/context/ShioriContext";
 import {
   checkAndNotifyEpisodeReleases,
@@ -35,6 +36,7 @@ export function usePwaInstall() {
       const ua = window.navigator.userAgent || "";
       setIsIos(/iphone|ipad|ipod/i.test(ua));
       const standalone =
+        isInWindowsApp() ||
         window.matchMedia("(display-mode: standalone)").matches ||
         Boolean((window.navigator as unknown as { standalone?: boolean }).standalone);
       setIsStandalone(standalone || installedState);
