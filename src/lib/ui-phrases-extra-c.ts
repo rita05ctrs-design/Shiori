@@ -589,6 +589,14 @@ export const UI_PHRASES_EXTRA_C: Record<string, PhraseMap> = {
     pt: "Por que não assistir",
     ja: "見なくてもいい理由",
   },
+  "Basé sur les discussions d'épisodes : de petits détails de l'histoire peuvent apparaître.": {
+    en: "Based on episode discussions: small story details may appear.",
+    es: "Basado en las conversaciones de los episodios: pueden aparecer pequeños detalles de la historia.",
+    de: "Basiert auf Episodendiskussionen: Kleine Details der Handlung können vorkommen.",
+    it: "Basato sulle discussioni degli episodi: possono comparire piccoli dettagli della storia.",
+    pt: "Baseado nas discussões dos episódios: pequenos detalhes da história podem aparecer.",
+    ja: "各話の感想をもとにしているため、物語の細かい内容が含まれることがあります。",
+  },
   "Télécharger l'application Windows": {
     en: "Download the Windows app",
     es: "Descargar la app para Windows",

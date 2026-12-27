@@ -48,6 +48,11 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
         </div>
       ) : (
         <>
+          {data.commentCount > 0 && (
+            <p className="mt-2 text-xs text-amber-200">
+              {tr("Basé sur les discussions d'épisodes : de petits détails de l'histoire peuvent apparaître.")}
+            </p>
+          )}
           <p className="mt-3 text-[15px] text-[#E6E4DD] leading-relaxed">{data.verdict}</p>
 
           <div className="mt-6 space-y-6">
