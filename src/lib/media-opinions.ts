@@ -6,10 +6,9 @@ export interface RawReview {
 
 export interface OpinionSummary {
   verdict: string;
+  striking: string[];
   liked: string[];
   disliked: string[];
-  watchIf: string;
-  skipIf: string;
   spoiler: string | null;
 }
 
@@ -51,13 +50,9 @@ export function pickComments(comments: string[], max: number): string[] {
   return [...new Set(clean)].slice(0, max);
 }
 
-const str = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 700) : "");
+const str = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 1200) : "");
 const list = (value: unknown) =>
   (Array.isArray(value) ? value : []).map(str).filter(Boolean).slice(0, 4);
-
-/** The AI often repeats the label ("Watch it if…") that the page already shows. */
-const withoutLabel = (value: unknown) =>
-  str(value).replace(/^(?!(?:tu|du|you) )[^.]{0,22}?\b(?:si|if|wenn|se)\s+/i, "");
 
 /** Reads the AI's answer; null when it is unusable. */
 export function parseOpinions(raw: string): OpinionSummary | null {
@@ -65,14 +60,30 @@ export function parseOpinions(raw: string): OpinionSummary | null {
     const data = JSON.parse(raw.replace(/^\s*```(?:json)?|```\s*$/gi, ""));
     const summary = {
       verdict: str(data?.verdict),
+      striking: list(data?.striking),
       liked: list(data?.liked),
       disliked: list(data?.disliked),
-      watchIf: withoutLabel(data?.watchIf),
-      skipIf: withoutLabel(data?.skipIf),
       spoiler: str(data?.spoiler).replace(/^null$/i, "") || null,
     };
     return summary.verdict && summary.liked.length ? summary : null;
   } catch {
     return null;
   }
+}
+
+const pending = new Map<string, Promise<MediaOpinions | null>>();
+
+/** Browser side: one request per anime and language, started as soon as a poster is pressed. */
+export function requestOpinions(mediaId: number, lang: string): Promise<MediaOpinions | null> {
+  const key = `${mediaId}:${lang}`;
+  let request = pending.get(key);
+  if (!request) {
+    request = fetch(`/api/media-opinions?id=${mediaId}&lang=${lang}`).then(async (res) => {
+      if (!res.ok) throw new Error(String(res.status));
+      return (await res.json())?.data ?? null;
+    });
+    request.catch(() => pending.delete(key));
+    pending.set(key, request);
+  }
+  return request;
 }

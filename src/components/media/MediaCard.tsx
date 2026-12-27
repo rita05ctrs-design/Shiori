@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Star, Plus, Check, Edit3 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { requestOpinions } from "@/lib/media-opinions";
 import { usePosterTilt } from "@/hooks/usePosterTilt";
 import { openContextMenu } from "@/hooks/useContextMenu";
 import { useLongPress } from "@/hooks/useLongPress";
@@ -31,7 +32,7 @@ export const MediaCard = React.memo(function MediaCard({
   className,
 }: MediaCardProps) {
   const { getEntry, openQuickEdit } = useShiori();
-  const { t, tr, tStatus, tFormat, tGenre } = useTranslation();
+  const { t, tr, tStatus, tFormat, tGenre, lang } = useTranslation();
   const { tiltRef, tiltHandlers } = usePosterTilt<HTMLDivElement>();
   const { isPressing, longPressHandlers } = useLongPress({
     onLongPress: (pt) => openContextMenu(media, pt),
@@ -88,6 +89,9 @@ export const MediaCard = React.memo(function MediaCard({
         <div className="relative z-[1] w-full h-full rounded-[11px] overflow-hidden bg-[#121520]">
           <Link
             href={`/media/${media.id}`}
+            onPointerDown={() => {
+              if (media.type === "ANIME") requestOpinions(media.id, lang).catch(() => {});
+            }}
             draggable={false}
             className="block w-full h-full select-none"
           >
@@ -208,6 +212,9 @@ export const MediaCard = React.memo(function MediaCard({
       {/* Metadata below poster */}
       <Link
         href={`/media/${media.id}`}
+            onPointerDown={() => {
+              if (media.type === "ANIME") requestOpinions(media.id, lang).catch(() => {});
+            }}
         draggable={false}
         className="mt-2.5 block min-w-0 select-none"
       >
