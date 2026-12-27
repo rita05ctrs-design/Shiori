@@ -25,6 +25,7 @@ import { MediaCard } from "@/components/media/MediaCard";
 import { LibraryTrackerCard } from "@/components/media/LibraryTrackerCard";
 import { TranslatedSynopsis } from "@/components/media/TranslatedSynopsis";
 import { SeasonChronologySection } from "@/components/media/SeasonChronologySection";
+import { MediaOpinionsSection } from "@/components/media/MediaOpinionsSection";
 import { MangaContinuationSection } from "@/components/media/MangaContinuationSection";
 import { EpisodesImdbSection } from "@/components/media/EpisodesImdbSection";
 import {
@@ -731,6 +732,10 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                 </div>
               )}
             </section>
+
+            {media.type === "ANIME" && media.status !== "NOT_YET_RELEASED" && (
+              <MediaOpinionsSection mediaId={media.id} />
+            )}
 
             {/* Interactive Seasons & Franchise Chronology (hidden automatically if standalone) */}
             {media.seasonTimeline && media.seasonTimeline.length > 1 && (
