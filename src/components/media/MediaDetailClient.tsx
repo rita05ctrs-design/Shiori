@@ -25,6 +25,7 @@ import { MediaCard } from "@/components/media/MediaCard";
 import { LibraryTrackerCard } from "@/components/media/LibraryTrackerCard";
 import { TranslatedSynopsis } from "@/components/media/TranslatedSynopsis";
 import { SeasonChronologySection } from "@/components/media/SeasonChronologySection";
+import { PersonalMatchSection } from "@/components/media/PersonalMatchSection";
 import { MediaOpinionsSection } from "@/components/media/MediaOpinionsSection";
 import { MangaContinuationSection } from "@/components/media/MangaContinuationSection";
 import { EpisodesImdbSection } from "@/components/media/EpisodesImdbSection";
@@ -95,6 +96,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
   };
 
   const entry = getEntry(media.id);
+  const [tab, setTab] = useState<"overview" | "episodes" | "more">("overview");
   const title = getDisplayTitle(media);
   const genreBadges =
     media.genreIntensities && media.genreIntensities.length > 0
@@ -324,8 +326,10 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
               <LibraryTrackerCard media={media} title={title} />
             </div>
 
-            {/* Metadata Card */}
-            <div className="rounded-2xl card-surface p-4 space-y-3 text-xs">
+            {/* Metadata Card (on phones, only in the last tab) */}
+            <div
+              className={`rounded-2xl card-surface p-4 space-y-3 text-xs max-lg:order-1 ${tab === "more" ? "" : "max-lg:hidden"}`}
+            >
               <h3 className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#858A9E]">
                 {t("detail.techSheet")}
               </h3>
@@ -710,8 +714,35 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
               )}
             </div>
 
+            {/* One subject at a time; hidden panels stay in the page for search engines */}
+            <div role="tablist" className="flex gap-1 border-b border-white/[0.08]">
+              {(
+                [
+                  ["overview", "Aperçu"],
+                  ["episodes", media.type === "MANGA" ? "Chapitres" : "Épisodes"],
+                  ["more", "Plus"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  onClick={() => setTab(id)}
+                  className={`min-h-11 px-4 text-sm font-semibold border-b-2 -mb-px transition-colors cursor-pointer ${
+                    tab === id
+                      ? "border-accent text-white"
+                      : "border-transparent text-[#9A9EAE] hover:text-white"
+                  }`}
+                >
+                  {tr(label)}
+                </button>
+              ))}
+            </div>
+
+            <div role="tabpanel" hidden={tab !== "overview"} className="space-y-5 lg:space-y-8">
             {/* Synopsis (with On-the-Fly Auto Translation & 1-Click Original Toggle) */}
-            <section className="max-lg:-order-1 rounded-2xl card-surface p-4 sm:p-6">
+            <section className="rounded-2xl card-surface p-4 sm:p-6">
               <TranslatedSynopsis
                 mediaId={media.id}
                 description={media.description}
@@ -733,33 +764,14 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
               )}
             </section>
 
+            <PersonalMatchSection key={media.id} media={media} />
+
             {media.type === "ANIME" && media.status !== "NOT_YET_RELEASED" && (
               <MediaOpinionsSection mediaId={media.id} malScore={media.malScore} />
             )}
+            </div>
 
-            {/* Interactive Seasons & Franchise Chronology (hidden automatically if standalone) */}
-            {media.seasonTimeline && media.seasonTimeline.length > 1 && (
-              <SeasonChronologySection
-                currentId={media.id}
-                timeline={media.seasonTimeline}
-                prevSeason={media.prevSeason ?? null}
-                nextSeason={media.nextSeason ?? null}
-              />
-            )}
-
-            {/* Where to continue in the Manga / Manhwa / Light Novel (hidden for anime-original works) */}
-            {media.type === "ANIME" && <MangaContinuationSection media={media} />}
-
-            {/* IMDb Episodes Guide, Ratings Heatmap & Shiori Community Episode Reviews */}
-            {media.type === "ANIME" && <EpisodesImdbSection media={media} />}
-
-            {/* Where to Watch / Official Streaming Platforms */}
-            <WhereToWatchSection
-              title={title}
-              type={media.type}
-              links={media.streamingLinks}
-            />
-
+            <div role="tabpanel" hidden={tab !== "episodes"} className="space-y-5 lg:space-y-8">
             {/* Interactive Episode / Chapter Progress Tracker (paginated in 36-unit tabs, capped to real-time aired/final) */}
             <section className="rounded-2xl card-surface p-5 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
@@ -933,6 +945,135 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
               )}
             </section>
 
+            {/* IMDb Episodes Guide, Ratings Heatmap & Shiori Community Episode Reviews */}
+            {media.type === "ANIME" && <EpisodesImdbSection media={media} />}
+
+            {/* Where to Watch / Official Streaming Platforms */}
+            <WhereToWatchSection
+              title={title}
+              type={media.type}
+              links={media.streamingLinks}
+            />
+
+            {/* Where to continue in the Manga / Manhwa / Light Novel (hidden for anime-original works) */}
+            {media.type === "ANIME" && <MangaContinuationSection media={media} />}
+            </div>
+
+            <div role="tabpanel" hidden={tab !== "more"} className="space-y-5 lg:space-y-8">
+            {/* Interactive Seasons & Franchise Chronology (hidden automatically if standalone) */}
+            {media.seasonTimeline && media.seasonTimeline.length > 1 && (
+              <SeasonChronologySection
+                currentId={media.id}
+                timeline={media.seasonTimeline}
+                prevSeason={media.prevSeason ?? null}
+                nextSeason={media.nextSeason ?? null}
+              />
+            )}
+
+            {/* Relations */}
+            {media.relations.length > 0 && (
+              <RevealSection className="space-y-4">
+                <h2 className="text-lg font-semibold text-white">{tr("Œuvres liées")}</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                  {media.relations.map((rel) => (
+                    <motion.div key={`${rel.relationType}-${rel.media.id}`} whileHover={{ y: -3 }}>
+                      <Link
+                        href={`/media/${rel.media.id}`}
+                        className="group flex items-center gap-3 p-2.5 rounded-xl card-surface hover:border-white/[0.16] transition-all h-full"
+                      >
+                        <img
+                          src={rel.media.coverImage}
+                          alt={rel.media.title}
+                          className="w-12 h-16 rounded-lg object-cover shrink-0 border border-white/10 group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-accent-hover">
+                            {RELATION_FR[rel.relationType] ? tr(RELATION_FR[rel.relationType]) : rel.relationType}
+                          </span>
+                          <p className="text-xs font-semibold text-[#F4F3EE] group-hover:text-white line-clamp-2 mt-0.5">
+                            {rel.media.title}
+                          </p>
+                          <p className="text-[10.5px] text-[#7E8397] mt-0.5">
+                            {tFormat(rel.media.format)}
+                          </p>
+                        </div>
+                      </Link>
+                    </motion.div>
+                  ))}
+                </div>
+              </RevealSection>
+            )}
+
+            {/* Recommendations */}
+            {media.recommendations.length > 0 && (
+              <RevealSection className="space-y-4">
+                <h2 className="text-lg font-semibold text-white">
+                  {t("detail.recommendations")} · {title}
+                </h2>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                  {media.recommendations.slice(0, 8).map((rec) => (
+                    <MediaCard key={rec.id} media={rec} />
+                  ))}
+                </div>
+              </RevealSection>
+            )}
+
+            {/* Characters & Voice Actors */}
+            {media.characters.length > 0 && (
+              <RevealSection className="space-y-4">
+                <h2 className="text-lg font-semibold text-white">
+                  {t("detail.characters")}
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {media.characters.map((ch, idx) => (
+                    <motion.div
+                      key={ch.id}
+                      initial={{ opacity: 0, y: 14 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.15 }}
+                      transition={{ duration: 0.4, delay: Math.min(idx * 0.04, 0.3), ease: CINEMA_EASE }}
+                      whileHover={{ y: -2, borderColor: "rgba(255,255,255,0.16)" }}
+                      className="rounded-xl card-surface p-2.5 flex items-center justify-between gap-3 transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img
+                          src={ch.image}
+                          alt={ch.name}
+                          className="w-12 h-16 rounded-lg object-cover shrink-0 border border-white/10"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-[#F4F3EE] truncate">
+                            {ch.name}
+                          </p>
+                          <p className="text-[11px] font-mono uppercase text-[#7E8397] mt-0.5">
+                            {ch.role === "MAIN" ? tr("Principal") : tr("Secondaire")}
+                          </p>
+                        </div>
+                      </div>
+
+                      {ch.voiceActor && (
+                        <div className="flex items-center gap-2.5 text-right min-w-0">
+                          <div className="min-w-0 hidden sm:block">
+                            <p className="text-xs font-medium text-[#D2D5E0] truncate">
+                              {ch.voiceActor.name}
+                            </p>
+                            <p className="text-[10px] text-[#72778B]">
+                              Seiyū (JP)
+                            </p>
+                          </div>
+                          <img
+                            src={ch.voiceActor.image}
+                            alt={ch.voiceActor.name}
+                            className="w-11 h-14 rounded-lg object-cover shrink-0 border border-white/10"
+                          />
+                        </div>
+                      )}
+                    </motion.div>
+                  ))}
+                </div>
+              </RevealSection>
+            )}
+
             {/* Score Distribution & Tags Row */}
             {(media.scoreDistribution.length > 0 || media.tags.length > 0) && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -994,110 +1135,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                 )}
               </div>
             )}
-
-            {/* Characters & Voice Actors */}
-            {media.characters.length > 0 && (
-              <RevealSection className="space-y-4">
-                <h2 className="text-lg font-semibold text-white">
-                  {t("detail.characters")}
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {media.characters.map((ch, idx) => (
-                    <motion.div
-                      key={ch.id}
-                      initial={{ opacity: 0, y: 14 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.15 }}
-                      transition={{ duration: 0.4, delay: Math.min(idx * 0.04, 0.3), ease: CINEMA_EASE }}
-                      whileHover={{ y: -2, borderColor: "rgba(255,255,255,0.16)" }}
-                      className="rounded-xl card-surface p-2.5 flex items-center justify-between gap-3 transition-colors"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <img
-                          src={ch.image}
-                          alt={ch.name}
-                          className="w-12 h-16 rounded-lg object-cover shrink-0 border border-white/10"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-[#F4F3EE] truncate">
-                            {ch.name}
-                          </p>
-                          <p className="text-[11px] font-mono uppercase text-[#7E8397] mt-0.5">
-                            {ch.role === "MAIN" ? tr("Principal") : tr("Secondaire")}
-                          </p>
-                        </div>
-                      </div>
-
-                      {ch.voiceActor && (
-                        <div className="flex items-center gap-2.5 text-right min-w-0">
-                          <div className="min-w-0 hidden sm:block">
-                            <p className="text-xs font-medium text-[#D2D5E0] truncate">
-                              {ch.voiceActor.name}
-                            </p>
-                            <p className="text-[10px] text-[#72778B]">
-                              Seiyū (JP)
-                            </p>
-                          </div>
-                          <img
-                            src={ch.voiceActor.image}
-                            alt={ch.voiceActor.name}
-                            className="w-11 h-14 rounded-lg object-cover shrink-0 border border-white/10"
-                          />
-                        </div>
-                      )}
-                    </motion.div>
-                  ))}
-                </div>
-              </RevealSection>
-            )}
-
-            {/* Relations */}
-            {media.relations.length > 0 && (
-              <RevealSection className="space-y-4">
-                <h2 className="text-lg font-semibold text-white">{tr("Œuvres liées")}</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                  {media.relations.map((rel) => (
-                    <motion.div key={`${rel.relationType}-${rel.media.id}`} whileHover={{ y: -3 }}>
-                      <Link
-                        href={`/media/${rel.media.id}`}
-                        className="group flex items-center gap-3 p-2.5 rounded-xl card-surface hover:border-white/[0.16] transition-all h-full"
-                      >
-                        <img
-                          src={rel.media.coverImage}
-                          alt={rel.media.title}
-                          className="w-12 h-16 rounded-lg object-cover shrink-0 border border-white/10 group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <div className="min-w-0">
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-accent-hover">
-                            {RELATION_FR[rel.relationType] ? tr(RELATION_FR[rel.relationType]) : rel.relationType}
-                          </span>
-                          <p className="text-xs font-semibold text-[#F4F3EE] group-hover:text-white line-clamp-2 mt-0.5">
-                            {rel.media.title}
-                          </p>
-                          <p className="text-[10.5px] text-[#7E8397] mt-0.5">
-                            {tFormat(rel.media.format)}
-                          </p>
-                        </div>
-                      </Link>
-                    </motion.div>
-                  ))}
-                </div>
-              </RevealSection>
-            )}
-
-            {/* Recommendations */}
-            {media.recommendations.length > 0 && (
-              <RevealSection className="space-y-4">
-                <h2 className="text-lg font-semibold text-white">
-                  {t("detail.recommendations")} · {title}
-                </h2>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                  {media.recommendations.slice(0, 8).map((rec) => (
-                    <MediaCard key={rec.id} media={rec} />
-                  ))}
-                </div>
-              </RevealSection>
-            )}
+            </div>
           </div>
         </div>
       </div>

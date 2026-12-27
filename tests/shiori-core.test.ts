@@ -1,3 +1,4 @@
+import { computePersonalMatch } from "../src/lib/personal-match.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -3121,4 +3122,17 @@ test("media opinions: reviews are cleaned and a bad AI answer is refused", () =>
   assert.deepEqual(communityStats(votes, statuses), { votes: 100, liked: 80, mixed: 10, notLiked: 10, dropped: 5 });
   assert.equal(communityStats([{ score: 90, amount: 3 }], []), null);
   assert.equal(ok?.spoiler, null);
+});
+
+test("personal match: follows the library's tastes and stays silent when it knows too little", () => {
+  const make = (mediaId: number, genre: string, score: number, isFavorite = false) =>
+    ({ mediaId, title: `T${mediaId}`, genres: [genre], score, isFavorite, status: "COMPLETED" }) as LibraryEntry;
+  const library = [1, 2, 3, 4].map((id) => make(id, "Thriller", 9, id === 1)).concat([5, 6, 7].map((id) => make(id, "Romance", 3)));
+  const media = (genre: string, closeIds: number[] = []) => ({ id: 99, genres: [genre], closeIds, communityScore: 8 });
+  const loved = computePersonalMatch(library, media("Thriller", [1]))!;
+  const disliked = computePersonalMatch(library, media("Romance"))!;
+  assert.ok(loved.percent >= 80 && disliked.percent < 60);
+  assert.equal(loved.closeTo, "T1");
+  assert.deepEqual(disliked.weakGenres, ["Romance"]);
+  assert.equal(computePersonalMatch(library.slice(0, 3), media("Thriller")), null);
 });
