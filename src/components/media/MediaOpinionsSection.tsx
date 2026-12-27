@@ -28,11 +28,18 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
 
   const loading = result?.key !== key;
   const data = loading ? null : result.data;
+  // The answer follows everyone's rating, so it never contradicts the score shown on the page
+  const answer =
+    data?.average && data.average >= 7.5
+      ? { label: "Oui, il vaut le coup", color: "text-emerald-400" }
+      : data?.average && data.average < 6.5
+        ? { label: "Plutôt non", color: "text-rose-400" }
+        : { label: "Ça dépend de tes goûts", color: "text-amber-300" };
   const showSpoiler = spoilerFor === key;
 
   return (
     <section className="rounded-2xl card-surface p-4 sm:p-6" aria-busy={loading}>
-      <h2 className="text-lg font-bold text-white">{tr("Ce que les gens en pensent")}</h2>
+      <h2 className="text-lg font-bold text-white">{tr("Faut-il le regarder ?")}</h2>
 
       {!loading && !data ? (
         <p className="mt-3 text-sm text-[#9A9EAE]">
@@ -48,7 +55,8 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
         </div>
       ) : (
         <>
-          <p className="mt-3 text-base sm:text-[17px] font-medium text-white leading-snug text-pretty max-w-[65ch]">{data.verdict}</p>
+          <p className={`mt-3 text-xl font-bold ${answer.color}`}>{tr(answer.label)}</p>
+          <p className="mt-1.5 text-base sm:text-[17px] font-medium text-white leading-snug text-pretty max-w-[65ch]">{data.verdict}</p>
 
           <div className="mt-5 grid sm:grid-cols-2 gap-x-8 gap-y-5">
             {[
@@ -71,6 +79,13 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
                 )
             )}
           </div>
+
+          {data.forYou && (
+            <p className="mt-5 text-sm text-[#D5D8E3] leading-snug">
+              <span className="font-semibold text-white">{tr("Fait pour toi si tu aimes")}</span>{" "}
+              {data.forYou}
+            </p>
+          )}
 
           {data.spoiler && (
             <div className="mt-4">
