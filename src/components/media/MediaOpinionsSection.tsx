@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Eye, EyeOff, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Eye, EyeOff, Minus, Plus } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { requestOpinions, type MediaOpinions } from "@/lib/media-opinions";
 
@@ -48,29 +48,23 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
         </div>
       ) : (
         <>
-          {data.commentCount > 0 && (
-            <p className="mt-2 text-xs text-amber-200">
-              {tr("Basé sur les discussions d'épisodes : de petits détails de l'histoire peuvent apparaître.")}
-            </p>
-          )}
-          <p className="mt-3 text-[15px] text-[#E6E4DD] leading-relaxed">{data.verdict}</p>
+          <p className="mt-3 text-base sm:text-[17px] font-medium text-white leading-snug text-pretty max-w-[65ch]">{data.verdict}</p>
 
-          <div className="mt-6 space-y-6">
+          <div className="mt-5 grid sm:grid-cols-2 gap-x-8 gap-y-5">
             {[
-              { title: tr("Ce qui marque"), items: data.striking, Icon: Sparkles, color: "text-[#F0B95B]" },
-              { title: tr("Pourquoi le regarder"), items: data.liked, Icon: ThumbsUp, color: "text-emerald-400" },
-              { title: tr("Pourquoi ne pas le regarder"), items: data.disliked, Icon: ThumbsDown, color: "text-rose-400" },
+              { title: tr("Pour"), items: data.liked.slice(0, 3), Icon: Plus, color: "text-emerald-400" },
+              { title: tr("Contre"), items: data.disliked.slice(0, 2), Icon: Minus, color: "text-rose-400" },
             ].map(
               ({ title, items, Icon, color }) =>
                 items.length > 0 && (
                   <div key={title}>
-                    <h3 className="text-[15px] font-semibold text-white flex items-center gap-2">
-                      <Icon className={`w-4 h-4 ${color}`} aria-hidden="true" />
-                      {title}
-                    </h3>
-                    <ul className="mt-2 space-y-2 text-sm text-[#B8BCCB] leading-relaxed list-disc pl-5 marker:text-[#5E6377]">
+                    <h3 className={`text-sm font-semibold ${color}`}>{title}</h3>
+                    <ul className="mt-2 space-y-2 text-sm text-[#D5D8E3] leading-snug">
                       {items.map((item) => (
-                        <li key={item}>{item}</li>
+                        <li key={item} className="flex gap-2.5">
+                          <Icon className={`w-4 h-4 mt-px shrink-0 ${color}`} aria-hidden="true" />
+                          <span>{item}</span>
+                        </li>
                       ))}
                     </ul>
                   </div>
@@ -87,7 +81,7 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
                 className="inline-flex items-center gap-2 min-h-10 px-4 rounded-full bg-amber-500/12 hover:bg-amber-500/20 border border-amber-400/35 text-xs font-semibold text-amber-200 transition-colors cursor-pointer"
               >
                 {showSpoiler ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                {showSpoiler ? tr("Masquer les spoilers") : tr("Lire les avis avec spoilers")}
+                {showSpoiler ? tr("Masquer les spoilers") : tr("Voir avec spoilers")}
               </button>
               {showSpoiler && (
                 <p className="mt-3 text-sm text-[#E6E4DD] leading-relaxed">{data.spoiler}</p>
@@ -96,13 +90,11 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
           )}
 
           <p className="mt-4 text-xs text-[#858A9E]">
-            {tr(
-              data.commentCount > 0
-                ? "Résumé écrit par une IA d'après {count} avis et commentaires"
-                : "Résumé écrit par une IA d'après {count} avis",
-              { count: data.malCount + data.anilistCount + data.commentCount }
-            )}
-            {" : "}
+            {tr("Résumé IA de {count} avis", {
+              count: data.malCount + data.anilistCount + data.commentCount,
+            })}
+            {data.commentCount > 0 && ` · ${tr("Peut contenir de légers spoilers")}`}
+            {" · "}
             {data.malCount > 0 && (
               <>
                 <a

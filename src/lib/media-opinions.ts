@@ -6,7 +6,6 @@ export interface RawReview {
 
 export interface OpinionSummary {
   verdict: string;
-  striking: string[];
   liked: string[];
   disliked: string[];
   spoiler: string | null;
@@ -60,7 +59,6 @@ export function parseOpinions(raw: string): OpinionSummary | null {
     const data = JSON.parse(raw.replace(/^\s*```(?:json)?|```\s*$/gi, ""));
     const summary = {
       verdict: str(data?.verdict),
-      striking: list(data?.striking),
       liked: list(data?.liked),
       disliked: list(data?.disliked),
       spoiler: str(data?.spoiler).replace(/^null$/i, "") || null,

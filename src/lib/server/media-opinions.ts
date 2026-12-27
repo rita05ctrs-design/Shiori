@@ -147,14 +147,14 @@ ${source.average ? `All viewers together rate it ${source.average}/10. The sampl
 Talk first about the STORY: its idea, what the characters go through, the situations, themes and emotions that stay with viewers, what makes it different from similar anime. Be specific to THIS anime: name characters and concrete situations. A sentence that could describe another anime is forbidden (for example "endearing characters", "rich universe", "uneven pace", "great soundtrack").
 Animation, music and voice acting: at most ONE point in the whole answer, and only if viewers insist on it.
 Rely on the reviews and the synopsis, never on your own memory. Weigh praise and criticism as viewers do. Never quote them.
-Write EVERY field entirely in ${LANGUAGE_NAMES[lang]}, the way a friend explains it out loud: everyday words, short complete sentences, 25 words at most each, correct grammar.
-No literary or dramatic style (no "unbearable tension", "visceral", "poignant exploration"), no "viewers must" or "it is better to avoid". Say directly what happens in the story and what it does to people. Call the characters by their names and give the concrete situation each time: "Kaneki has to eat human flesh and hates himself for it", not "the hero is broken by his destiny". Do not repeat the same idea in two fields.
+Write EVERY field entirely in ${LANGUAGE_NAMES[lang]}, like the short verdict box of a professional review site: sober, precise, instantly readable. No filler, no dramatic adjectives, no "viewers feel".
 Return JSON:
-{"verdict": "3 or 4 sentences: what the story is really about beyond its synopsis, what it makes viewers feel, and why the rating is what it is",
-"striking": ["2 or 3 sentences, each on one thing that stays with viewers: a kind of scene, a relationship, an idea, a choice of the story"],
-"liked": ["3 or 4 sentences, each a real reason to watch it, with the concrete why"],
-"disliked": ["2 or 3 sentences, each a real reason not to watch it, with the concrete why"],
-"spoiler": "2 to 4 sentences on the events viewers discuss most (ending, deaths, twists) and what they think of them, or null"}
+{"verdict": "ONE sentence, 22 words at most: what makes this story worth it or not",
+"liked": ["exactly 3 points, 4 to 9 words each, no final period"],
+"disliked": ["exactly 2 points, 4 to 9 words each, no final period"],
+"spoiler": "1 or 2 short sentences on the events viewers discuss most and what they think of them, or null"}
+Each point starts with an article or a name, and is a noun phrase about the story or the characters. At least 2 "liked" points name a character, a place or a precise situation of this anime.
+Too vague, forbidden: "Univers riche", "Personnages attachants", "Thèmes profonds", "Protagoniste déterminé", "Animation fluide". Right level of precision, from another anime: "Le duel d'esprits entre Light et L".
 Every field except "spoiler" must be free of spoilers: nothing that happens after the first episode or two. Stay vague about the event but precise about the emotion.
 
 <synopsis>${source.synopsis}</synopsis>
@@ -171,7 +171,7 @@ Reminder: every field in ${LANGUAGE_NAMES[lang]}.`;
       `This JSON about the anime "${source.title}" is shown to people who have NOT seen it.
 Its official synopsis, which they may read: <synopsis>${source.synopsis}</synopsis>
 Find every sentence that reveals something beyond that synopsis and the first two episodes: a named fight or its winner, a death, a betrayal, a hidden identity, a family secret, a discovery, a power gained later, how something ends. For a sequel, anything that happens during this season counts.
-Rewrite only those sentences so they keep the reason to watch or not, without the event. Copy every other sentence unchanged. Every sentence, rewritten or copied, must be in ${LANGUAGE_NAMES[lang]}. Keep the same JSON keys.
+Rewrite only those sentences so they keep the reason to watch or not, without the event. Copy every other sentence unchanged. Keep the same lengths. Every sentence, rewritten or copied, must be in ${LANGUAGE_NAMES[lang]}. Keep the same JSON keys.
 
 ${JSON.stringify(visible)}`
     );
@@ -184,6 +184,6 @@ ${JSON.stringify(visible)}`
       commentCount: comments.length,
     };
   },
-  ["media-opinions-v10"],
+  ["media-opinions-v12"],
   { revalidate: 7 * 24 * 60 * 60 }
 );

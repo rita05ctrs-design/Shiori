@@ -3112,8 +3112,7 @@ test("media opinions: reviews are cleaned and a bad AI answer is refused", () =>
   assert.deepEqual(pickComments([`~!${opinion}!~ img220(https://x.y/z.png)`, opinion, "trop bien"], 9), [opinion]);
   assert.equal(parseOpinions("pas du JSON"), null);
   assert.equal(parseOpinions('{"verdict":"Bien","liked":[]}'), null);
-  const ok = parseOpinions('```json\n{"verdict":"Bien","liked":["A",3],"striking":["B"],"spoiler":"null"}\n```');
+  const ok = parseOpinions('```json\n{"verdict":"Bien","liked":["A",3],"spoiler":"null"}\n```');
   assert.deepEqual(ok?.liked, ["A"]);
-  assert.deepEqual(ok?.striking, ["B"]);
   assert.equal(ok?.spoiler, null);
 });
