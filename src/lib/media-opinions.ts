@@ -17,6 +17,7 @@ export interface MediaOpinions extends OpinionSummary {
   idMal: number | null;
   malCount: number;
   anilistCount: number;
+  commentCount: number;
 }
 
 /** Drops duplicates and near-empty reviews, and keeps the start and the conclusion of long ones. */
@@ -34,6 +35,20 @@ export function pickReviews(reviews: RawReview[], max: number): RawReview[] {
     if (kept.length === max) break;
   }
   return kept;
+}
+
+/** Keeps comments long enough to hold an opinion, without AniList markup, pictures and links. */
+export function pickComments(comments: string[], max: number): string[] {
+  const clean = comments
+    .map((c) =>
+      c
+        .replace(/(?:img|webm|youtube)\d*%?\([^)]*\)|<[^>]+>|https?:\/\/\S+|~~~|~!|!~|[_*#>`]/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 400)
+    )
+    .filter((c) => c.length >= 40);
+  return [...new Set(clean)].slice(0, max);
 }
 
 const str = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 700) : "");
