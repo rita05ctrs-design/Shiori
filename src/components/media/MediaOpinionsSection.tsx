@@ -6,7 +6,13 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { requestOpinions, type MediaOpinions } from "@/lib/media-opinions";
 
 /** What viewers think of an anime, without spoilers unless asked for. */
-export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
+export function MediaOpinionsSection({
+  mediaId,
+  malScore,
+}: {
+  mediaId: number;
+  malScore?: number | null;
+}) {
   const { tr, lang } = useTranslation();
   const key = `${mediaId}:${lang}`;
   const [result, setResult] = useState<{
@@ -28,18 +34,32 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
 
   const loading = result?.key !== key;
   const data = loading ? null : result.data;
-  // The answer follows everyone's rating, so it never contradicts the score shown on the page
+  // The answer follows the community's rating, so it never contradicts the score shown on the page
+  const rating = malScore || data?.average || 0;
   const answer =
-    data?.average && data.average >= 7.5
-      ? { label: "Oui, il vaut le coup", color: "text-emerald-400" }
-      : data?.average && data.average < 6.5
-        ? { label: "Plutôt non", color: "text-rose-400" }
-        : { label: "Ça dépend de tes goûts", color: "text-amber-300" };
+    rating >= 8
+      ? { label: "Oui, la communauté adore", color: "text-emerald-400" }
+      : rating >= 7
+        ? { label: "Oui, si le genre te plaît", color: "text-emerald-400" }
+        : rating >= 6
+          ? { label: "Les avis sont partagés", color: "text-amber-300" }
+          : { label: "Plutôt non", color: "text-rose-400" };
+  const number = (value: number, digits = 0) =>
+    value.toLocaleString(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const figures = data
+    ? [
+        malScore
+          ? { value: number(malScore, 2), label: tr("sur 10 sur MyAnimeList") }
+          : data.average && { value: number(data.average, 1), label: tr("sur 10 sur AniList") },
+        data.stats && { value: `${data.stats.liked} %`, label: tr("ont aimé") },
+        data.stats && { value: `${data.stats.dropped} %`, label: tr("ont abandonné") },
+      ].filter((figure) => !!figure)
+    : [];
   const showSpoiler = spoilerFor === key;
 
   return (
     <section className="rounded-2xl card-surface p-4 sm:p-6" aria-busy={loading}>
-      <h2 className="text-lg font-bold text-white">{tr("Faut-il le regarder ?")}</h2>
+      <h2 className="text-lg font-bold text-white">{tr("L'avis de la communauté")}</h2>
 
       {!loading && !data ? (
         <p className="mt-3 text-sm text-[#9A9EAE]">
@@ -58,10 +78,37 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
           <p className={`mt-3 text-xl font-bold ${answer.color}`}>{tr(answer.label)}</p>
           <p className="mt-1.5 text-base sm:text-[17px] font-medium text-white leading-snug text-pretty max-w-[65ch]">{data.verdict}</p>
 
+          {figures.length > 0 && (
+            <dl className="mt-5 grid grid-cols-3 divide-x divide-white/[0.08] border-y border-white/[0.08] py-4">
+              {figures.map(({ value, label }) => (
+                <div key={label} className="flex flex-col-reverse justify-end px-3 first:pl-0 sm:px-5">
+                  <dt className="mt-1 text-xs text-[#9A9EAE] leading-snug">{label}</dt>
+                  <dd className="text-2xl sm:text-3xl font-bold text-white tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {data.stats && (
+            <div className="mt-4">
+              <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+                <span className="bg-emerald-400" style={{ width: `${data.stats.liked}%` }} />
+                <span className="bg-amber-300" style={{ width: `${data.stats.mixed}%` }} />
+                <span className="bg-rose-400" style={{ width: `${data.stats.notLiked}%` }} />
+              </div>
+              <p className="mt-2 text-xs text-[#9A9EAE]">
+                {tr("{mixed} % sont mitigés, {notLiked} % n'ont pas aimé ({votes} votes sur AniList)", {
+                  mixed: data.stats.mixed,
+                  notLiked: data.stats.notLiked,
+                  votes: number(data.stats.votes),
+                })}
+              </p>
+            </div>
+          )}
+
           <div className="mt-5 grid sm:grid-cols-2 gap-x-8 gap-y-5">
             {[
-              { title: tr("Pour"), items: data.liked.slice(0, 3), Icon: Plus, color: "text-emerald-400" },
-              { title: tr("Contre"), items: data.disliked.slice(0, 2), Icon: Minus, color: "text-rose-400" },
+              { title: tr("Ce que les gens adorent"), items: data.liked.slice(0, 3), Icon: Plus, color: "text-emerald-400" },
+              { title: tr("Ce qu'ils reprochent"), items: data.disliked.slice(0, 2), Icon: Minus, color: "text-rose-400" },
             ].map(
               ({ title, items, Icon, color }) =>
                 items.length > 0 && (
@@ -80,11 +127,27 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
             )}
           </div>
 
-          {data.forYou && (
-            <p className="mt-5 text-sm text-[#D5D8E3] leading-snug">
-              <span className="font-semibold text-white">{tr("Fait pour toi si tu aimes")}</span>{" "}
-              {data.forYou}
-            </p>
+          {data.quotes.length > 0 && (
+            <div className="mt-6 grid sm:grid-cols-2 gap-3">
+              {data.quotes.map((quote) => (
+                <figure key={quote.url} className="flex flex-col rounded-xl bg-white/[0.04] p-4">
+                  <blockquote className="text-sm text-white leading-relaxed text-pretty">
+                    « {quote.text} »
+                  </blockquote>
+                  <figcaption className="mt-auto pt-3 text-xs text-[#9A9EAE]">
+                    <a
+                      href={quote.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline underline-offset-2 hover:text-white"
+                    >
+                      {quote.author}
+                    </a>
+                    {`, ${tr("a mis {score}/10", { score: quote.score.toLocaleString(lang) })}`}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           )}
 
           {data.spoiler && (
@@ -109,6 +172,7 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
               count: data.malCount + data.anilistCount + data.commentCount,
             })}
             {data.commentCount > 0 && ` · ${tr("Peut contenir de légers spoilers")}`}
+            {data.quotes.length > 0 && ` · ${tr("Citations traduites")}`}
             {" · "}
             {data.malCount > 0 && (
               <>

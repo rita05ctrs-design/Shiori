@@ -8,18 +8,60 @@ export interface OpinionSummary {
   verdict: string;
   liked: string[];
   disliked: string[];
-  /** Completes "Made for you if you like…" */
-  forYou: string;
   spoiler: string | null;
 }
 
+/** A real sentence written by a viewer; only the translation comes from the AI. */
+export interface ViewerQuote {
+  text: string;
+  /** Out of 10 */
+  score: number;
+  author: string;
+  url: string;
+}
+
+export interface CommunityStats {
+  votes: number;
+  /** Percentages of the votes: 7/10 and more, 5 or 6, 4 and less */
+  liked: number;
+  mixed: number;
+  notLiked: number;
+  /** Percentage of the people who started it and gave up */
+  dropped: number;
+}
+
 export interface MediaOpinions extends OpinionSummary {
+  stats: CommunityStats | null;
+  quotes: ViewerQuote[];
   /** Everyone's rating, out of 10 */
   average: number | null;
   idMal: number | null;
   malCount: number;
   anilistCount: number;
   commentCount: number;
+}
+
+type Amount = { amount: number };
+
+/** Real figures from AniList; null under 50 votes, where a percentage means little. */
+export function communityStats(
+  scores: (Amount & { score: number })[],
+  statuses: (Amount & { status: string })[]
+): CommunityStats | null {
+  const sum = (rows: Amount[]) => rows.reduce((total, row) => total + row.amount, 0);
+  const votes = sum(scores);
+  if (votes < 50) return null;
+  const liked = Math.round((sum(scores.filter((s) => s.score >= 70)) / votes) * 100);
+  const notLiked = Math.round((sum(scores.filter((s) => s.score <= 40)) / votes) * 100);
+  const started = sum(statuses.filter((s) => s.status !== "PLANNING"));
+  const dropped = sum(statuses.filter((s) => s.status === "DROPPED"));
+  return {
+    votes,
+    liked,
+    notLiked,
+    mixed: Math.max(0, 100 - liked - notLiked),
+    dropped: started ? Math.round((dropped / started) * 100) : 0,
+  };
 }
 
 /** Drops duplicates and near-empty reviews, and keeps the start and the conclusion of long ones. */
@@ -65,11 +107,23 @@ export function parseOpinions(raw: string): OpinionSummary | null {
       verdict: str(data?.verdict),
       liked: list(data?.liked),
       disliked: list(data?.disliked),
-      // The AI sometimes repeats the label shown on the page
-      forYou: str(data?.forYou).replace(/^(fait pour toi si tu aimes|made for you if you like)[\s:…]*/i, ""),
       spoiler: str(data?.spoiler).replace(/^null$/i, "") || null,
     };
     return summary.verdict && summary.liked.length ? summary : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads the viewers' sentences chosen and translated by the AI: which one (from 1) and its translation. */
+export function parseQuotes(raw: string): { n: number; text: string }[] | null {
+  try {
+    const data = JSON.parse(raw.replace(/^\s*```(?:json)?|```\s*$/gi, ""));
+    if (!Array.isArray(data?.quotes)) return null;
+    return (data.quotes as ({ n?: unknown; text?: unknown } | null)[])
+      .map((q) => ({ n: Number(q?.n), text: str(q?.text) }))
+      .filter((q) => Number.isInteger(q.n) && q.text)
+      .slice(0, 2);
   } catch {
     return null;
   }

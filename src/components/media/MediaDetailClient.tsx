@@ -734,7 +734,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
             </section>
 
             {media.type === "ANIME" && media.status !== "NOT_YET_RELEASED" && (
-              <MediaOpinionsSection mediaId={media.id} />
+              <MediaOpinionsSection mediaId={media.id} malScore={media.malScore} />
             )}
 
             {/* Interactive Seasons & Franchise Chronology (hidden automatically if standalone) */}
