@@ -1,3 +1,4 @@
+import { tagName } from "../src/lib/tag-names.ts";
 import { computePersonalMatch } from "../src/lib/personal-match.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -3135,4 +3136,12 @@ test("personal match: follows the library's tastes and stays silent when it know
   assert.equal(loved.closeTo, "T1");
   assert.deepEqual(disliked.weakGenres, ["Romance"]);
   assert.equal(computePersonalMatch(library.slice(0, 3), media("Thriller")), null);
+});
+
+test("theme names: translated, and unknown or untranslated ones keep the AniList name", () => {
+  assert.equal(tagName("School Club", "fr"), "Club scolaire");
+  assert.equal(tagName("School Club", "ja"), "部活");
+  assert.equal(tagName("School Club", "en"), "School Club");
+  assert.equal(tagName("Isekai", "fr"), "Isekai");
+  assert.equal(tagName("Brand New Theme", "fr"), "Brand New Theme");
 });

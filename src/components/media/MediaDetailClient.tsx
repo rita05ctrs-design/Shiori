@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { tagName } from "@/lib/tag-names";
 import { usePosterTilt } from "@/hooks/usePosterTilt";
 import { MediaCard } from "@/components/media/MediaCard";
 import { LibraryTrackerCard } from "@/components/media/LibraryTrackerCard";
@@ -82,7 +83,7 @@ interface MediaDetailClientProps {
 export function MediaDetailClient({ media }: MediaDetailClientProps) {
   const router = useRouter();
   const { getEntry, upsertEntry, incrementProgress } = useShiori();
-  const { t, tr, tGenre, tFormat, tMediaStatus, tSeasonYear, tCountdown, locale } = useTranslation();
+  const { t, tr, tGenre, tFormat, tMediaStatus, tSeasonYear, tCountdown, locale, lang } = useTranslation();
   const { tiltRef: detailPosterRef, tiltHandlers: detailPosterHandlers } =
     usePosterTilt<HTMLDivElement>({ maxTilt: 6.5 });
 
@@ -974,7 +975,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                       key={tag.name}
                       className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.035] border border-white/[0.07] text-xs"
                     >
-                      <span className="text-[#D8DBE6]">{tag.name}</span>
+                      <span className="text-[#D8DBE6]">{tagName(tag.name, lang)}</span>
                       <span className="font-mono text-[10px] text-[#7D8296]">
                         {tag.rank}%
                       </span>
