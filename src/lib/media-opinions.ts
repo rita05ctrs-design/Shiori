@@ -8,10 +8,14 @@ export interface OpinionSummary {
   verdict: string;
   liked: string[];
   disliked: string[];
+  /** Completes "Made for you if you like…" */
+  forYou: string;
   spoiler: string | null;
 }
 
 export interface MediaOpinions extends OpinionSummary {
+  /** Everyone's rating, out of 10 */
+  average: number | null;
   idMal: number | null;
   malCount: number;
   anilistCount: number;
@@ -61,6 +65,8 @@ export function parseOpinions(raw: string): OpinionSummary | null {
       verdict: str(data?.verdict),
       liked: list(data?.liked),
       disliked: list(data?.disliked),
+      // The AI sometimes repeats the label shown on the page
+      forYou: str(data?.forYou).replace(/^(fait pour toi si tu aimes|made for you if you like)[\s:…]*/i, ""),
       spoiler: str(data?.spoiler).replace(/^null$/i, "") || null,
     };
     return summary.verdict && summary.liked.length ? summary : null;
