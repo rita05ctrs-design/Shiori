@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
+import { parseOpinions, pickReviews } from "../src/lib/media-opinions.ts";
 import { UI_PHRASES, translatePhrase } from "../src/lib/ui-phrases.ts";
 import {
   formatFormat,
@@ -3100,4 +3101,18 @@ test("cloud sync: decimal scores are rounded before reaching integer columns", a
   for (const column of ["total_units", "duration", "average_score", "total_volumes"]) {
     assert.match(sync, new RegExp(`${column}: toDbInteger\\(`));
   }
+});
+
+test("media opinions: reviews are cleaned and a bad AI answer is refused", () => {
+  const long = "a".repeat(5000);
+  const picked = pickReviews([{ score: 9, text: long }, { score: 9, text: long }, { score: 2, text: "court" }], 5);
+  assert.equal(picked.length, 1);
+  assert.ok(picked[0].text.length < 1800);
+  assert.equal(parseOpinions("pas du JSON"), null);
+  assert.equal(parseOpinions('{"verdict":"Bien","liked":[]}'), null);
+  const ok = parseOpinions('```json\n{"verdict":"Bien","liked":["A",3],"watchIf":"passe ton chemin si tu dors","skipIf":"tu veux voir si ça va","spoiler":"null"}\n```');
+  assert.deepEqual(ok?.liked, ["A"]);
+  assert.equal(ok?.watchIf, "tu dors");
+  assert.equal(ok?.skipIf, "tu veux voir si ça va");
+  assert.equal(ok?.spoiler, null);
 });

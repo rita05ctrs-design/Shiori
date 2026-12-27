@@ -5,16 +5,12 @@ import Link from "next/link";
 import {
   MessageSquare,
   Settings,
-  Star,
-  Tv,
-  BookOpen,
   Mic2,
   Lock,
-  Globe,
+  MoreHorizontal,
   ExternalLink,
   Calendar,
   ArrowLeft,
-  Sparkles,
   FolderKanban,
   Flag,
   Ban,
@@ -51,6 +47,13 @@ const REPORT_REASONS: { id: ReportReason; label: string }[] = [
   { id: "other", label: "Autre motif" },
 ];
 
+const TABS = [
+  { id: "overview", label: "Aperçu" },
+  { id: "favorites", label: "Favoris" },
+  { id: "badges", label: "Badges" },
+  { id: "activity", label: "Activité" },
+] as const;
+
 interface PublicProfileClientProps {
   username: string;
 }
@@ -77,6 +80,7 @@ export function PublicProfileClient({ username }: PublicProfileClientProps) {
     reportContent,
   } = useShiori();
   const { t, tr, locale } = useTranslation();
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("overview");
   const [member, setMember] = useState<PublicUserProfile | null>(null);
   const [activities, setActivities] = useState<CommunityActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -417,7 +421,7 @@ export function PublicProfileClient({ username }: PublicProfileClientProps) {
                   variant="pill"
                   size="lg"
                 />
-                <span className="px-2.5 py-0.5 rounded-full bg-white/[0.07] border border-white/[0.1] font-mono text-xs text-[#C8CCE0]">
+                <span className="text-sm text-[#9A9EAE]">
                   @{displayProfile.username}
                 </span>
                 {isDemoShowcaseProfile && (
@@ -434,19 +438,6 @@ export function PublicProfileClient({ username }: PublicProfileClientProps) {
                   )}
                   size="sm"
                 />
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10.5px] font-mono text-[#9EA3B5]">
-                  {displayProfile.isActivityPublic ? (
-                    <>
-                      <Globe className="w-3 h-3 text-emerald-400" />
-                      <span>{tr("Activité publique")}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Lock className="w-3 h-3 text-amber-400" />
-                      <span>{tr("Activité privée")}</span>
-                    </>
-                  )}
-                </span>
               </div>
 
               {displayProfile.bio && (
@@ -505,6 +496,15 @@ export function PublicProfileClient({ username }: PublicProfileClientProps) {
                     </Link>
                   </>
                 )}
+                <details className="group/more relative">
+                  <summary
+                    aria-label={tr("Plus d'actions")}
+                    title={tr("Plus d'actions")}
+                    className="list-none [&::-webkit-details-marker]:hidden h-10 w-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.1] text-[#C8CCE0] inline-flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <MoreHorizontal className="w-4 h-4" />
+                  </summary>
+                  <div className="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
                   disabled={blockingBusy}
@@ -531,95 +531,96 @@ export function PublicProfileClient({ username }: PublicProfileClientProps) {
                   className="h-10 px-3 rounded-xl bg-white/[0.05] hover:bg-amber-500/15 border border-white/[0.1] hover:border-amber-400/40 text-xs font-medium text-[#C8CCE0] hover:text-amber-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Flag className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{tr("Signaler")}</span>
+                  <span>{tr("Signaler")}</span>
                 </button>
+                  </div>
+                </details>
               </>
             )}
           </div>
         </div>
       </section>
 
-      {/* Creator-Granted Special Distinctions (Always Shown Large & Prominent) */}
-      <SpecialBadgesSpotlight
-        unlockedBadges={displayProfile.unlockedBadges}
-        variant="hero"
+      {/* Tabs: one subject at a time */}
+      <div role="tablist" className="flex gap-1 overflow-x-auto no-scrollbar border-b border-white/[0.08]">
+        {TABS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`shrink-0 min-h-11 px-4 text-sm font-semibold border-b-2 -mb-px transition-colors cursor-pointer ${
+              tab === id
+                ? "border-accent text-white"
+                : "border-transparent text-[#9A9EAE] hover:text-white"
+            }`}
+          >
+            {tr(label)}
+          </button>
+        ))}
+      </div>
+
+      {tab === "overview" && (
+        <>
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-y-5 rounded-2xl card-surface p-5 text-center">
+            {[
+              [t("common.anime"), displayProfile.stats.animeCount.toLocaleString(locale)],
+              [tr("Épisodes vus"), displayProfile.stats.episodesWatched.toLocaleString(locale)],
+              [t("common.manga"), displayProfile.stats.mangaCount.toLocaleString(locale)],
+              [
+                tr("Note moyenne"),
+                displayProfile.stats.meanScore !== null
+                  ? `${displayProfile.stats.meanScore.toFixed(1)}/10`
+                  : "—",
+              ],
+            ].map(([label, value]) => (
+              <div key={label} className="flex flex-col-reverse gap-1">
+                <dt className="text-xs text-[#9A9EAE]">{label}</dt>
+                <dd className="text-xl font-bold text-white tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {displayProfile.favoriteMedia.length > 0 && (
+            <section className="space-y-4">
+              <h2 className="text-lg sm:text-xl font-bold text-white">{tr("Favoris")}</h2>
+              <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-2.5 sm:gap-3">
+                {displayProfile.favoriteMedia.slice(0, 8).map((item) => (
+                  <Link
+                    key={item.mediaId}
+                    href={`/media/${item.mediaId}`}
+                    title={item.title}
+                    className="aspect-[2/3] rounded-lg overflow-hidden bg-[#121521] hover:opacity-80 transition-opacity"
+                  >
+                    <img
+                      src={item.coverImage}
+                      alt={item.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
+
+      {tab === "favorites" && (
+        <>
+      {/* Favorite Anime & Manga — Ranked #1 -> Last with Interactive Drag & Drop on Own Profile */}
+      <FavoritesOrganizer
+        editable={isOwnProfile}
+        externalFavorites={displayProfile.favoriteMedia}
       />
 
-      {/* Stats KPI Strip */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {[
-          {
-            label: tr("Total titres"),
-            value: displayProfile.stats.totalEntries.toLocaleString(locale),
-            icon: Sparkles,
-            color: "text-accent",
-          },
-          {
-            label: t("common.anime"),
-            value: displayProfile.stats.animeCount.toLocaleString(locale),
-            icon: Tv,
-            color: "text-sky-400",
-          },
-          {
-            label: t("common.manga"),
-            value: displayProfile.stats.mangaCount.toLocaleString(locale),
-            icon: BookOpen,
-            color: "text-violet-400",
-          },
-          {
-            label: tr("Épisodes vus"),
-            value: displayProfile.stats.episodesWatched.toLocaleString(locale),
-            icon: Tv,
-            color: "text-emerald-400",
-          },
-          {
-            label: tr("Chapitres lus"),
-            value: displayProfile.stats.chaptersRead.toLocaleString(locale),
-            icon: BookOpen,
-            color: "text-pink-400",
-          },
-          {
-            label: tr("Note moyenne"),
-            value:
-              displayProfile.stats.meanScore !== null
-                ? `${displayProfile.stats.meanScore.toFixed(1)}/10`
-                : "—",
-            icon: Star,
-            color: "text-kinpaku",
-          },
-        ].map((stat, idx) => {
-          const Icon = stat.icon;
-          return (
-            <div
-              key={stat.label}
-              style={{ ["--shiori-delay" as string]: `${idx * 45}ms` }}
-              className="shiori-card-enter shiori-card-lift rounded-2xl card-surface p-3 sm:p-4 border border-white/[0.07] hover:border-white/[0.16] min-w-0"
-            >
-              <p className="text-[10px] sm:text-[10.5px] font-mono uppercase tracking-wider text-[#858A9E] flex items-center gap-1.5 truncate">
-                <Icon className={`w-3.5 h-3.5 shrink-0 ${stat.color}`} />
-                <span className="truncate">{stat.label}</span>
-              </p>
-              <p className="text-lg sm:text-xl font-bold font-mono text-white mt-1.5 truncate">
-                {stat.value}
-              </p>
-            </div>
-          );
-        })}
-      </section>
-
-      {/* Compatibility & Affinity Card (when visiting another member's public profile) */}
-      {!isOwnProfile && <ProfileAffinityCard targetProfile={displayProfile} />}
-
-      {/* Gamification: Badges & Trophies Showcase (starts compact on Profile so scrolling down is effortless) */}
-      <BadgesShowcase
-        badges={profileBadges}
-        pinnedBadges={displayProfile.pinnedBadges ?? []}
-        canPin={isOwnProfile}
-        onTogglePin={isOwnProfile ? togglePinBadge : undefined}
-        onMovePin={isOwnProfile ? movePinnedBadge : undefined}
-        onReorderPins={isOwnProfile ? reorderPinnedBadges : undefined}
-        onPreviewUnlock={isOwnProfile ? previewBadgeUnlock : undefined}
-        defaultViewMode="mini"
+      {/* Visual Top 10 Podium Showcase (Shareable) */}
+      <ProfileTopTenPodium
+        displayName={displayProfile.displayName}
+        username={displayProfile.username}
+        favorites={displayProfile.favoriteMedia}
       />
 
       {/* Favorite Voice Actors (Seiyuu) — Publicly Visible to All Visitors */}
@@ -684,19 +685,6 @@ export function PublicProfileClient({ username }: PublicProfileClientProps) {
         {/* Allow owner to search & edit Seiyuu directly on their own profile */}
         {isOwnProfile && <VoiceActorFavoritesManager compact />}
       </section>
-
-      {/* Visual Top 10 Podium Showcase (Shareable) */}
-      <ProfileTopTenPodium
-        displayName={displayProfile.displayName}
-        username={displayProfile.username}
-        favorites={displayProfile.favoriteMedia}
-      />
-
-      {/* Favorite Anime & Manga — Ranked #1 -> Last with Interactive Drag & Drop on Own Profile */}
-      <FavoritesOrganizer
-        editable={isOwnProfile}
-        externalFavorites={displayProfile.favoriteMedia}
-      />
 
       {/* Shared Public Custom Collections */}
       {(sharedCollections.length > 0 || isOwnProfile) && (
@@ -781,7 +769,33 @@ export function PublicProfileClient({ username }: PublicProfileClientProps) {
         </section>
       )}
 
-      {/* Public Activity History */}
+        </>
+      )}
+
+      {tab === "badges" && (
+        <>
+      {/* Creator-Granted Special Distinctions (Always Shown Large & Prominent) */}
+      <SpecialBadgesSpotlight
+        unlockedBadges={displayProfile.unlockedBadges}
+        variant="hero"
+      />
+
+      {/* Gamification: Badges & Trophies Showcase (starts compact on Profile so scrolling down is effortless) */}
+      <BadgesShowcase
+        badges={profileBadges}
+        pinnedBadges={displayProfile.pinnedBadges ?? []}
+        canPin={isOwnProfile}
+        onTogglePin={isOwnProfile ? togglePinBadge : undefined}
+        onMovePin={isOwnProfile ? movePinnedBadge : undefined}
+        onReorderPins={isOwnProfile ? reorderPinnedBadges : undefined}
+        onPreviewUnlock={isOwnProfile ? previewBadgeUnlock : undefined}
+        defaultViewMode="mini"
+      />
+
+        </>
+      )}
+
+      {(tab === "overview" || tab === "activity") && (
       <section className="space-y-4">
         <h2 className="text-lg sm:text-xl font-bold text-white">
           {tr("Activité récente")}
@@ -802,7 +816,7 @@ export function PublicProfileClient({ username }: PublicProfileClientProps) {
           </div>
         ) : (
           <div className="space-y-3.5">
-            {activities.map((act) => (
+            {(tab === "overview" ? activities.slice(0, 4) : activities).map((act) => (
               <ActivityCard
                 key={act.id}
                 item={act}
@@ -816,6 +830,11 @@ export function PublicProfileClient({ username }: PublicProfileClientProps) {
           </div>
         )}
       </section>
+      )}
+
+      {tab === "overview" && !isOwnProfile && (
+        <ProfileAffinityCard targetProfile={displayProfile} />
+      )}
 
       {/* Report Profile Modal */}
       {reportOpen && !isOwnProfile && (

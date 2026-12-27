@@ -1,0 +1,63 @@
+export interface RawReview {
+  /** Out of 10 */
+  score: number;
+  text: string;
+}
+
+export interface OpinionSummary {
+  verdict: string;
+  liked: string[];
+  disliked: string[];
+  watchIf: string;
+  skipIf: string;
+  spoiler: string | null;
+}
+
+export interface MediaOpinions extends OpinionSummary {
+  idMal: number | null;
+  malCount: number;
+  anilistCount: number;
+}
+
+/** Drops duplicates and near-empty reviews, and keeps the start and the conclusion of long ones. */
+export function pickReviews(reviews: RawReview[], max: number): RawReview[] {
+  const seen = new Set<string>();
+  const kept: RawReview[] = [];
+  for (const review of reviews) {
+    const text = review.text.replace(/<[^>]+>|https?:\/\/\S+/g, " ").replace(/\s+/g, " ").trim();
+    if (text.length < 120 || !Number.isFinite(review.score) || seen.has(text)) continue;
+    seen.add(text);
+    kept.push({
+      score: review.score,
+      text: text.length > 1700 ? `${text.slice(0, 800)} […] ${text.slice(-900)}` : text,
+    });
+    if (kept.length === max) break;
+  }
+  return kept;
+}
+
+const str = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 700) : "");
+const list = (value: unknown) =>
+  (Array.isArray(value) ? value : []).map(str).filter(Boolean).slice(0, 4);
+
+/** The AI often repeats the label ("Watch it if…") that the page already shows. */
+const withoutLabel = (value: unknown) =>
+  str(value).replace(/^(?!(?:tu|du|you) )[^.]{0,22}?\b(?:si|if|wenn|se)\s+/i, "");
+
+/** Reads the AI's answer; null when it is unusable. */
+export function parseOpinions(raw: string): OpinionSummary | null {
+  try {
+    const data = JSON.parse(raw.replace(/^\s*```(?:json)?|```\s*$/gi, ""));
+    const summary = {
+      verdict: str(data?.verdict),
+      liked: list(data?.liked),
+      disliked: list(data?.disliked),
+      watchIf: withoutLabel(data?.watchIf),
+      skipIf: withoutLabel(data?.skipIf),
+      spoiler: str(data?.spoiler).replace(/^null$/i, "") || null,
+    };
+    return summary.verdict && summary.liked.length ? summary : null;
+  } catch {
+    return null;
+  }
+}
