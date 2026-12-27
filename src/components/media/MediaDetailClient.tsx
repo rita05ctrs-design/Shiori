@@ -11,6 +11,8 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Minus,
+  Plus,
   Clock,
   Users,
   Bookmark,
@@ -25,6 +27,7 @@ import { MediaCard } from "@/components/media/MediaCard";
 import { LibraryTrackerCard } from "@/components/media/LibraryTrackerCard";
 import { TranslatedSynopsis } from "@/components/media/TranslatedSynopsis";
 import { SeasonChronologySection } from "@/components/media/SeasonChronologySection";
+import { ProgressFill } from "@/components/motion/EpisodeProgress";
 import { PersonalMatchSection } from "@/components/media/PersonalMatchSection";
 import { MediaOpinionsSection } from "@/components/media/MediaOpinionsSection";
 import { MangaContinuationSection } from "@/components/media/MangaContinuationSection";
@@ -78,7 +81,7 @@ interface MediaDetailClientProps {
 
 export function MediaDetailClient({ media }: MediaDetailClientProps) {
   const router = useRouter();
-  const { getEntry, upsertEntry } = useShiori();
+  const { getEntry, upsertEntry, incrementProgress } = useShiori();
   const { t, tr, tGenre, tFormat, tMediaStatus, tSeasonYear, tCountdown, locale } = useTranslation();
   const { tiltRef: detailPosterRef, tiltHandlers: detailPosterHandlers } =
     usePosterTilt<HTMLDivElement>({ maxTilt: 6.5 });
@@ -96,7 +99,8 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
   };
 
   const entry = getEntry(media.id);
-  const [tab, setTab] = useState<"overview" | "episodes" | "more">("overview");
+  const [tab, setTab] = useState<"overview" | "more">("overview");
+  const [showEpisodeGrid, setShowEpisodeGrid] = useState(false);
   const title = getDisplayTitle(media);
   const genreBadges =
     media.genreIntensities && media.genreIntensities.length > 0
@@ -116,7 +120,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
       status:
         totalUnits && epNum >= totalUnits
           ? "COMPLETED"
-          : entry?.status && entry.status !== "PLAN_TO_WATCH"
+          : entry?.status && entry.status !== "PLAN_TO_WATCH" && entry.status !== "COMPLETED"
             ? entry.status
             : "WATCHING",
       progress: epNum,
@@ -162,7 +166,6 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
   const {
     ranges: progressRanges,
     effectiveTotal: quickProgressTotal,
-    isAiringCapped: isQuickProgressAiringCapped,
   } = useMemo(
     () =>
       buildQuickProgressRanges({
@@ -182,6 +185,10 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
       liveNowMs,
     ]
   );
+
+  const progress = entry?.progress ?? 0;
+  // Never above what has aired; a manga still running may have no known total
+  const maxProgress = (media.type === "ANIME" ? quickProgressTotal : totalUnits) || 0;
 
   const [selectedProgressRangeIdx, setSelectedProgressRangeIdx] = useState<number>(() =>
     getDefaultQuickProgressRangeIndex(progressRanges, entry?.progress ?? 0)
@@ -714,114 +721,72 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
               )}
             </div>
 
-            {/* One subject at a time; hidden panels stay in the page for search engines */}
-            <div role="tablist" className="flex gap-1 border-b border-white/[0.08]">
-              {(
-                [
-                  ["overview", "Aperçu"],
-                  ["episodes", media.type === "MANGA" ? "Chapitres" : "Épisodes"],
-                  ["more", "Plus"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  onClick={() => setTab(id)}
-                  className={`min-h-11 px-4 text-sm font-semibold border-b-2 -mb-px transition-colors cursor-pointer ${
-                    tab === id
-                      ? "border-accent text-white"
-                      : "border-transparent text-[#9A9EAE] hover:text-white"
-                  }`}
-                >
-                  {tr(label)}
-                </button>
-              ))}
-            </div>
-
-            <div role="tabpanel" hidden={tab !== "overview"} className="space-y-5 lg:space-y-8">
-            {/* Synopsis (with On-the-Fly Auto Translation & 1-Click Original Toggle) */}
-            <section className="rounded-2xl card-surface p-4 sm:p-6">
-              <TranslatedSynopsis
-                mediaId={media.id}
-                description={media.description}
-                variant="detail"
-                expandable
-              />
-
-              {/* Personal Note Display if present */}
-              {entry?.notes && (
-                <div className="mt-5 pt-4 border-t border-white/[0.07]">
-                  <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#F0B95B] mb-1.5 flex items-center gap-1.5">
-                    <Bookmark className="w-3 h-3 fill-current" />
-                    {tr("Ta note personnelle")}
-                  </p>
-                  <p className="text-sm italic text-[#E6E4DD] leading-relaxed">
-                    &laquo; {entry.notes} &raquo;
-                  </p>
-                </div>
-              )}
-            </section>
-
-            <PersonalMatchSection key={media.id} media={media} />
-
-            {media.type === "ANIME" && media.status !== "NOT_YET_RELEASED" && (
-              <MediaOpinionsSection mediaId={media.id} malScore={media.malScore} />
-            )}
-            </div>
-
-            <div role="tabpanel" hidden={tab !== "episodes"} className="space-y-5 lg:space-y-8">
-            {/* Interactive Episode / Chapter Progress Tracker (paginated in 36-unit tabs, capped to real-time aired/final) */}
-            <section className="rounded-2xl card-surface p-5 sm:p-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                <div>
-                  <h2 className="text-xs font-mono uppercase tracking-[0.18em] text-accent">
-                    {t("detail.quickProgress")}
-                  </h2>
-                  <p className="text-sm text-[#9A9EAE] mt-0.5">
-                    {t("library.resumeSub")}
-                  </p>
-                </div>
-                <div className="flex flex-col sm:items-end gap-1.5">
-                  <span className="font-mono text-xs text-[#C6CAD8]">
-                    {t("detail.current")}:{" "}
-                    <strong className="text-white">{entry?.progress ?? 0}</strong>
-                    {quickProgressTotal > 0 ? ` / ${quickProgressTotal}` : ""}
-                    {isQuickProgressAiringCapped &&
-                      totalUnits &&
-                      quickProgressTotal < totalUnits && (
-                        <span className="text-[#858A9E] ml-1.5">
-                          ({tr("fin à {n} ép.", { n: totalUnits })})
-                        </span>
-                      )}
-                  </span>
-                  {media.type === "ANIME" &&
-                    epStatus.isReleasing &&
-                    epStatus.currentAiredEpisode !== null && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/14 border border-amber-400/35 font-mono text-[10.5px] font-semibold text-[#FDE68A]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#F0B95B] animate-pulse shrink-0" />
-                        {epStatus.totalEpisodes
-                          ? tr("En temps réel : Ép. {aired} · Fin à {total} ép.", {
-                              aired: epStatus.currentAiredEpisode,
-                              total: epStatus.totalEpisodes,
-                            })
-                          : tr("En temps réel : Ép. {aired} diffusés", {
-                              aired: epStatus.currentAiredEpisode,
-                            })}
-                      </span>
-                    )}
-                  {media.type === "ANIME" &&
-                    epStatus.isFinished &&
-                    epStatus.totalEpisodes && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 font-mono text-[10.5px] font-medium text-emerald-300">
-                        <Check className="w-3 h-3 shrink-0" />
-                        {tr("Série terminée · {n} ép.", { n: epStatus.totalEpisodes })}
-                      </span>
-                    )}
+            {/* Progress first: it is what people open this page for */}
+            {media.status !== "NOT_YET_RELEASED" && (
+            <section className="max-lg:-order-3 rounded-2xl card-surface p-4">
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                <h2 className="text-base font-bold text-white">{tr("Où tu en es")}</h2>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label={tr("Un de moins")}
+                    disabled={progress <= 0}
+                    onClick={() => incrementProgress(media.id, -1)}
+                    className="w-11 h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default"
+                  >
+                    <Minus className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                  <label className="flex items-center gap-1.5 text-sm text-[#9A9EAE]">
+                    {media.type === "MANGA" ? tr("Chapitre") : tr("Épisode")}
+                    <input
+                      key={`${media.id}-${progress}`}
+                      type="text"
+                      inputMode="numeric"
+                      defaultValue={progress}
+                      onFocus={(e) => e.target.select()}
+                      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                      onBlur={(e) => {
+                        const typed = e.target.value.trim();
+                        const next = Math.min(Number(typed), maxProgress || Infinity);
+                        if (/^\d+$/.test(typed) && next !== progress) handleSetEpisode(next);
+                        else e.target.value = String(progress);
+                      }}
+                      className="w-14 h-11 rounded-xl bg-white/[0.06] border border-white/[0.1] text-center text-base font-bold text-white tabular-nums"
+                    />
+                    {maxProgress ? <span className="tabular-nums">/ {maxProgress}</span> : null}
+                  </label>
+                  <button
+                    type="button"
+                    aria-label={tr("Un de plus")}
+                    disabled={Boolean(maxProgress) && progress >= maxProgress}
+                    onClick={() => (entry ? incrementProgress(media.id, 1) : handleSetEpisode(1))}
+                    className="w-11 h-11 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default"
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                  </button>
                 </div>
               </div>
-
+              {maxProgress > 0 && (
+                <div className="relative mt-4 h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                  <ProgressFill pct={Math.min(100, (progress / maxProgress) * 100)} />
+                </div>
+              )}
+              {visibleEpisodeNumbers.length > 0 && (
+                <button
+                  type="button"
+                  aria-expanded={showEpisodeGrid}
+                  onClick={() => setShowEpisodeGrid(!showEpisodeGrid)}
+                  className="mt-2 min-h-10 text-sm font-medium text-accent-soft hover:text-white transition-colors cursor-pointer"
+                >
+                  {showEpisodeGrid
+                    ? tr("Masquer la liste")
+                    : media.type === "MANGA"
+                      ? tr("Choisir dans la liste des chapitres")
+                      : tr("Choisir dans la liste des épisodes")}
+                </button>
+              )}
+              {showEpisodeGrid && (
+              <div className="mt-3">
               {/* Range Tabs (e.g. 1–36, 37–64...) — shown strictly when available episodes exceed 36 */}
               {progressRanges.length > 1 && (
                 <div className="flex items-center gap-1.5 mb-4">
@@ -943,65 +908,64 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                   })}
                 </motion.div>
               )}
+              </div>
+              )}
             </section>
-
-            {/* IMDb Episodes Guide, Ratings Heatmap & Shiori Community Episode Reviews */}
-            {media.type === "ANIME" && <EpisodesImdbSection media={media} />}
-
-            {/* Where to Watch / Official Streaming Platforms */}
-            <WhereToWatchSection
-              title={title}
-              type={media.type}
-              links={media.streamingLinks}
-            />
-
-            {/* Where to continue in the Manga / Manhwa / Light Novel (hidden for anime-original works) */}
-            {media.type === "ANIME" && <MangaContinuationSection media={media} />}
-            </div>
-
-            <div role="tabpanel" hidden={tab !== "more"} className="space-y-5 lg:space-y-8">
-            {/* Interactive Seasons & Franchise Chronology (hidden automatically if standalone) */}
-            {media.seasonTimeline && media.seasonTimeline.length > 1 && (
-              <SeasonChronologySection
-                currentId={media.id}
-                timeline={media.seasonTimeline}
-                prevSeason={media.prevSeason ?? null}
-                nextSeason={media.nextSeason ?? null}
-              />
             )}
 
-            {/* Relations */}
-            {media.relations.length > 0 && (
-              <RevealSection className="space-y-4">
-                <h2 className="text-lg font-semibold text-white">{tr("Œuvres liées")}</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                  {media.relations.map((rel) => (
-                    <motion.div key={`${rel.relationType}-${rel.media.id}`} whileHover={{ y: -3 }}>
-                      <Link
-                        href={`/media/${rel.media.id}`}
-                        className="group flex items-center gap-3 p-2.5 rounded-xl card-surface hover:border-white/[0.16] transition-all h-full"
-                      >
-                        <img
-                          src={rel.media.coverImage}
-                          alt={rel.media.title}
-                          className="w-12 h-16 rounded-lg object-cover shrink-0 border border-white/10 group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <div className="min-w-0">
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-accent-hover">
-                            {RELATION_FR[rel.relationType] ? tr(RELATION_FR[rel.relationType]) : rel.relationType}
-                          </span>
-                          <p className="text-xs font-semibold text-[#F4F3EE] group-hover:text-white line-clamp-2 mt-0.5">
-                            {rel.media.title}
-                          </p>
-                          <p className="text-[10.5px] text-[#7E8397] mt-0.5">
-                            {tFormat(rel.media.format)}
-                          </p>
-                        </div>
-                      </Link>
-                    </motion.div>
-                  ))}
+            {/* One subject at a time; hidden panels stay in the page for search engines */}
+            <div role="tablist" className="flex gap-1 border-b border-white/[0.08]">
+              {(
+                [
+                  ["overview", "Aperçu"],
+                  ["more", "Plus"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  onClick={() => setTab(id)}
+                  className={`min-h-11 px-4 text-sm font-semibold border-b-2 -mb-px transition-colors cursor-pointer ${
+                    tab === id
+                      ? "border-accent text-white"
+                      : "border-transparent text-[#9A9EAE] hover:text-white"
+                  }`}
+                >
+                  {tr(label)}
+                </button>
+              ))}
+            </div>
+
+            <div role="tabpanel" hidden={tab !== "overview"} className="space-y-5 lg:space-y-8">
+            {/* Synopsis (with On-the-Fly Auto Translation & 1-Click Original Toggle) */}
+            <section className="rounded-2xl card-surface p-4 sm:p-6">
+              <TranslatedSynopsis
+                mediaId={media.id}
+                description={media.description}
+                variant="detail"
+                expandable
+              />
+
+              {/* Personal Note Display if present */}
+              {entry?.notes && (
+                <div className="mt-5 pt-4 border-t border-white/[0.07]">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#F0B95B] mb-1.5 flex items-center gap-1.5">
+                    <Bookmark className="w-3 h-3 fill-current" />
+                    {tr("Ta note personnelle")}
+                  </p>
+                  <p className="text-sm italic text-[#E6E4DD] leading-relaxed">
+                    &laquo; {entry.notes} &raquo;
+                  </p>
                 </div>
-              </RevealSection>
+              )}
+            </section>
+
+            <PersonalMatchSection key={media.id} media={media} />
+
+            {media.type === "ANIME" && media.status !== "NOT_YET_RELEASED" && (
+              <MediaOpinionsSection mediaId={media.id} malScore={media.malScore} />
             )}
 
             {/* Recommendations */}
@@ -1017,7 +981,9 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                 </div>
               </RevealSection>
             )}
+            </div>
 
+            <div role="tabpanel" hidden={tab !== "more"} className="space-y-5 lg:space-y-8">
             {/* Characters & Voice Actors */}
             {media.characters.length > 0 && (
               <RevealSection className="space-y-4">
@@ -1073,6 +1039,63 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                 </div>
               </RevealSection>
             )}
+
+            {/* Interactive Seasons & Franchise Chronology (hidden automatically if standalone) */}
+            {media.seasonTimeline && media.seasonTimeline.length > 1 && (
+              <SeasonChronologySection
+                currentId={media.id}
+                timeline={media.seasonTimeline}
+                prevSeason={media.prevSeason ?? null}
+                nextSeason={media.nextSeason ?? null}
+              />
+            )}
+
+            {/* Relations */}
+            {media.relations.length > 0 && (
+              <RevealSection className="space-y-4">
+                <h2 className="text-lg font-semibold text-white">{tr("Œuvres liées")}</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                  {media.relations.map((rel) => (
+                    <motion.div key={`${rel.relationType}-${rel.media.id}`} whileHover={{ y: -3 }}>
+                      <Link
+                        href={`/media/${rel.media.id}`}
+                        className="group flex items-center gap-3 p-2.5 rounded-xl card-surface hover:border-white/[0.16] transition-all h-full"
+                      >
+                        <img
+                          src={rel.media.coverImage}
+                          alt={rel.media.title}
+                          className="w-12 h-16 rounded-lg object-cover shrink-0 border border-white/10 group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-accent-hover">
+                            {RELATION_FR[rel.relationType] ? tr(RELATION_FR[rel.relationType]) : rel.relationType}
+                          </span>
+                          <p className="text-xs font-semibold text-[#F4F3EE] group-hover:text-white line-clamp-2 mt-0.5">
+                            {rel.media.title}
+                          </p>
+                          <p className="text-[10.5px] text-[#7E8397] mt-0.5">
+                            {tFormat(rel.media.format)}
+                          </p>
+                        </div>
+                      </Link>
+                    </motion.div>
+                  ))}
+                </div>
+              </RevealSection>
+            )}
+
+            {/* IMDb Episodes Guide, Ratings Heatmap & Shiori Community Episode Reviews */}
+            {media.type === "ANIME" && <EpisodesImdbSection media={media} />}
+
+            {/* Where to Watch / Official Streaming Platforms */}
+            <WhereToWatchSection
+              title={title}
+              type={media.type}
+              links={media.streamingLinks}
+            />
+
+            {/* Where to continue in the Manga / Manhwa / Light Novel (hidden for anime-original works) */}
+            {media.type === "ANIME" && <MangaContinuationSection media={media} />}
 
             {/* Score Distribution & Tags Row */}
             {(media.scoreDistribution.length > 0 || media.tags.length > 0) && (

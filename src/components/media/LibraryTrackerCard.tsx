@@ -22,7 +22,6 @@ import {
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
-import { ProgressFill, ProgressPop } from "@/components/motion/EpisodeProgress";
 import { cn, STATUS_CONFIG } from "@/lib/utils";
 import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
 import type { LibraryStatus, MediaDetail } from "@/types/media";
@@ -93,7 +92,6 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
   const {
     getEntry,
     upsertEntry,
-    incrementProgress,
     incrementVolumeProgress,
     toggleFavorite,
     removeEntry,
@@ -115,9 +113,6 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
     return () => window.clearInterval(timer);
   }, []);
 
-  const totalUnits = media.type === "MANGA" ? media.chapters : media.episodes;
-  const unitLabel = media.type === "MANGA" ? tr("chapitre") : tr("épisode");
-  const unitShort = media.type === "MANGA" ? tr("Ch.") : tr("Ép.");
 
   const epStatus = useMemo(
     () =>
@@ -166,31 +161,6 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
     ? STATUS_META.find((m) => m.id === entry.status) ?? STATUS_META[0]
     : null;
   const ActiveIcon = activeMeta?.icon ?? Bookmark;
-
-  const pctDenominator = isLiveAiringAnime
-    ? Math.max(
-        epStatus.totalEpisodes ?? 0,
-        epStatus.currentAiredEpisode ?? 0,
-        entry?.progress ?? 0,
-        1
-      )
-    : totalUnits ?? 0;
-
-  const pct =
-    entry && pctDenominator > 0
-      ? Math.min(100, Math.round((entry.progress / pctDenominator) * 100))
-      : entry?.status === "COMPLETED"
-        ? 100
-        : entry && entry.progress > 0
-          ? Math.min(82, 16 + entry.progress * 3)
-          : 0;
-
-  const airedPct =
-    isLiveAiringAnime &&
-    epStatus.currentAiredEpisode !== null &&
-    pctDenominator > 0
-      ? Math.min(100, Math.max(pct, Math.round((epStatus.currentAiredEpisode / pctDenominator) * 100)))
-      : null;
 
   const activeScorePreview = hoverScore ?? (entry?.score ? Math.round(entry.score) : null);
 
@@ -489,89 +459,9 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
             transition={{ duration: 0.32, ease: CINEMA_EASE }}
             className="space-y-4 pt-1"
           >
-            {/* Progress Meter & Stepper */}
-            <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-2.5">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-[#8E93A6]">{t("detail.progress")}</span>
-                <span className="text-white font-semibold flex items-center gap-1 flex-wrap justify-end">
-                  <span>{unitShort}</span>
-                  <ProgressPop value={entry.progress} />
-                  {isLiveAiringAnime && epStatus.currentAiredEpisode !== null ? (
-                    <>
-                      <span className="text-[#F0B95B]/90">
-                        / {epStatus.currentAiredEpisode}
-                      </span>
-                      {epStatus.totalEpisodes &&
-                        epStatus.totalEpisodes > epStatus.currentAiredEpisode && (
-                          <span className="text-[10px] font-normal text-[#8E93A6]">
-                            ({tr("fin à {n} ép.", { n: epStatus.totalEpisodes })})
-                          </span>
-                        )}
-                    </>
-                  ) : totalUnits ? (
-                    <span className="text-[#787D91]">/ {totalUnits}</span>
-                  ) : null}
-                </span>
-              </div>
-
-              {isLiveAiringAnime && epStatus.currentAiredEpisode !== null && (
-                <div className="px-2 py-1 rounded-lg bg-amber-500/12 border border-amber-400/28 text-[10px] font-mono text-[#FDE68A] flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#F0B95B] animate-pulse shrink-0" />
-                  <span className="leading-snug">
-                    {epStatus.totalEpisodes
-                      ? tr("Actuellement à l'ép. {aired} · Se termine à {total} ép.", {
-                          aired: epStatus.currentAiredEpisode,
-                          total: epStatus.totalEpisodes,
-                        })
-                      : tr("Actuellement à l'ép. {aired} (en diffusion)", {
-                          aired: epStatus.currentAiredEpisode,
-                        })}
-                  </span>
-                </div>
-              )}
-
-              {/* Luminous Spring Progress Bar (dual track for airing anime) */}
-              <div className="relative h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
-                {airedPct !== null && airedPct > pct && (
-                  <div
-                    style={{ width: `${airedPct}%` }}
-                    className="absolute inset-y-0 left-0 rounded-full bg-[#F0B95B]/35 transition-all duration-300"
-                  />
-                )}
-                <ProgressFill pct={pct} />
-              </div>
-
-              {/* Stepper */}
-              <div className="flex items-center gap-2 pt-0.5">
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.88 }}
-                  onClick={() => incrementProgress(media.id, -1)}
-                  disabled={entry.progress <= 0}
-                  aria-label={tr("Diminuer la progression")}
-                  className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] disabled:opacity-35 flex items-center justify-center text-white cursor-pointer"
-                >
-                  <Minus className="w-4 h-4" />
-                </motion.button>
-
-                <div className="relative flex-1">
-                  <motion.button
-                    type="button"
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.94 }}
-                    onClick={() => incrementProgress(media.id, 1)}
-                    disabled={Boolean(totalUnits && entry.progress >= totalUnits)}
-                    className="w-full h-9 rounded-xl bg-accent hover:bg-accent-hover disabled:opacity-40 text-accent-fg text-xs font-semibold flex items-center justify-center gap-1.5 shadow-[0_6px_20px_rgb(var(--shiori-accent-rgb)/0.35)] transition-colors cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>+1 {unitLabel}</span>
-                  </motion.button>
-                </div>
-              </div>
-
-              {/* Manga Volume / Tome Tracker */}
-              {media.type === "MANGA" && (
-                <div className="pt-2.5 mt-1 border-t border-white/[0.07] space-y-2">
+            {/* Manga volumes; episodes and chapters are set under the page title */}
+            {media.type === "MANGA" && (
+                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-2">
                   <div className="flex items-center justify-between text-xs font-mono">
                     <span className="text-[#8E93A6]">{tr("Tomes / Volumes")}</span>
                     <span className="text-violet-200 font-semibold flex items-center gap-1">
@@ -611,8 +501,7 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
                     </motion.button>
                   </div>
                 </div>
-              )}
-            </div>
+            )}
 
             {entry.status === "COMPLETED" && (
               <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] text-xs">
