@@ -962,6 +962,28 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
               )}
             </section>
 
+            {/* Themes and how strongly each one is present */}
+            {media.tags.length > 0 && (
+              <section className="rounded-2xl card-surface p-5">
+                <h2 className="text-xs font-mono uppercase tracking-[0.18em] text-[#858A9E] mb-3.5">
+                  {tr("Thèmes & Atmosphère")}
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {media.tags.map((tag) => (
+                    <div
+                      key={tag.name}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.035] border border-white/[0.07] text-xs"
+                    >
+                      <span className="text-[#D8DBE6]">{tag.name}</span>
+                      <span className="font-mono text-[10px] text-[#7D8296]">
+                        {tag.rank}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
             <PersonalMatchSection key={media.id} media={media} />
 
             {media.type === "ANIME" && media.status !== "NOT_YET_RELEASED" && (
@@ -1097,9 +1119,9 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
             {/* Where to continue in the Manga / Manhwa / Light Novel (hidden for anime-original works) */}
             {media.type === "ANIME" && <MangaContinuationSection media={media} />}
 
-            {/* Score Distribution & Tags Row */}
-            {(media.scoreDistribution.length > 0 || media.tags.length > 0) && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Score Distribution */}
+            {media.scoreDistribution.length > 0 && (
+              <div>
                 {media.scoreDistribution.length > 0 && (
                   <section className="rounded-2xl card-surface p-5">
                     <h2 className="text-xs font-mono uppercase tracking-[0.18em] text-[#858A9E] mb-4 flex items-center gap-1.5">
@@ -1132,27 +1154,6 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                           </div>
                         );
                       })}
-                    </div>
-                  </section>
-                )}
-
-                {media.tags.length > 0 && (
-                  <section className="rounded-2xl card-surface p-5">
-                    <h2 className="text-xs font-mono uppercase tracking-[0.18em] text-[#858A9E] mb-3.5">
-                      {tr("Thèmes & Atmosphère")}
-                    </h2>
-                    <div className="flex flex-wrap gap-2">
-                      {media.tags.map((tag) => (
-                        <div
-                          key={tag.name}
-                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.035] border border-white/[0.07] text-xs"
-                        >
-                          <span className="text-[#D8DBE6]">{tag.name}</span>
-                          <span className="font-mono text-[10px] text-[#7D8296]">
-                            {tag.rank}%
-                          </span>
-                        </div>
-                      ))}
                     </div>
                   </section>
                 )}
