@@ -204,6 +204,8 @@ export function TranslatedSynopsis({
   const activePlain = showingTranslated && translatedHtml
     ? synopsisHtmlToPlainText(translatedHtml)
     : originalPlain;
+  // The text is only cut when the button to read the rest is there
+  const canExpand = expandable && activePlain.length > 360;
 
   // HERO / COMPACT PREVIEW MODE
   if (variant === "hero" || variant === "compact") {
@@ -339,13 +341,13 @@ export function TranslatedSynopsis({
       <div
         className={cn(
           "text-sm sm:text-[15px] text-[#C6CAD8] leading-[1.78] [&_i]:italic [&_i]:text-[#E4E6F0] [&_em]:italic [&_b]:font-semibold [&_b]:text-white [&_strong]:font-semibold [&_strong]:text-white",
-          expandable && !expanded && "line-clamp-5",
+          canExpand && !expanded && "line-clamp-5",
           loading && "opacity-70 transition-opacity"
         )}
         dangerouslySetInnerHTML={{ __html: activeHtml }}
       />
 
-      {expandable && activePlain.length > 360 && (
+      {canExpand && (
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
