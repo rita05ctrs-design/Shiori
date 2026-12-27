@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Eye, EyeOff, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Eye, EyeOff, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
-import type { MediaOpinions } from "@/lib/media-opinions";
+import { requestOpinions, type MediaOpinions } from "@/lib/media-opinions";
 
 /** What viewers think of an anime, without spoilers unless asked for. */
 export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
@@ -17,17 +17,13 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
   const [spoilerFor, setSpoilerFor] = useState<string | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch(`/api/media-opinions?id=${mediaId}&lang=${lang}`, { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(String(res.status));
-        return res.json();
-      })
-      .then((json) => setResult({ key, data: json?.data ?? null }))
-      .catch(() => {
-        if (!controller.signal.aborted) setResult({ key, data: null, failed: true });
-      });
-    return () => controller.abort();
+    let active = true;
+    requestOpinions(mediaId, lang)
+      .then((data) => active && setResult({ key, data }))
+      .catch(() => active && setResult({ key, data: null, failed: true }));
+    return () => {
+      active = false;
+    };
   }, [mediaId, lang, key]);
 
   const loading = result?.key !== key;
@@ -52,21 +48,27 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
         </div>
       ) : (
         <>
+          {data.commentCount > 0 && (
+            <p className="mt-2 text-xs text-amber-200">
+              {tr("Basé sur les discussions d'épisodes : de petits détails de l'histoire peuvent apparaître.")}
+            </p>
+          )}
           <p className="mt-3 text-[15px] text-[#E6E4DD] leading-relaxed">{data.verdict}</p>
 
-          <div className="mt-5 grid sm:grid-cols-2 gap-5">
+          <div className="mt-6 space-y-6">
             {[
-              { title: tr("Ce qui plaît"), items: data.liked, Icon: ThumbsUp, color: "text-emerald-400" },
-              { title: tr("Ce qui plaît moins"), items: data.disliked, Icon: ThumbsDown, color: "text-rose-400" },
+              { title: tr("Ce qui marque"), items: data.striking, Icon: Sparkles, color: "text-[#F0B95B]" },
+              { title: tr("Pourquoi le regarder"), items: data.liked, Icon: ThumbsUp, color: "text-emerald-400" },
+              { title: tr("Pourquoi ne pas le regarder"), items: data.disliked, Icon: ThumbsDown, color: "text-rose-400" },
             ].map(
               ({ title, items, Icon, color }) =>
                 items.length > 0 && (
                   <div key={title}>
-                    <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                    <h3 className="text-[15px] font-semibold text-white flex items-center gap-2">
                       <Icon className={`w-4 h-4 ${color}`} aria-hidden="true" />
                       {title}
                     </h3>
-                    <ul className="mt-2 space-y-1.5 text-sm text-[#B8BCCB] leading-relaxed list-disc pl-5 marker:text-[#5E6377]">
+                    <ul className="mt-2 space-y-2 text-sm text-[#B8BCCB] leading-relaxed list-disc pl-5 marker:text-[#5E6377]">
                       {items.map((item) => (
                         <li key={item}>{item}</li>
                       ))}
@@ -75,21 +77,6 @@ export function MediaOpinionsSection({ mediaId }: { mediaId: number }) {
                 )
             )}
           </div>
-
-          <dl className="mt-5 pt-4 border-t border-white/[0.07] space-y-2 text-sm leading-relaxed">
-            {[
-              [tr("Regarde-le si"), data.watchIf],
-              [tr("Passe ton chemin si"), data.skipIf],
-            ].map(
-              ([label, text]) =>
-                text && (
-                  <div key={label}>
-                    <dt className="inline font-semibold text-white">{label} : </dt>
-                    <dd className="inline text-[#B8BCCB]">{text}</dd>
-                  </div>
-                )
-            )}
-          </dl>
 
           {data.spoiler && (
             <div className="mt-4">
