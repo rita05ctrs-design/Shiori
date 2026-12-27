@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import { parseOpinions, pickComments, pickReviews } from "../src/lib/media-opinions.ts";
+import { communityStats, parseOpinions, parseQuotes, pickComments, pickReviews } from "../src/lib/media-opinions.ts";
 import { UI_PHRASES, translatePhrase } from "../src/lib/ui-phrases.ts";
 import {
   formatFormat,
@@ -3112,8 +3112,13 @@ test("media opinions: reviews are cleaned and a bad AI answer is refused", () =>
   assert.deepEqual(pickComments([`~!${opinion}!~ img220(https://x.y/z.png)`, opinion, "trop bien"], 9), [opinion]);
   assert.equal(parseOpinions("pas du JSON"), null);
   assert.equal(parseOpinions('{"verdict":"Bien","liked":[]}'), null);
-  const ok = parseOpinions('```json\n{"verdict":"Bien","liked":["A",3],"forYou":"Fait pour toi si tu aimes les enquêtes","spoiler":"null"}\n```');
+  const ok = parseOpinions('```json\n{"verdict":"Bien","liked":["A",3],"spoiler":"null"}\n```');
   assert.deepEqual(ok?.liked, ["A"]);
-  assert.equal(ok?.forYou, "les enquêtes");
+  assert.deepEqual(parseQuotes('{"quotes":[{"n":2,"text":"Super"},{"n":"x","text":"Non"}]}'), [{ n: 2, text: "Super" }]);
+  assert.equal(parseQuotes("pas du JSON"), null);
+  const votes = [{ score: 30, amount: 10 }, { score: 60, amount: 10 }, { score: 90, amount: 80 }];
+  const statuses = [{ status: "PLANNING", amount: 900 }, { status: "COMPLETED", amount: 95 }, { status: "DROPPED", amount: 5 }];
+  assert.deepEqual(communityStats(votes, statuses), { votes: 100, liked: 80, mixed: 10, notLiked: 10, dropped: 5 });
+  assert.equal(communityStats([{ score: 90, amount: 3 }], []), null);
   assert.equal(ok?.spoiler, null);
 });
