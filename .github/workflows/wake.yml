@@ -1,0 +1,12 @@
+name: Réveiller le site
+on:
+  schedule:
+    - cron: "7 5,6,8,12,18 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -fsS --retry 5 --retry-all-errors --max-time 90 -o /dev/null https://shiori-ba4a.onrender.com/robots.txt
