@@ -1,4 +1,4 @@
-# Free hosting on Render. Secrets are typed in Render, never stored here.
+# Free hosting on Render. Secrets are never stored here.
 services:
   - type: web
     name: shiori
@@ -15,11 +15,9 @@ services:
         value: 24.22.3
       - key: SHIORI_SESSION_SECRET
         generateValue: true
+      # Public values, already sent to every visitor's browser
       - key: NEXT_PUBLIC_SUPABASE_URL
-        sync: false
+        value: https://cjdjagfanqmetoqoqzes.supabase.co
       - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
-        sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
-        sync: false
-      - key: GEMINI_API_KEY
-        sync: false
+        value: sb_publishable_YJt-FZJBgwsbZrq5RfB2xg_OXUu6EDp
+      # Secrets to add in Render's Environment page: SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY
