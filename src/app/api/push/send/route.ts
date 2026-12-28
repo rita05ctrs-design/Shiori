@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const SITE_URL = process.env.RENDER_EXTERNAL_URL ?? "https://shiori-lac.vercel.app";
+const SITE_URL = process.env.RENDER_EXTERNAL_URL ?? "https://shiori-ba4a.onrender.com";
 /** Wide enough for a few missed runs; the database never announces an episode twice. */
 const WINDOW_SEC = 3 * 3600;
 

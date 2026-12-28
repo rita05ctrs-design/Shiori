@@ -4,7 +4,7 @@
   "version": "../package.json",
   "identifier": "app.shiori.desktop",
   "build": {
-    "frontendDist": "https://shiori-lac.vercel.app"
+    "frontendDist": "https://shiori-ba4a.onrender.com"
   },
   "app": {
     "windows": [],
@@ -15,7 +15,7 @@
     "useLocalToolsDir": true,
     "targets": ["nsis"],
     "publisher": "Shiori",
-    "homepage": "https://shiori-lac.vercel.app",
+    "homepage": "https://shiori-ba4a.onrender.com",
     "icon": ["icons/icon.ico", "icons/icon.png"],
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },

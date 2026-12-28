@@ -38,7 +38,7 @@ const cormorant = localFont({
   display: "swap",
 });
 
-const SITE_URL = process.env.RENDER_EXTERNAL_URL ?? "https://shiori-lac.vercel.app";
+const SITE_URL = process.env.RENDER_EXTERNAL_URL ?? "https://shiori-ba4a.onrender.com";
 const SITE_TITLE = "Shiori — Suivi Anime & Manga";
 const SITE_DESCRIPTION =
   "Retrouve ton épisode, la date du prochain et où le regarder. Importe ta liste AniList ou MyAnimeList. Gratuit, en français et sans compte obligatoire.";
