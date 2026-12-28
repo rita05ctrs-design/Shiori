@@ -132,6 +132,13 @@ export function PersonalizedRecommendationsSection() {
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
+            href="/pour-toi"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-xs font-semibold text-accent-fg transition-colors"
+          >
+            <Heart className="w-3.5 h-3.5 fill-current" />
+            <span>{tr("Faits pour toi")}</span>
+          </Link>
+          <Link
             href="/assistant"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent/14 hover:bg-accent/25 border border-accent/35 text-xs font-semibold text-accent-soft hover:text-white transition-colors"
           >

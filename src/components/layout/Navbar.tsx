@@ -482,6 +482,14 @@ export function Navbar() {
                         <span>{t("nav.myProfile")}</span>
                       </Link>
                       <Link
+                        href="/pour-toi"
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-[#D8DBE5] hover:bg-white/[0.07] hover:text-white transition-colors"
+                      >
+                        <Sparkles className="w-4 h-4 text-accent" />
+                        <span>{tr("Faits pour toi")}</span>
+                      </Link>
+                      <Link
                         href="/library?favorites=1"
                         onClick={() => setProfileMenuOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-[#D8DBE5] hover:bg-white/[0.07] hover:text-white transition-colors"

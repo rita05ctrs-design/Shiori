@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useMemo } from "react";
+import Link from "next/link";
 import { Minus, Plus } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
-import { computePersonalMatch } from "@/lib/personal-match";
+import { computePersonalMatch, matchLabel } from "@/lib/personal-match";
 import type { MediaDetail } from "@/types/media";
 
 /** Will this user like it, judging by their own library, ratings and favorites. */
@@ -25,15 +26,7 @@ export function PersonalMatchSection({ media }: { media: MediaDetail }) {
   // Already judged by the user: nothing left to guess
   if (!hydrated || own?.score || own?.isFavorite) return null;
 
-  const label = !match
-    ? null
-    : match.percent >= 80
-      ? { text: "Tu vas sûrement adorer", color: "text-emerald-400" }
-      : match.percent >= 68
-        ? { text: "Tu devrais aimer", color: "text-emerald-400" }
-        : match.percent >= 55
-          ? { text: "Ça peut te plaire", color: "text-amber-300" }
-          : { text: "Pas trop ton style", color: "text-rose-400" };
+  const label = match && matchLabel(match.percent);
   const names = (genres: string[]) => genres.map((g) => tGenre(g)).join(", ");
 
   return (
@@ -71,6 +64,9 @@ export function PersonalMatchSection({ media }: { media: MediaDetail }) {
           </div>
         </div>
       )}
+      <Link href="/pour-toi" className="mt-3 inline-block py-1 text-sm font-semibold text-accent-soft hover:text-white transition-colors">
+        {tr("Voir les animés faits pour toi")}
+      </Link>
     </section>
   );
 }
