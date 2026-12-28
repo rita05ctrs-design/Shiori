@@ -14,6 +14,7 @@ import { catalogueFetch } from "@/lib/catalogue/fetch";
 import { FOLLOW_EVERY_MS, followedChanges, type AniListFollow } from "@/lib/anilist-follow";
 import {
   ANILIST_TOKEN_KEY,
+  completeLink,
   pushFailure,
   queuePush,
   sendPush,
@@ -2368,6 +2369,13 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     try {
       for (;;) {
         const link = readAniListLink();
+        if (link && !link.name) {
+          const full = await completeLink(link).catch(() => null);
+          if (full && readAniListLink()?.token === link.token) {
+            localStorage.setItem(STORAGE_KEYS.anilistToken, JSON.stringify(full));
+            void refreshAniListStatus();
+          }
+        }
         const push = readAniListQueue()[0];
         if (!link || !push) return;
         const report = (ok: boolean, detail: string) =>

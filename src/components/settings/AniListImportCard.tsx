@@ -113,9 +113,7 @@ export function AniListImportCard() {
             ? tr("ANILIST_CLIENT_ID / ANILIST_CLIENT_SECRET non configurés dans .env.local.")
             : oauthErr === "invalid_state"
               ? tr("La vérification a expiré. Réessaie de te connecter.")
-              : oauthErr === "unavailable"
-                ? tr("AniList ne répond pas. Réessaie dans une minute.")
-                : oauthErr;
+              : `${tr("AniList ne répond pas. Réessaie dans une minute.")} (${oauthErr})`;
       setOauthNotice({ kind: "error", message: friendly });
       const cleanUrl = `${window.location.pathname}${window.location.hash || "#anilist-sync"}`;
       window.history.replaceState({}, "", cleanUrl);
@@ -274,7 +272,7 @@ export function AniListImportCard() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-sm font-semibold text-white truncate">
-                      @{anilistConnection.user.name}
+                      @{anilistConnection.user.name || "AniList"}
                     </p>
                     <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-mono text-emerald-300">
                       {anilistConnection.storage === "supabase"
@@ -303,7 +301,7 @@ export function AniListImportCard() {
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  disabled={loading}
+                  disabled={loading || !anilistConnection.user.name}
                   onClick={() => void runImport(anilistConnection.user!.name)}
                   className="h-9 px-3.5 rounded-xl bg-sky-500/18 hover:bg-sky-500/28 border border-sky-400/40 text-sky-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                 >

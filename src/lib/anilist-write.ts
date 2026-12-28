@@ -41,6 +41,16 @@ export function pushFailure(status: number | undefined): "retry" | "expired" | "
   return "drop";
 }
 
+/** Name and picture, when AniList was too busy to give them during the sign-in. */
+export async function completeLink(link: AniListDeviceLink): Promise<AniListDeviceLink> {
+  const { Viewer } = await queryAniListAuthed(
+    link.token,
+    "{ Viewer { id name siteUrl avatar { large } } }",
+    {}
+  );
+  return { ...link, name: Viewer.name, siteUrl: Viewer.siteUrl, avatarUrl: Viewer.avatar?.large ?? null };
+}
+
 export async function sendPush(link: AniListDeviceLink, push: AniListPush): Promise<void> {
   if (push.action === "save") await saveMediaListEntryOnAniList(link.token, push);
   else if (push.action === "delete")
