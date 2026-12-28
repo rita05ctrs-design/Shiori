@@ -43,17 +43,23 @@ async function loadCandidates(library: LibraryEntry[], genre: string | null, ful
     .map(({ media, sourceId }) => ({ media, sourceId }));
 }
 
+// Survives opening a title: going back finds the same choices, list and scroll position
+const last = { genre: null as string | null, full: false, theme: "", lists: {} as Record<string, Item[]> };
+
 /** The titles this user is most likely to enjoy, best match first. */
 export function ForYouClient() {
   const { library, hydrated } = useShiori();
   const { tr, tGenre, lang } = useTranslation();
-  const [genre, setGenre] = useState<string | null>(null);
-  const [lists, setLists] = useState<Record<string, Item[]>>({});
-  const [full, setFull] = useState(false);
-  const [theme, setTheme] = useState("");
+  const [genre, setGenre] = useState(last.genre);
+  const [lists, setLists] = useState(last.lists);
+  const [full, setFull] = useState(last.full);
+  const [theme, setTheme] = useState(last.theme);
   const name = (genre ? `${genre}${full ? ":full" : ""}` : "") + (theme && `#${theme}`);
   const items = lists[name];
   const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    Object.assign(last, { genre, full, theme, lists });
+  }, [genre, full, theme, lists]);
   const ready = hydrated && library.length > 0;
 
   // The library is read when a genre opens: adding a title from here must not reshuffle the page
