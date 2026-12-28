@@ -386,4 +386,20 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Episódio {n}",
     ja: "第{n}話",
   },
+  "Ta liste @{name} est suivie : ce que tu changes sur AniList arrive ici tout seul.": {
+    en: "Your list @{name} is followed: what you change on AniList shows up here by itself.",
+    es: "Tu lista @{name} se sigue: lo que cambias en AniList llega aquí solo.",
+    de: "Deine Liste @{name} wird verfolgt: Änderungen auf AniList erscheinen hier von selbst.",
+    it: "La tua lista @{name} è seguita: ciò che cambi su AniList arriva qui da solo.",
+    pt: "Sua lista @{name} é acompanhada: o que você muda no AniList chega aqui sozinho.",
+    ja: "@{name}のリストを追跡中：AniListでの変更が自動で反映されます。",
+  },
+  "Ne plus suivre": {
+    en: "Stop following",
+    es: "Dejar de seguir",
+    de: "Nicht mehr verfolgen",
+    it: "Non seguire più",
+    pt: "Parar de acompanhar",
+    ja: "追跡をやめる",
+  },
 };

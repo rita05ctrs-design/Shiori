@@ -49,7 +49,7 @@ export function HomeWelcome({ items, onStart }: { items: MediaItem[]; onStart: (
             <button
               type="button"
               onClick={() => openAuthModal("signin")}
-              className="py-2 text-white underline underline-offset-4 cursor-pointer"
+              className="guest-only py-2 text-white underline underline-offset-4 cursor-pointer"
             >
               {tr("J'ai déjà un compte")}
             </button>

@@ -900,7 +900,7 @@ export default function SettingsPage() {
                   </div>
                   <span
                     className={cn(
-                      "px-2.5 py-1 rounded-full text-[11px] font-semibold border shrink-0",
+                      "session-pending px-2.5 py-1 rounded-full text-[11px] font-semibold border shrink-0",
                       isAuthenticated
                         ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300"
                         : "bg-white/[0.06] border-white/[0.1] text-[#C8CCE0]"
@@ -910,7 +910,7 @@ export default function SettingsPage() {
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.07] flex items-center gap-2.5 text-xs text-[#C8CCE0]">
+                <div className="session-pending p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.07] flex items-center gap-2.5 text-xs text-[#C8CCE0]">
                   {isAuthenticated ? (
                     <>
                       <Cloud className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -929,7 +929,7 @@ export default function SettingsPage() {
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="session-pending flex flex-wrap items-center gap-2.5">
                   {!isAuthenticated ? (
                     <>
                       <button

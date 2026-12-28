@@ -118,9 +118,9 @@ export async function GET() {
   }
   comments.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-  // Reports hold members' names and words: only the service key can read them all
+  // Reports hold members' names and words: only the creator can read them all
   const { data: reportRows } =
-    (await getSupabaseAdminClient()
+    (await (getSupabaseAdminClient() ?? (await getSupabaseServerClient()))
       ?.from("content_reports")
       .select("id, reporter_id, target_type, target_id, target_user_id, reason, details, created_at")
       .order("created_at", { ascending: false })

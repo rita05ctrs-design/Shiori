@@ -1,5 +1,7 @@
 const STATIC_CACHE = "shiori-pwa-v3";
 const IMAGE_CACHE = "shiori-media-img-v1";
+// Lists kept by src/lib/anilist-fetch.ts
+const ANILIST_CACHE = "shiori-anilist-1";
 const MAX_CACHED_IMAGES = 150;
 
 const PRECACHE_ASSETS = [
@@ -49,7 +51,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== STATIC_CACHE && k !== IMAGE_CACHE)
+            .filter((k) => k !== STATIC_CACHE && k !== IMAGE_CACHE && k !== ANILIST_CACHE)
             .map((k) => caches.delete(k))
         )
       )

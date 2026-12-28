@@ -1121,7 +1121,7 @@ export function MessagesClient() {
 
   if (!isAuthenticated) {
     return (
-      <div className="pt-[calc(4.75rem+env(safe-area-inset-top))] sm:pt-24 pb-24 md:pb-12 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="guest-only pt-[calc(4.75rem+env(safe-area-inset-top))] sm:pt-24 pb-24 md:pb-12 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl card-surface border border-white/[0.08] p-7 sm:p-10 text-center space-y-5">
           <div className="w-14 h-14 rounded-2xl bg-accent/15 border border-accent/30 flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6 text-accent" />

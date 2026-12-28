@@ -90,3 +90,17 @@ test("first episodes: new anime, right discussions, enough reactions, checked an
   assert.equal(parseFirstEpisodes(answer("loved"), source!)?.episodes[0].count, 3);
   assert.equal(parseFirstEpisodes(answer("other"), source!), null);
 });
+
+test("followed AniList list: only newer changes come in, removed titles stay removed", async () => {
+  const { followedChanges } = await import("../src/lib/anilist-follow.ts");
+  const entry = (mediaId: number, day: number, progress = 0) =>
+    ({ mediaId, progress, updatedAt: `2026-12-${day}T00:00:00.000Z` }) as never;
+  const since = Date.parse("2026-12-15T00:00:00.000Z");
+  const changes = followedChanges(
+    [entry(1, 10, 2), entry(2, 25, 9)],
+    [entry(1, 20, 5), entry(2, 20, 3), entry(3, 12), entry(4, 18)],
+    since
+  );
+  // 1 moved on AniList, 2 is newer in Shiori, 3 is old (removed in Shiori), 4 is new
+  assert.deepEqual(changes.map((e) => [e.mediaId, e.progress]), [[1, 5], [4, 0]]);
+});

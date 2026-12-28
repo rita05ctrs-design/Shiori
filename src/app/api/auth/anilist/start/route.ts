@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
 
   if (!authorizeUrl) {
     return NextResponse.redirect(
-      `${origin}/settings?anilist_error=not_configured#anilist-sync`
+      `${origin}/settings#anilist-import`
     );
   }
 

@@ -1005,3 +1005,18 @@ html:not([data-returning]) .home-hero-pending,
 html[data-returning] .home-welcome:has(~ .home-hero-pending) {
   display: none;
 }
+
+/* A signed-in member, before the saved session is read: their picture instead of the guest version */
+html[data-member] .guest-only,
+html[data-member]:not([data-session]) .session-pending,
+html[data-member]:not([data-session]) .nav-avatar > * {
+  visibility: hidden;
+}
+html[data-member]:not([data-session]) .nav-avatar {
+  background: var(--boot-avatar, var(--shiori-accent-deep)) center / cover !important;
+  font-size: 0;
+}
+html[data-member]:not([data-session]) .nav-avatar::after {
+  content: var(--boot-initials, "");
+  font-size: 10px;
+}
