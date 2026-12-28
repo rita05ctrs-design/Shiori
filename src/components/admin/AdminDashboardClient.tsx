@@ -254,6 +254,7 @@ export function AdminDashboardClient({
           featuredHero: {
             enabled: heroEnabled && Boolean(heroMediaId),
             mediaId: heroMediaId,
+            media: heroMedia,
             customTagline: heroTagline,
           },
         }),

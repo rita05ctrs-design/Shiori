@@ -1,4 +1,5 @@
 import { communityStats, pickComments, pickReviews, type OpinionSource, type RawReview } from "@/lib/media-opinions";
+import { anilistFetch } from "@/lib/anilist-fetch";
 
 /** Below this, episode discussions complete the reviews (recent anime have few reviews). */
 export const ENOUGH_REVIEWS = 8;
@@ -8,7 +9,7 @@ export async function anilist(
   variables: Record<string, unknown>,
   retry = true
 ): Promise<any> { // eslint-disable-line @typescript-eslint/no-explicit-any
-  const res = await fetch("https://graphql.anilist.co", {
+  const res = await anilistFetch("https://graphql.anilist.co", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ query, variables }),

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fetchMediaDetail } from "@/lib/anilist";
-import { getDisplayTitle } from "@/lib/utils";
+import { SharedWrappedTitles } from "@/components/wrapped/SharedWrappedTitles";
+import type { MediaItem } from "@/types/media";
 import { describeWrappedShare, parseWrappedShare } from "@/lib/wrapped-share";
 
 type PageProps = { params: Promise<{ share: string }> };
@@ -33,24 +34,7 @@ export default async function SharedWrappedPage({ params }: PageProps) {
       </h1>
       <p className="mt-4 text-lg text-[#D7DAE6] leading-relaxed">{describeWrappedShare(share)}</p>
 
-      {titles.length > 0 && (
-        <ul className="mt-8 grid grid-cols-3 gap-3 sm:gap-5">
-          {titles.map((media) => (
-            <li key={media!.id}>
-              <Link href={`/media/${media!.id}`} className="block">
-                <img
-                  src={media!.coverImage.large}
-                  alt=""
-                  className="w-full aspect-[2/3] object-cover rounded-xl border border-white/10"
-                />
-                <span className="mt-2 block text-sm text-[#D7DAE6] line-clamp-2">
-                  {getDisplayTitle(media!)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <SharedWrappedTitles ids={share.mediaIds} initial={titles as MediaItem[]} />
 
       <Link
         href="/wrapped"

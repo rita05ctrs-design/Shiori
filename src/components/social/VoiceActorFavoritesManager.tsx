@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { catalogueFetch } from "@/lib/catalogue/fetch";
 import { Search, Heart, Mic2, Loader2, ExternalLink, X } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -27,7 +28,7 @@ export function VoiceActorFavoritesManager({
     const timer = setTimeout(() => {
       setLoading(true);
       const qs = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : "";
-      fetch(`/api/anilist/staff${qs}`)
+      catalogueFetch(`/api/anilist/staff${qs}`)
         .then((r) => (r.ok ? r.json() : { items: [] }))
         .then((data) => {
           if (!cancelled && Array.isArray(data?.items)) {

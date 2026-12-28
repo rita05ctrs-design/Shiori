@@ -9,6 +9,7 @@ import {
 import { getAniListConnection } from "@/lib/server/anilist-oauth";
 import { refuseOverAiQuota } from "@/lib/server/ai-quota";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/server/rate-limit";
+import { visitorAniList, type AskAniList } from "@/lib/server/visitor-anilist";
 import { getSeedData } from "@/lib/anilist";
 import { normalizeStreamingLinks } from "@/lib/streaming";
 import {
@@ -840,6 +841,7 @@ async function fetchServerUserLibraryContext(clientFallback: TasteLibraryEntry[]
  * real synopses and never hallucinates plots.
  */
 async function fetchGroundedAniListCandidates(
+  ask: AskAniList,
   intent: DetectedMediaIntent,
   seenIds: Set<number>,
   seenNormalizedTitles: Set<string>,
@@ -919,19 +921,7 @@ async function fetchGroundedAniListCandidates(
   if (aliases.length === 0) return [];
 
   try {
-    const res = await fetch(ANILIST_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        query: `query (${varDefs.join(", ")}) { ${aliases.join("\n")} }`,
-        variables,
-      }),
-      signal: AbortSignal.timeout(3500),
-      cache: "no-store",
-    });
+    const res = await ask(`query (${varDefs.join(", ")}) { ${aliases.join("\n")} }`, variables, 3500);
 
     if (!res.ok) return [];
     const json = await res.json().catch(() => ({}));
@@ -1119,6 +1109,7 @@ function buildDefaultMatchTag(media: MediaItem): string {
  * dropped, or belonging to a franchise already in the user's library.
  */
 async function resolveTitlesOnAniList(
+  ask: AskAniList,
   rawRecs: AiRawRecommendation[],
   intent: DetectedMediaIntent,
   seenIds: Set<number>,
@@ -1172,19 +1163,7 @@ async function resolveTitlesOnAniList(
       variables[`q${idx}`] = entry.searchQuery;
     });
 
-    const res = await fetch(ANILIST_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        query: `query (${varDefs}) { ${aliases} }`,
-        variables,
-      }),
-      signal: AbortSignal.timeout(7000),
-      cache: "no-store",
-    });
+    const res = await ask(`query (${varDefs}) { ${aliases} }`, variables, 20_000);
 
     if (!res.ok) return {};
     const json = await res.json().catch(() => ({}));
@@ -1322,6 +1301,7 @@ const FALLBACK_MEDIUM_PLURAL_FR: Record<RequestedMedium, string> = {
  * Respects MANHWA/MANHUA/MANGA/LIGHT_NOVEL/ANIME, skips sequels and previously suggested titles.
  */
 async function fetchFallbackUnseenRecommendations(
+  ask: AskAniList,
   intent: DetectedMediaIntent,
   seenIds: Set<number>,
   seenNormalizedTitles: Set<string>,
@@ -1386,19 +1366,7 @@ async function fetchFallbackUnseenRecommendations(
       }
     `);
 
-    const res = await fetch(ANILIST_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        query: `query (${varDefs.join(", ")}) { ${aliases.join("\n")} }`,
-        variables,
-      }),
-      signal: AbortSignal.timeout(7000),
-      cache: "no-store",
-    });
+    const res = await ask(`query (${varDefs.join(", ")}) { ${aliases.join("\n")} }`, variables, 20_000);
 
     const out: AiResolvedRecommendation[] = [];
     const seenBatchIds = new Set<number>();
@@ -1554,22 +1522,6 @@ export async function POST(request: NextRequest) {
   const geminiKey = sanitizeApiKey(process.env.GEMINI_API_KEY);
   const candidateModels = getGeminiModelCandidates();
 
-  // Lightweight RAG grounding from AniList (~250ms) so Gemini gets real unseen synopses
-  const groundedCandidates = geminiKey
-    ? await fetchGroundedAniListCandidates(
-        intent,
-        tasteSummary.seenIds,
-        tasteSummary.seenNormalizedTitles,
-        tasteSummary.seenFranchiseKeys,
-        prevSuggestedKeys
-      )
-    : [];
-
-  const systemPrompt = buildShioriSystemPrompt(tasteSummary, displayName, preferredLang, {
-    intent,
-    groundedCandidates,
-  });
-
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (event: string, payload: unknown) => {
@@ -1588,6 +1540,25 @@ export async function POST(request: NextRequest) {
         geminiConfigured: Boolean(geminiKey),
       });
 
+      const ask = visitorAniList(send);
+
+      // Lightweight RAG grounding from AniList (~250ms) so Gemini gets real unseen synopses
+      const groundedCandidates = geminiKey
+        ? await fetchGroundedAniListCandidates(
+            ask,
+            intent,
+            tasteSummary.seenIds,
+            tasteSummary.seenNormalizedTitles,
+            tasteSummary.seenFranchiseKeys,
+            prevSuggestedKeys
+          )
+        : [];
+
+      const systemPrompt = buildShioriSystemPrompt(tasteSummary, displayName, preferredLang, {
+        intent,
+        groundedCandidates,
+      });
+
       const streamTextSmoothly = async (text: string) => {
         const words = text.split(/(\s+)/);
         let acc = "";
@@ -1603,6 +1574,7 @@ export async function POST(request: NextRequest) {
 
       const runFallbackReply = async (notice?: string) => {
         const { genresUsed, items } = await fetchFallbackUnseenRecommendations(
+          ask,
           intent,
           tasteSummary.seenIds,
           tasteSummary.seenNormalizedTitles,
@@ -1733,6 +1705,7 @@ export async function POST(request: NextRequest) {
         let { resolved, rejectedTitles } =
           recommendations.length > 0
             ? await resolveTitlesOnAniList(
+                ask,
                 recommendations,
                 intent,
                 tasteSummary.seenIds,
@@ -1769,6 +1742,7 @@ export async function POST(request: NextRequest) {
               const retryResolution =
                 parsedRetry.recommendations.length > 0
                   ? await resolveTitlesOnAniList(
+                      ask,
                       parsedRetry.recommendations,
                       intent,
                       tasteSummary.seenIds,

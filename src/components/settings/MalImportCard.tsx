@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import { catalogueFetch } from "@/lib/catalogue/fetch";
 import {
   CheckCircle2,
   FileCode2,
@@ -71,7 +72,7 @@ export function MalImportCard() {
     setSummary(null);
 
     try {
-      const res = await fetch("/api/anilist/mal-import", {
+      const res = await catalogueFetch("/api/anilist/mal-import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items: parsed.items.slice(0, 600) }),

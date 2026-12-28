@@ -1,3 +1,4 @@
+import { anilistFetch } from "@/lib/anilist-fetch";
 import { getSeedData } from "@/lib/anilist";
 import { enrichMediaWithMalScores } from "@/lib/community-ratings";
 import { extractContentWarningFlags } from "@/lib/content-warnings";
@@ -181,7 +182,7 @@ export async function recommend(request: Request) {
       }
     `;
 
-    const res = await fetch(ANILIST_ENDPOINT, {
+    const res = await anilistFetch(ANILIST_ENDPOINT, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

@@ -1,3 +1,4 @@
+import { anilistFetch } from "@/lib/anilist-fetch";
 
 const ANILIST_ENDPOINT = "https://graphql.anilist.co";
 
@@ -87,7 +88,7 @@ export async function watchingAiring(request: Request) {
       }
     `;
 
-    const res = await fetch(ANILIST_ENDPOINT, {
+    const res = await anilistFetch(ANILIST_ENDPOINT, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
