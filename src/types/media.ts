@@ -549,6 +549,7 @@ export interface PersonalizedRecommendation {
   reason: string;
   reasonKind: "similar" | "genre";
   sourceTitle?: string;
+  sourceId?: number;
   matchedTag?: string;
 }
 

@@ -100,6 +100,9 @@ export async function recommend(request: Request) {
         .map((n: unknown) => Number(n))
         .filter((n: number) => Number.isInteger(n) && n > 0)
     );
+    // The "for you" page ranks everything itself; the home row only wants ten
+    const all = body?.all === true;
+    const limit = all ? 50 : 10;
     const seedOffset =
       typeof body?.offset === "number" && Number.isFinite(body.offset)
         ? Math.max(0, Math.trunc(body.offset))
@@ -234,16 +237,17 @@ export async function recommend(request: Request) {
             reason: `Similaire à ${seedTitle}`,
             reasonKind: "similar",
             sourceTitle: seedTitle,
+            sourceId: pickedSeeds[i].id,
           });
           addedForSeed++;
-          if (addedForSeed >= 2 || recommendations.length >= 4) break;
+          if (!all && (addedForSeed >= 2 || recommendations.length >= 4)) break;
         }
       }
 
       // Fill remaining slots (up to 10) with Genre/Tag matches
       const genreCandidates = Array.isArray(data?.byGenre?.media) ? data.byGenre.media : [];
       for (const m of genreCandidates) {
-        if (recommendations.length >= 10) break;
+        if (recommendations.length >= limit) break;
         if (!m || seen.has(m.id)) continue;
         seen.add(m.id);
         const normalized = normalizeRecMedia(m);
@@ -282,7 +286,7 @@ export async function recommend(request: Request) {
     }
 
     // The nudity warning needs the MyAnimeList age rating, as on the other posters
-    const picked = recommendations.slice(0, 10);
+    const picked = recommendations.slice(0, limit);
     const enriched = await enrichMediaWithMalScores(picked.map((r) => r.media));
 
     return Response.json({
@@ -300,6 +304,8 @@ export async function recommend(request: Request) {
     }));
     return Response.json({
       recommendations: fallback,
+      // Lets the browser ask the server instead (catalogueFetch)
+      degraded: true,
       analyzedGenres: ["Action", "Fantasy", "Drama"],
       analyzedSeeds: [],
     });

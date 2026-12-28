@@ -17,6 +17,14 @@ function taste(entry: LibraryEntry): number | null {
   return entry.status === "COMPLETED" ? 7 : null;
 }
 
+/** Verdict shown next to a percentage; the texts are translated by the caller. */
+export function matchLabel(percent: number): { text: string; color: string } {
+  if (percent >= 80) return { text: "Tu vas sûrement adorer", color: "text-emerald-400" };
+  if (percent >= 68) return { text: "Tu devrais aimer", color: "text-emerald-400" };
+  if (percent >= 55) return { text: "Ça peut te plaire", color: "text-amber-300" };
+  return { text: "Pas trop ton style", color: "text-rose-400" };
+}
+
 export const MIN_TASTES = 5;
 
 /** Would this user like the title? Computed from the library alone; null under MIN_TASTES rated titles. */
