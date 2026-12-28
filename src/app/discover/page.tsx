@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { fetchDiscover } from "@/lib/anilist";
+import { orCatalog } from "@/lib/server/or-catalog";
 import { DiscoverClient } from "@/components/discover/DiscoverClient";
 
 export const revalidate = 180;
@@ -13,11 +14,10 @@ export const metadata: Metadata = {
 };
 
 export default async function DiscoverPage() {
-  const initial = await fetchDiscover({
-    type: "ANIME",
-    sort: "TRENDING_DESC",
-    page: 1,
-    perPage: 24,
+  const { data: initial, dataAt } = await orCatalog(async (strict) => {
+    const result = await fetchDiscover({ type: "ANIME", sort: "TRENDING_DESC", page: 1, perPage: 24 });
+    if (strict && result.degraded) throw new Error("AniList unavailable");
+    return result;
   });
 
   return (
@@ -31,6 +31,7 @@ export default async function DiscoverPage() {
       <DiscoverClient
         initialItems={initial.items}
         initialTotal={initial.total}
+        dataAt={dataAt}
         initialDegraded={initial.degraded}
       />
     </Suspense>

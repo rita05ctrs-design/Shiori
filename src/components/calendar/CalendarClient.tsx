@@ -8,6 +8,8 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { catalogueFetch } from "@/lib/catalogue/fetch";
+import { STALE_AFTER_MS, useFreshData } from "@/lib/use-fresh-data";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -72,6 +74,7 @@ interface CalendarClientProps {
   initialMondayKey: string;
   seasons: SeasonalBucket[];
   renderedAtMs: number;
+  dataAt: number;
 }
 
 const MIN_WEEK_OFFSET = -4;
@@ -543,12 +546,16 @@ const SeasonCard = memo(function SeasonCard({
 /* Main CalendarClient                                                        */
 /* -------------------------------------------------------------------------- */
 
+const loadSeasons = () => import("@/lib/anilist").then((m) => m.fetchSeasonalCalendarData(true));
+
 export function CalendarClient({
   initialSchedule,
   initialMondayKey,
-  seasons,
+  seasons: initialSeasons,
   renderedAtMs,
+  dataAt,
 }: CalendarClientProps) {
+  const seasons = useFreshData(initialSeasons, dataAt, loadSeasons);
   const {
     getEntry,
     quickAdd,
@@ -718,7 +725,7 @@ export function CalendarClient({
     setLoadingMondayKey(mondayKey);
     setFailedMondayKey(null);
     try {
-      const res = await fetch(
+      const res = await catalogueFetch(
         `/api/anilist?action=schedule&monday=${encodeURIComponent(mondayKey)}`,
         { signal }
       );
@@ -734,6 +741,11 @@ export function CalendarClient({
       setLoadingMondayKey((cur) => (cur === mondayKey ? null : cur));
     }
   }, []);
+
+  // Declared before the loading effect below, which then asks for this week again
+  useEffect(() => {
+    if (Date.now() - dataAt >= STALE_AFTER_MS) fetchedKeysRef.current.delete(initialMondayKey);
+  }, [dataAt, initialMondayKey]);
 
   useEffect(() => {
     if (fetchedKeysRef.current.has(week.mondayKey)) return;

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { catalogueFetch } from "@/lib/catalogue/fetch";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -200,7 +201,7 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
     }
 
     let cancelled = false;
-    fetch("/api/anilist/watching-airing", {
+    catalogueFetch("/api/anilist/watching-airing", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids: activeQueryIds }),

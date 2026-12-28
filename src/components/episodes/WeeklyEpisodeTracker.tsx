@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { catalogueFetch } from "@/lib/catalogue/fetch";
+import { useFreshData } from "@/lib/use-fresh-data";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -177,12 +179,17 @@ function formatRelativeTimeStamp(
 interface WeeklyEpisodeTrackerProps {
   initialSchedule: AiringScheduleItem[];
   renderedAtMs?: number;
+  dataAt: number;
 }
 
+const loadSchedule = () => import("@/lib/anilist").then((m) => m.fetchWeeklyEpisodeTrackerSchedule(true));
+
 export function WeeklyEpisodeTracker({
-  initialSchedule,
+  initialSchedule: pageSchedule,
   renderedAtMs,
+  dataAt,
 }: WeeklyEpisodeTrackerProps) {
+  const initialSchedule = useFreshData(pageSchedule, dataAt, loadSchedule);
   const {
     library,
     hydrated,
@@ -234,7 +241,7 @@ export function WeeklyEpisodeTracker({
     }
     let cancelled = false;
     setLoadingMyAiring(true);
-    fetch("/api/anilist/watching-airing", {
+    catalogueFetch("/api/anilist/watching-airing", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids: trackedAnimeIds }),

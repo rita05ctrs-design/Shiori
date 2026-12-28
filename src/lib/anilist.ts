@@ -411,7 +411,8 @@ export interface HomeData {
   shortBinge: MediaItem[];
 }
 
-export async function fetchHomeData(): Promise<HomeData> {
+/** `strict` throws instead of falling back to the small built-in catalog. */
+export async function fetchHomeData(strict = false): Promise<HomeData> {
   const seed = getSeedData();
   try {
     const now = Math.floor(Date.now() / 1000);
@@ -553,7 +554,8 @@ export async function fetchHomeData(): Promise<HomeData> {
         ? shortBinge
         : seed.popular.filter((m) => (m.episodes ?? 24) <= 13),
     };
-  } catch {
+  } catch (err) {
+    if (strict) throw err;
     const hero = [
       ...seed.topAnime.filter((m) => m.bannerImage).slice(0, 3),
       ...seed.trending.filter((m) => m.bannerImage && (m.averageScore ?? 0) >= 80).slice(0, 2),
@@ -1388,6 +1390,8 @@ export async function fetchMediaDetail(
 }
 
 export interface FetchWeeklyScheduleOptions {
+  /** Throws when AniList does not answer, instead of an empty week. */
+  strict?: boolean;
   /** Calendar week offset from the current week (clamped to -4..+4). */
   weekOffset?: number;
   /** Optional explicit Monday date key (YYYY-MM-DD) in the viewer's local timezone. */
@@ -1532,7 +1536,8 @@ export async function fetchWeeklySchedule(
 
     enrichedSchedule.sort((a, b) => a.airingAt - b.airingAt);
     return enrichedSchedule;
-  } catch {
+  } catch (err) {
+    if (options?.strict) throw err;
     return [];
   }
 }
@@ -1542,7 +1547,7 @@ export async function fetchWeeklySchedule(
  * Fetches BOTH episodes already aired in the last 7 days (most recent first)
  * AND upcoming episodes in the next 7 days (soonest first) in one GraphQL batch.
  */
-export async function fetchWeeklyEpisodeTrackerSchedule(): Promise<AiringScheduleItem[]> {
+export async function fetchWeeklyEpisodeTrackerSchedule(strict = false): Promise<AiringScheduleItem[]> {
   const seed = getSeedData();
   try {
     const nowSec = Math.floor(Date.now() / 1000);
@@ -1616,7 +1621,8 @@ export async function fetchWeeklyEpisodeTrackerSchedule(): Promise<AiringSchedul
       }));
     }
     return seed.airing;
-  } catch {
+  } catch (err) {
+    if (strict) throw err;
     return seed.airing;
   }
 }
@@ -1645,7 +1651,7 @@ function getCurrentSeasonIndex(month0: number): number {
   return 3; // FALL
 }
 
-export async function fetchSeasonalCalendarData(): Promise<SeasonalBucket[]> {
+export async function fetchSeasonalCalendarData(strict = false): Promise<SeasonalBucket[]> {
   const now = new Date();
   const baseYear = now.getFullYear();
   const baseIdx = getCurrentSeasonIndex(now.getMonth());
@@ -1736,7 +1742,8 @@ export async function fetchSeasonalCalendarData(): Promise<SeasonalBucket[]> {
     });
 
     return enrichedBuckets;
-  } catch {
+  } catch (err) {
+    if (strict) throw err;
     return [];
   }
 }

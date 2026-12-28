@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { catalogueFetch } from "@/lib/catalogue/fetch";
 import Link from "next/link";
 import {
   Sparkles,
@@ -72,7 +73,7 @@ export function PersonalizedRecommendationsSection() {
     async (nextOffset: number) => {
       setLoading(true);
       try {
-        const res = await fetch("/api/anilist/recommendations", {
+        const res = await catalogueFetch("/api/anilist/recommendations", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

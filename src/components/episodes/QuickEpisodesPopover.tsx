@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { catalogueFetch } from "@/lib/catalogue/fetch";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -123,7 +124,7 @@ export function QuickEpisodesPopover() {
 
     let cancelled = false;
     setLoading(true);
-    fetch("/api/anilist/watching-airing", {
+    catalogueFetch("/api/anilist/watching-airing", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids: watchingIds }),
