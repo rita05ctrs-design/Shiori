@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 // shortcut: version written in the file name, change it with each new installer on GitHub
 const INSTALLER_URL =
-  "https://github.com/rita05ctrs-design/Shiori/releases/latest/download/Shiori_1.0.0_x64-setup.exe";
+  "https://github.com/rita05ctrs-design/Shiori/releases/latest/download/Shiori-setup.exe";
 
 /** True inside the Windows app itself. */
 export const isInWindowsApp = () => "__TAURI_INTERNALS__" in window;
