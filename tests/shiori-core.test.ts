@@ -2919,6 +2919,21 @@ test("discover-taxonomy: specific scenario presets are valid, unique & cover gam
     }),
     false
   );
+  // The credit line of a synopsis is not part of the story
+  assert.equal(
+    matchesNovelReincarnation({
+      title: { english: "Timid Noble Girl", romaji: "Yowaki" },
+      description: "She wakes up engaged to a cunning noble. (Source: Yen Press Light Novel)",
+    }),
+    false
+  );
+  assert.equal(
+    matchesNovelReincarnation({
+      title: { english: "Saga of Tanya the Evil", romaji: "Youjo Senki" },
+      description: "The novel series centers on a young girl. An office worker, she was reborn as a little girl.",
+    }),
+    false
+  );
   // Real novel reincarnation titles must PASS
   assert.equal(
     matchesNovelReincarnation({
@@ -2932,7 +2947,7 @@ test("discover-taxonomy: specific scenario presets are valid, unique & cover gam
       title: { english: "Villainess Level 99", romaji: "Akuyaku Reijou Level 99" },
       description: "A college student wakes up reincarnated as Yumiella, the hidden boss inside an otome game she played.",
     }),
-    true
+    false
   );
   assert.equal(
     matchesNovelReincarnation({

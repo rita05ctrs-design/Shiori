@@ -41,6 +41,10 @@ export function matchesNovelReincarnation(media: {
   const titleText = `${media.title?.english ?? ""} ${media.title?.romaji ?? ""}`;
   const desc = (media.description ?? "")
     .replace(/<[^>]+>/g, " ")
+    // "(Source: … Light Novel)" says where the text comes from, not what the story is
+    .replace(/[([]\s*source\s*:[^)\]]*[)\]]?/gi, " ")
+    // Same for "The novel series centers on…"; and a "comic relief" is no comic
+    .replace(/\b(?:novels?|manga|manhwa|webtoon|comics?)\s+(?:series\s+)?(?:cent(?:er|re)s|follows|focuses|revolves|tells|begins|is\s+(?:set|about))\b|\bcomic[\s-]relief\b/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
   const combined = `${titleText} ${desc}`;
@@ -51,11 +55,11 @@ export function matchesNovelReincarnation(media: {
   }
 
   const hasNovelSignal =
-    /\b(web\s?novel|light\s?novel|novel(?:'s)?|storybook|fairy\s?tale|manhwa|webtoon|comic|manga|fiction(?:al)?|otome(?:\s+game)?|dating\s?sim|romance\s+fantasy|favorite\s+book|read\s+(?:a|the|his|her)\s+book|story\s+(?:she|he|they)\s+(?:read|wrote|loved|hated)|story(?:\s+she|\s+he)?\s+knew|original\s+story|original\s+work|favorite\s+story|author(?:'s)?)\b/i.test(
+    /\b(web\s?novel|light\s?novel|novel(?:'s)?|storybook|fairy\s?tale|manhwa|webtoon|comic|manga|fiction(?:al)?|romance\s+fantasy|favorite\s+book|read\s+(?:a|the|his|her)\s+book|story\s+(?:she|he|they)\s+(?:read|wrote|loved|hated)|story(?:\s+she|\s+he)?\s+knew|original\s+story|original\s+work|favorite\s+story|author(?:'s)?)\b/i.test(
       combined
     );
   const hasEntrySignal =
-    /\b(reincarnat\w*|reborn|transmigrat\w*|possess\w*|woke\s+up|wakes\s+up|awakens?|awoke|transported|pulled\s+into|sucked\s+into|inside\s+(?:the|a|his|her|their)|became\s+the|becomes?\s+the|becomes?\s+reality|came?\s+to\s+life|trapped\s+in|find\s+h(?:er|im)self\s+(?:in|as)|end(?:s|ed)?\s+up\s+(?:in|as))\b/i.test(
+    /\b(reincarnat\w*|reborn|transmigrat\w*|possess\w*|woke\s+up|wakes\s+up|awakens?|awoke|transported|pulled\s+into|sucked\s+into|inside\s+(?:the|a|his|her|their)|becomes?\s+reality|came?\s+to\s+life|trapped\s+in|find\s+h(?:er|im)self\s+(?:in|as)|end(?:s|ed)?\s+up\s+(?:in|as))\b/i.test(
       desc
     );
 
