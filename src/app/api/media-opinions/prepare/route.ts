@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { consumeAiQuota } from "@/lib/server/ai-quota";
-import { anilist, loadOpinions } from "@/lib/server/media-opinions";
+import { anilist } from "@/lib/opinion-source";
+import { loadOpinions } from "@/lib/server/media-opinions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

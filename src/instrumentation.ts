@@ -10,20 +10,4 @@ export function register() {
     if (hour >= 2 && hour < 5) return;
     fetch(`${url}/robots.txt`, { cache: "no-store", signal: AbortSignal.timeout(20_000) }).catch(() => {});
   }, 10 * 60 * 1000);
-
-  // Says in the logs why AniList refuses this server, if it does
-  for (const agent of ["node", `Shiori/1.0 (+${url})`]) {
-    fetch("https://graphql.anilist.co", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": agent },
-      body: JSON.stringify({ query: "{ Media(id: 1535) { id } }" }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
-    })
-      .then(async (res) =>
-        console.log("[anilist-check]", agent, res.status, res.headers.get("server"),
-          (await res.text()).replace(/\s+/g, " ").slice(0, 400))
-      )
-      .catch((err) => console.log("[anilist-check]", String(err)));
-  }
 }
