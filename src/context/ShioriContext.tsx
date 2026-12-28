@@ -5,11 +5,13 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { catalogueFetch } from "@/lib/catalogue/fetch";
+import { FOLLOW_EVERY_MS, followedChanges, type AniListFollow } from "@/lib/anilist-follow";
 import {
   createDefaultActivity,
   createDefaultLibrary,
@@ -125,6 +127,7 @@ const STORAGE_KEYS = {
   collections: "shiori_collections_v1",
   contentLanguage: "shiori_content_lang_v1",
   anilistAutoSync: "shiori_anilist_autosync_v1",
+  anilistFollow: "shiori_anilist_follow_v1",
   favoriteStaff: "shiori_favorite_staff_v1",
   favoriteOrder: "shiori_favorite_order_v1",
   badges: "shiori_badges_v1",
@@ -262,6 +265,9 @@ interface ShioriContextValue {
   anilistAutoSync: boolean;
   setAniListAutoSync: (enabled: boolean) => void;
   lastAniListSync: AniListSyncEvent | null;
+  /** AniList name whose public list keeps this library up to date */
+  anilistFollowed: string | null;
+  stopAniListFollow: () => void;
   refreshAniListStatus: () => Promise<AniListConnectionStatus | null>;
   disconnectAniList: () => Promise<void>;
 
@@ -744,8 +750,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     };
   }, [cloudUserId, flushPendingMutations]);
 
-  // Hydrate from localStorage on mount
-  useEffect(() => {
+  // Hydrate from localStorage on mount, before the browser paints: a member never sees the guest version
+  useLayoutEffect(() => {
     try {
       const savedProfile = localStorage.getItem(STORAGE_KEYS.profile);
       let parsedProfile: Partial<UserProfile> | null = null;
@@ -911,6 +917,15 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       setHydrated(true);
     }
   }, [commitLibrary]);
+
+  // The real header is there: drop the stand-in of THEME_BOOT_SCRIPT
+  useLayoutEffect(() => {
+    if (!hydrated) return;
+    const root = document.documentElement;
+    root.setAttribute("data-session", "");
+    // Kept for members: parts of a page can wake up later than the header
+    root.toggleAttribute("data-member", isAuthenticated);
+  }, [hydrated, isAuthenticated]);
 
   // Listen to active Shiori Server Account session OR Supabase session
   useEffect(() => {
@@ -3962,6 +3977,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     });
   }, [commitLibrary, toast]);
 
+  const followRef = useRef<(next: AniListFollow | null) => void>(() => {});
   const importFromAniList = useCallback(
     async (
       username: string,
@@ -3972,6 +3988,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       }
     ): Promise<{ ok: boolean; data?: AniListImportResponse; error?: string }> => {
       const mode = options?.mode ?? "merge";
+      const startedAt = Date.now();
       try {
         const res = await catalogueFetch("/api/anilist/import", {
           method: "POST",
@@ -4034,6 +4051,13 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         }
 
         setAnilistStats(data.statistics);
+        followRef.current({
+          username: data.user.name,
+          profileId: profile.id,
+          includeAnime: options?.includeAnime ?? true,
+          includeManga: options?.includeManga ?? true,
+          at: startedAt,
+        });
 
         pushNotification({
           kind: "SYSTEM",
@@ -4063,6 +4087,64 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     },
     [commitLibrary, profile.id, profile.mode, pushNotification, queueLibraryBatch, toast]
   );
+
+  // Public list followed by name: read again when the site opens, every six hours at most
+  const [anilistFollow, setAnilistFollow] = useState<AniListFollow | null>(null);
+  const saveAniListFollow = useCallback((next: AniListFollow | null) => {
+    setAnilistFollow(next);
+    try {
+      if (next) localStorage.setItem(STORAGE_KEYS.anilistFollow, JSON.stringify(next));
+      else localStorage.removeItem(STORAGE_KEYS.anilistFollow);
+    } catch {
+      // ignore
+    }
+  }, []);
+  const stopAniListFollow = useCallback(() => saveAniListFollow(null), [saveAniListFollow]);
+  followRef.current = saveAniListFollow;
+
+  useEffect(() => {
+    if (!hydrated) return;
+    let follow: AniListFollow | null = null;
+    try {
+      follow = JSON.parse(localStorage.getItem(STORAGE_KEYS.anilistFollow) ?? "null");
+    } catch {
+      // unreadable: nothing to follow
+    }
+    const mine = follow?.username && follow.profileId === profile.id ? follow : null;
+    setAnilistFollow(mine);
+    if (!mine || Date.now() - mine.at < FOLLOW_EVERY_MS) return;
+    let cancelled = false;
+    // Leaves time for the account's own library to arrive first
+    const timer = setTimeout(async () => {
+      const at = Date.now();
+      try {
+        const { importList } = await import("@/lib/catalogue/import-list");
+        const res = await importList(
+          new Request(new URL("/api/anilist/import", window.location.origin), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...mine, mode: "merge" }),
+          })
+        );
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as AniListImportResponse;
+        if (cancelled) return;
+        const changes = followedChanges(libraryRef.current, data.entries, mine.at);
+        if (changes.length) {
+          const changed = new Set(changes.map((e) => e.mediaId));
+          commitLibrary([...changes, ...libraryRef.current.filter((e) => !changed.has(e.mediaId))]);
+          if (profile.mode === "supabase") void queueLibraryBatch(profile.id, changes);
+        }
+        saveAniListFollow({ ...mine, at });
+      } catch {
+        // AniList unreachable: next visit
+      }
+    }, 10_000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [hydrated, profile.id, profile.mode, commitLibrary, queueLibraryBatch, saveAniListFollow]);
 
   const profileRef = useRef<UserProfile>(profile);
   profileRef.current = profile;
@@ -4707,6 +4789,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     anilistAutoSync,
     setAniListAutoSync,
     lastAniListSync,
+    anilistFollowed: anilistFollow?.username ?? null,
+    stopAniListFollow,
     refreshAniListStatus,
     disconnectAniList,
     profile,

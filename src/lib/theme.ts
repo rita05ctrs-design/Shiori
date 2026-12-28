@@ -468,6 +468,6 @@ export function applyThemeToDocument(settings: ThemeSettings) {
  * Tiny synchronous inline boot script executed in <head> before first paint
  * so saved user colors/surfaces/corners appear immediately with zero FOUC.
  */
-export const THEME_BOOT_SCRIPT = `(function(){try{if((localStorage.getItem("shiori_library_v1")||"[]").length>2)document.documentElement.setAttribute("data-returning","");}catch(e){}try{var raw=localStorage.getItem(${JSON.stringify(
+export const THEME_BOOT_SCRIPT = `(function(){try{if((localStorage.getItem("shiori_library_v1")||"[]").length>2)document.documentElement.setAttribute("data-returning","");}catch(e){}try{var p=JSON.parse(localStorage.getItem("shiori_profile_v1")||"null");if(p&&(p.mode==="supabase"||p.mode==="account")){var h=document.documentElement;h.setAttribute("data-member","");if(/^https:[^"\\\\\\s]+$/.test(p.avatarUrl||""))h.style.setProperty("--boot-avatar",'url("'+p.avatarUrl+'")');else h.style.setProperty("--boot-initials",JSON.stringify(String(p.avatarInitials||"").slice(0,2)));}}catch(e){}try{var raw=localStorage.getItem(${JSON.stringify(
   THEME_VARS_CACHE_KEY
 )});if(!raw)return;var d=JSON.parse(raw);if(!d||typeof d!=="object")return;var r=document.documentElement;if(d.corners)r.setAttribute("data-corners",d.corners);if(d.surface)r.setAttribute("data-surface",d.surface);if(d.vars){for(var k in d.vars){if(Object.prototype.hasOwnProperty.call(d.vars,k)){r.style.setProperty(k,d.vars[k]);}}}}catch(e){}})();`;

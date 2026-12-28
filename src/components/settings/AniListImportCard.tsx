@@ -36,6 +36,8 @@ export function AniListImportCard() {
     anilistAutoSync,
     setAniListAutoSync,
     lastAniListSync,
+    anilistFollowed,
+    stopAniListFollow,
     refreshAniListStatus,
     disconnectAniList,
     profile,
@@ -175,7 +177,13 @@ export function AniListImportCard() {
       {/* ================================================================== */}
       {/* PART 1: OAUTH 2.0 BIDIRECTIONAL SYNC (SaveMediaListEntry)          */}
       {/* ================================================================== */}
-      <div className="relative z-10 space-y-4">
+      <div
+        className={cn(
+          "relative z-10 space-y-4",
+          // Without the site's AniList keys, the name below does the job
+          !anilistConnection.configured && !anilistConnection.connected && "hidden"
+        )}
+      >
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
             <h2 className="text-base sm:text-lg font-semibold text-white flex items-center gap-2">
@@ -394,7 +402,11 @@ export function AniListImportCard() {
       </div>
 
       {/* PART 2: PUBLIC USERNAME IMPORT */}
-      <div id="anilist-import" className="relative z-10 pt-5 border-t border-white/[0.08] space-y-4">
+      <div id="anilist-import" className={cn(
+          "relative z-10 space-y-4",
+          (anilistConnection.configured || anilistConnection.connected) && "pt-5 border-t border-white/[0.08]"
+        )}
+      >
         <div>
           <h3 className="text-sm font-semibold text-white flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-sky-400" />
@@ -404,6 +416,26 @@ export function AniListImportCard() {
             {copy.usernameImportSub}
           </p>
         </div>
+
+        {anilistFollowed && !anilistConnection.connected && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-3.5">
+            <p className="text-xs text-emerald-100 leading-relaxed flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" aria-hidden="true" />
+              <span>
+                {tr("Ta liste @{name} est suivie : ce que tu changes sur AniList arrive ici tout seul.", {
+                  name: anilistFollowed,
+                })}
+              </span>
+            </p>
+            <button
+              type="button"
+              onClick={stopAniListFollow}
+              className="min-h-10 px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-semibold text-white transition-colors cursor-pointer shrink-0"
+            >
+              {tr("Ne plus suivre")}
+            </button>
+          </div>
+        )}
 
         {/* Form */}
         <form onSubmit={handleImport} className="space-y-4">

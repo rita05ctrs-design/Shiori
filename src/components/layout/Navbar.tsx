@@ -403,9 +403,9 @@ export function Navbar() {
                   accentColor={profile.accentColor}
                   alt={profile.displayName}
                   size="sm"
-                  className="w-6.5 h-6.5"
+                  className="nav-avatar w-6.5 h-6.5"
                 />
-                <span className="hidden 2xl:inline text-[13px] font-medium text-[#ECEBE6] max-w-[78px] truncate">
+                <span className="session-pending hidden 2xl:inline text-[13px] font-medium text-[#ECEBE6] max-w-[78px] truncate">
                   {profile.displayName}
                 </span>
                 <RoleBadge
