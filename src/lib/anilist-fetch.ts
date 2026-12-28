@@ -47,3 +47,12 @@ export async function keep(id: string, data: unknown): Promise<void> {
     // Private browsing or full disk: the page works without it
   }
 }
+
+/** Same answer for half an hour, "nothing to show" included, without asking AniList again. */
+export async function keptOr<T>(id: string, load: () => Promise<T>): Promise<T> {
+  const kept = (await readKept(id)) as { value: T } | null;
+  if (kept) return kept.value;
+  const value = await load();
+  void keep(id, { value });
+  return value;
+}
