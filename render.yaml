@@ -1,0 +1,25 @@
+# Free hosting on Render. Secrets are typed in Render, never stored here.
+services:
+  - type: web
+    name: shiori
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    # 512 MB of memory on the free plan
+    startCommand: node --max-old-space-size=320 node_modules/next/dist/bin/next start -p $PORT
+    healthCheckPath: /confidentialite
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.3
+      - key: SHIORI_SESSION_SECRET
+        generateValue: true
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

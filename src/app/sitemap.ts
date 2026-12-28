@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import seedData from "@/data/anilist-seed.json";
 
-const SITE_URL = "https://shiori-lac.vercel.app";
+const SITE_URL = process.env.RENDER_EXTERNAL_URL ?? "https://shiori-lac.vercel.app";
 
 interface SeedSection {
   media?: { id?: number }[];
