@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { ensureServerSupabaseProfile } from "@/lib/server/social-store";
+import { siteOrigin } from "@/lib/server/site-origin";
 
 /**
  * Server-side OAuth PKCE callback for Supabase (Google OAuth, Magic Links, etc.).
@@ -8,7 +9,8 @@ import { ensureServerSupabaseProfile } from "@/lib/server/social-store";
  * exclusively in HttpOnly cookies — tokens are never exposed in frontend URLs.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = siteOrigin(request);
   const code = searchParams.get("code");
   const rawNext = searchParams.get("next") ?? "/";
   // Prevent open redirects: allow only safe internal paths

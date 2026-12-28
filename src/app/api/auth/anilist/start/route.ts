@@ -5,6 +5,7 @@ import {
   buildAniListAuthorizeUrl,
 } from "@/lib/server/anilist-oauth";
 import { isSecureRequest } from "@/lib/server/auth-store";
+import { siteOrigin } from "@/lib/server/site-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
  * Generates a cryptographic CSRF `state` stored in an HttpOnly cookie.
  */
 export async function GET(request: NextRequest) {
-  const { origin } = new URL(request.url);
+  const origin = siteOrigin(request);
   const state = crypto.randomBytes(24).toString("base64url");
   const authorizeUrl = buildAniListAuthorizeUrl(state, origin);
 
