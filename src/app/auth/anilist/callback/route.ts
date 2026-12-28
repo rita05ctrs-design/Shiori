@@ -30,19 +30,25 @@ const DEVICE_LINK_PAGE = `<!doctype html><html lang="fr"><meta charset="utf-8"><
     if (!token) return back({ anilist_error: "access_denied" });
     // Only a sign-in begun here: a link sent by someone else must not attach their account
     if (!(Date.now() - started < 9e5)) return back({ anilist_error: "invalid_state" });
-    var res = await fetch("https://graphql.anilist.co", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify({ query: "{ Viewer { id name siteUrl avatar { large } } }" })
-    });
-    var viewer = (await res.json()).data.Viewer;
+    // The access itself carries the member's number: AniList being busy must not lose the sign-in
+    var id = Number(JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub);
+    var viewer = { id: id, name: "", siteUrl: null, avatar: null };
+    try {
+      var res = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ query: "{ Viewer { id name siteUrl avatar { large } } }" })
+      });
+      viewer = (await res.json()).data.Viewer || viewer;
+    } catch (e) { /* ShioriContext asks for the name again later */ }
+    if (!viewer.id) throw new Error("AniList: no member number");
     localStorage.setItem("${ANILIST_TOKEN_KEY}", JSON.stringify({
       token: token, userId: viewer.id, name: viewer.name, siteUrl: viewer.siteUrl,
       avatarUrl: viewer.avatar && viewer.avatar.large, connectedAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + (Number(hash.get("expires_in")) || 31536000) * 1000).toISOString()
     }));
     back({ anilist_connected: "1", anilist_user: viewer.name, anilist_storage: "device" });
-  } catch (e) { back({ anilist_error: "unavailable" }); }
+  } catch (e) { back({ anilist_error: String(e && e.message || e).slice(0, 140) }); }
 })();
 </script></body></html>`;
 
