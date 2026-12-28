@@ -1,68 +1,78 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { MediaCard } from "@/components/media/MediaCard";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { catalogueFetch } from "@/lib/catalogue/fetch";
+import { keep, readKept } from "@/lib/anilist-fetch";
+import { enrichMediaWithMalScores } from "@/lib/community-ratings";
 import { computePersonalMatch, matchLabel } from "@/lib/personal-match";
+import { GENRE_OPTIONS } from "@/lib/discover-taxonomy";
+import { cn } from "@/lib/utils";
 import type { LibraryEntry, PersonalizedRecommendation } from "@/types/media";
 
-// Kept while the site stays open, so coming back from a title is instant
-let kept: { key: string; items: PersonalizedRecommendation[] } | null = null;
+type Item = Pick<PersonalizedRecommendation, "media" | "sourceId">;
 
-async function loadCandidates(library: LibraryEntry[]): Promise<PersonalizedRecommendation[]> {
+async function loadCandidates(library: LibraryEntry[], genre: string | null): Promise<Item[]> {
   const rank = (e: LibraryEntry) => (e.score ?? 7.5) + (e.isFavorite ? 2 : 0);
   const topMedia = library
-    .filter((e) => e.type === "ANIME" && e.status !== "DROPPED")
+    .filter((e) => e.type === "ANIME" && e.status !== "DROPPED" && (!genre || e.genres.includes(genre)))
     .sort((a, b) => rank(b) - rank(a))
     .slice(0, 20)
     .map(({ mediaId, title, type, score, isFavorite, genres }) => ({ id: mediaId, title, type, score, isFavorite, genres }));
-  const excludeIds = library.map((e) => e.mediaId);
-  // Each offset starts from other loved titles and another page of the catalogue
-  const lists = await Promise.allSettled(
-    [0, 4, 8].map(async (offset) => {
-      const res = await catalogueFetch("/api/anilist/recommendations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topMedia, excludeIds, offset, all: true }),
-      });
-      if (!res.ok) throw new Error(String(res.status));
-      return ((await res.json()).recommendations ?? []) as PersonalizedRecommendation[];
-    })
-  );
-  const byId = new Map<number, PersonalizedRecommendation>();
-  for (const list of lists) {
-    if (list.status !== "fulfilled") continue;
-    for (const rec of list.value) {
-      if (rec.media.type === "ANIME" && (!byId.has(rec.media.id) || rec.sourceId)) byId.set(rec.media.id, rec);
-    }
-  }
-  return [...byId.values()];
+  const res = await catalogueFetch("/api/anilist/recommendations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ topMedia, excludeIds: library.map((e) => e.mediaId), all: true, genre }),
+  });
+  if (!res.ok) return [];
+  const list = ((await res.json()).recommendations ?? []) as PersonalizedRecommendation[];
+  return list
+    .filter(({ media }) => media.type === "ANIME" && (!genre || media.genres.includes(genre)))
+    .map(({ media, sourceId }) => ({ media, sourceId }));
 }
 
 /** The titles this user is most likely to enjoy, best match first. */
 export function ForYouClient() {
   const { library, hydrated } = useShiori();
-  const { tr } = useTranslation();
-  const key = library.map((e) => `${e.mediaId}:${e.score ?? ""}:${e.isFavorite}`).sort().join("|");
-  const [items, setItems] = useState<PersonalizedRecommendation[] | null>(kept?.items ?? null);
+  const { tr, tGenre } = useTranslation();
+  const [genre, setGenre] = useState<string | null>(null);
+  const [lists, setLists] = useState<Record<string, Item[]>>({});
+  const name = genre ?? "";
+  const items = lists[name];
+  const [attempt, setAttempt] = useState(0);
+  const ready = hydrated && library.length > 0;
 
-  const load = useCallback(async () => {
-    const found = await loadCandidates(library);
-    if (found.length) kept = { key, items: found };
-    setItems(found);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-
-  // Loaded once per visit: adding a title from here must not reshuffle the page
-  const [started, setStarted] = useState(false);
+  // The library is read when a genre opens: adding a title from here must not reshuffle the page
   useEffect(() => {
-    if (!hydrated || started || !library.length) return;
-    setStarted(true);
-    if (kept?.key !== key) void load();
-  }, [hydrated, started, library.length, key, load]);
+    if (!ready || items) return;
+    let left = false;
+    const id = `for-you:${name}`;
+    const owned = new Set(library.map((e) => e.mediaId));
+    const show = (found: Item[]) => {
+      if (!left) setLists((all) => ({ ...all, [name]: found.filter((x) => !owned.has(x.media.id)) }));
+    };
+    void (async () => {
+      // Last visit's titles at once, however old, then fresh ones for the next visit
+      const old = (await readKept(id, true)) as Item[] | null;
+      if (old) show(old);
+      if (old && (await readKept(id))) return;
+      const found = await loadCandidates(library, genre).catch(() => []);
+      if (!old) show(found);
+      if (!found.length) return;
+      // The nudity warning needs the MyAnimeList age rating
+      const media = await enrichMediaWithMalScores(found.map((x) => x.media)).catch(() => found.map((x) => x.media));
+      const full = found.map((x, i) => ({ ...x, media: media[i] }));
+      void keep(id, full);
+      if (!old) show(full);
+    })();
+    return () => {
+      left = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, name, attempt]);
 
   const ranked = useMemo(
     () =>
@@ -73,13 +83,14 @@ export function ForYouClient() {
             id: media.id,
             genres: media.genres,
             closeIds: sourceId ? [sourceId] : [],
-            communityScore: media.malScore ?? average ?? null,
+            // Not the MyAnimeList score: it arrives later and would reorder the page
+            communityScore: average ?? null,
           });
-          return match && match.percent >= 55 ? [{ media, percent: match.percent }] : [];
+          return match && (genre || match.percent >= 55) ? [{ media, percent: match.percent }] : [];
         })
         .sort((a, b) => b.percent - a.percent)
         .slice(0, 36),
-    [items, library]
+    [items, library, genre]
   );
 
   // Same answer for every title when the library is too short to judge
@@ -93,6 +104,26 @@ export function ForYouClient() {
           {tr("Les animés qui ont le plus de chances de te plaire, d'après ta liste et tes notes.")}
         </p>
       </div>
+      {!tooShort && (
+        <div className="flex sm:flex-wrap gap-2 overflow-x-auto touch-rail no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0">
+          {[null, ...GENRE_OPTIONS.map((g) => g.id)].map((g) => (
+            <button
+              key={g ?? "all"}
+              type="button"
+              aria-pressed={genre === g}
+              onClick={() => setGenre(genre === g ? null : g)}
+              className={cn(
+                "shrink-0 min-h-10 px-4 rounded-full border text-sm font-semibold transition-colors cursor-pointer",
+                genre === g
+                  ? "bg-accent border-accent text-accent-fg"
+                  : "bg-white/[0.045] border-white/[0.08] text-[#CFD3E2] hover:bg-white/[0.1] hover:text-white"
+              )}
+            >
+              {g ? tGenre(g) : tr("Tous")}
+            </button>
+          ))}
+        </div>
+      )}
       {tooShort ? (
         <div className="rounded-2xl card-surface p-6 space-y-4">
           <p className="text-sm text-[#D5D8E3]">
@@ -108,8 +139,8 @@ export function ForYouClient() {
           <button
             type="button"
             onClick={() => {
-              setItems(null);
-              void load();
+              setLists((all) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== name)));
+              setAttempt((n) => n + 1);
             }}
             className="px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-sm font-semibold cursor-pointer"
           >
