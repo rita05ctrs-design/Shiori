@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const SITE_URL = process.env.RENDER_EXTERNAL_URL ?? "https://shiori-lac.vercel.app";
+const SITE_URL = process.env.RENDER_EXTERNAL_URL ?? "https://shiori-ba4a.onrender.com";
 
 export default function robots(): MetadataRoute.Robots {
   return {

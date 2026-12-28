@@ -167,7 +167,7 @@ async function fetchOfficialImdbShowUncached(
   // Step 1: For TV series/ONA/OVA, stream title.episode.tsv.gz to collect exact episode ttIDs
   if (includeEpisodes) {
     const epRes = await fetch(IMDB_EPISODES_URL, {
-      headers: { "User-Agent": "Shiori/1.0 (+https://shiori-lac.vercel.app)" },
+      headers: { "User-Agent": "Shiori/1.0 (+https://shiori-ba4a.onrender.com)" },
       signal: AbortSignal.timeout(18_000),
       cache: "no-store",
     });
@@ -208,7 +208,7 @@ async function fetchOfficialImdbShowUncached(
   // Step 2: Stream title.ratings.tsv.gz (~8.8 MB) to attach exact official IMDb rating & vote count
   const wantedIds = new Set<string>([imdbId, ...episodeMetaById.keys()]);
   const ratRes = await fetch(IMDB_RATINGS_URL, {
-    headers: { "User-Agent": "Shiori/1.0 (+https://shiori-lac.vercel.app)" },
+    headers: { "User-Agent": "Shiori/1.0 (+https://shiori-ba4a.onrender.com)" },
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
   });

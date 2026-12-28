@@ -6,7 +6,7 @@ use tauri::Url;
 pub const SITE: &str = if cfg!(debug_assertions) {
     "http://localhost:3100"
 } else {
-    "https://shiori-lac.vercel.app"
+    "https://shiori-ba4a.onrender.com"
 };
 
 #[derive(Debug, PartialEq)]

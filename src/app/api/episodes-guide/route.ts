@@ -69,7 +69,7 @@ async function fetchJsonSafe<T>(url: string, timeoutMs = 5500): Promise<T | null
     const res = await fetch(url, {
       headers: {
         Accept: "application/json",
-        "User-Agent": "Shiori/1.0 (+https://shiori-lac.vercel.app)",
+        "User-Agent": "Shiori/1.0 (+https://shiori-ba4a.onrender.com)",
       },
       signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
