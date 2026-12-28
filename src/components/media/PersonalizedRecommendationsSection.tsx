@@ -23,6 +23,7 @@ import { RevealSection } from "@/components/motion/MotionPrimitives";
 import { PosterTiltSurface } from "@/components/motion/PosterTiltSurface";
 import { MediaLongPressBox } from "@/components/media/MediaLongPressBox";
 import { useDragScroll } from "@/hooks/useDragScroll";
+import { rememberOpened } from "@/lib/opened-media";
 import { cn, formatScore, getDisplayTitle } from "@/lib/utils";
 import type { PersonalizedRecommendation } from "@/types/media";
 
@@ -232,6 +233,7 @@ export function PersonalizedRecommendationsSection() {
                     />
                     <Link
                       href={`/media/${m.id}`}
+                      onClick={() => rememberOpened(m)}
                       draggable={false}
                       className="relative z-[1] block w-full h-full rounded-[11px] overflow-hidden bg-[#121521] select-none"
                     >
@@ -308,6 +310,7 @@ export function PersonalizedRecommendationsSection() {
                   <div className="pt-2.5 space-y-1.5">
                     <Link
                       href={`/media/${m.id}`}
+                      onClick={() => rememberOpened(m)}
                       draggable={false}
                       className="shiori-poster-title block text-[13px] font-semibold text-[#F4F3EE] group-hover:text-accent-hover line-clamp-1 leading-snug"
                     >

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Star, Plus, Check, Edit3 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { rememberOpened } from "@/lib/opened-media";
 import { requestOpinions } from "@/lib/media-opinions";
 import { usePosterTilt } from "@/hooks/usePosterTilt";
 import { openContextMenu } from "@/hooks/useContextMenu";
@@ -89,6 +90,7 @@ export const MediaCard = React.memo(function MediaCard({
         <div className="relative z-[1] w-full h-full rounded-[11px] overflow-hidden bg-[#121520]">
           <Link
             href={`/media/${media.id}`}
+            onClick={() => rememberOpened(media)}
             onPointerDown={() => {
               if (media.type === "ANIME") requestOpinions(media.id, lang).catch(() => {});
             }}
@@ -212,6 +214,7 @@ export const MediaCard = React.memo(function MediaCard({
       {/* Metadata below poster */}
       <Link
         href={`/media/${media.id}`}
+            onClick={() => rememberOpened(media)}
             onPointerDown={() => {
               if (media.type === "ANIME") requestOpinions(media.id, lang).catch(() => {});
             }}

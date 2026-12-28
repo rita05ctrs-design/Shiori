@@ -2,6 +2,7 @@ import { anilistFetch } from "@/lib/anilist-fetch";
 import { getSeedData } from "@/lib/anilist";
 import { enrichMediaWithMalScores } from "@/lib/community-ratings";
 import { extractContentWarningFlags } from "@/lib/content-warnings";
+import { otherMainGenres } from "@/lib/discover-taxonomy";
 import type { MediaItem, MediaType, PersonalizedRecommendation } from "@/types/media";
 
 
@@ -104,6 +105,8 @@ export async function recommend(request: Request) {
     const all = body?.all === true;
     const limit = all ? 74 : 10;
     const genre = all && typeof body?.genre === "string" ? body.genre : null;
+    const theme = all && typeof body?.theme === "string" ? body.theme : null;
+    const others = genre && body?.full === true ? otherMainGenres(genre) : null;
     const seedOffset =
       typeof body?.offset === "number" && Number.isFinite(body.offset)
         ? Math.max(0, Math.trunc(body.offset))
@@ -170,14 +173,16 @@ export async function recommend(request: Request) {
       .join("\n");
 
     const query = `
-      query ($genres: [String], $type: MediaType, $page: Int, $perPage: Int) {
+      query (${theme && !genre ? "" : "$genres: [String], "}$type: MediaType, $page: Int, $perPage: Int) {
         ${seedQueries}
         byGenre: Page(page: $page, perPage: $perPage) {
           media(
             type: $type
-            genre_in: $genres
+            ${theme ? `tag_in: ${JSON.stringify([theme])}, minimumTagRank: 60` : ""}
+            ${theme && !genre ? "" : "genre_in: $genres"}
+            ${others ? `genre_not_in: ${JSON.stringify(others)}` : ""}
             sort: [SCORE_DESC, POPULARITY_DESC]
-            averageScore_greater: 76
+            averageScore_greater: ${others || theme ? 65 : 76}
             isAdult: false
           ) {
             ${REC_MEDIA_FIELDS}
@@ -203,6 +208,9 @@ export async function recommend(request: Request) {
       }),
       cache: "no-store",
     });
+
+    // The built-in titles used further down do not say their themes
+    if (theme && !res.ok) return Response.json({ error: "anilist" }, { status: 502 });
 
     const recommendations: PersonalizedRecommendation[] = [];
     const seen = new Set<number>(excludeSet);
@@ -269,7 +277,7 @@ export async function recommend(request: Request) {
     }
 
     // Fallback to verified local seed catalog if AniList returned < 10 or was offline
-    if (recommendations.length < 10) {
+    if (recommendations.length < 10 && !theme) {
       const seed = getSeedData();
       const pool = [...seed.topAnime, ...seed.trending, ...seed.manga];
       for (const m of pool) {

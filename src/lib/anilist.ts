@@ -1283,7 +1283,7 @@ async function expandSeasonTimelineGraph(
 /** `demoFallback: false` throws during an outage, so that a kept page is never replaced by demo data. */
 export async function fetchMediaDetail(
   id: number,
-  { demoFallback = true } = {}
+  { demoFallback = true, onFirst }: { demoFallback?: boolean; onFirst?: (media: MediaDetail) => void } = {}
 ): Promise<MediaDetail | null> {
   try {
     const query = `
@@ -1338,6 +1338,8 @@ export async function fetchMediaDetail(
     const data = await queryAniList(query, { id }, 300);
     if (!data?.Media) return null;
     const rawDetail = normalizeMediaDetail(data.Media);
+    // Scores and the season chain take several more requests: the page can already open
+    onFirst?.(rawDetail);
     const enrichedDetailBatch = await enrichMediaWithMalScores<MediaItem>([
       rawDetail,
       ...rawDetail.recommendations,
