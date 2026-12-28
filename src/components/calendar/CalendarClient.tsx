@@ -555,7 +555,6 @@ export function CalendarClient({
   renderedAtMs,
   dataAt,
 }: CalendarClientProps) {
-  const seasons = useFreshData(initialSeasons, dataAt, loadSeasons);
   const {
     getEntry,
     quickAdd,
@@ -566,6 +565,12 @@ export function CalendarClient({
   const { t, tr, lang, locale, tStatus, tFormat, tSeasonYear } = useTranslation();
 
   const [activeTab, setActiveTab] = useState<SortiesTab>("planning");
+  // Asked only once the tab is open: AniList counts every list
+  const seasons = useFreshData(
+    initialSeasons,
+    activeTab === "seasons" ? dataAt : Infinity,
+    loadSeasons
+  );
   const [localTimeZone, setLocalTimeZone] = useState<string>("UTC");
   const [nowMs, setNowMs] = useState<number>(renderedAtMs);
   const [weekOffset, setWeekOffset] = useState<number>(0);

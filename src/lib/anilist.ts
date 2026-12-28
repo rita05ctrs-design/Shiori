@@ -1481,18 +1481,6 @@ export async function fetchWeeklySchedule(
             media { ${MEDIA_FRAGMENT} }
           }
         }
-        page5: Page(page: 5, perPage: 50) {
-          airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
-            id airingAt episode timeUntilAiring
-            media { ${MEDIA_FRAGMENT} }
-          }
-        }
-        page6: Page(page: 6, perPage: 50) {
-          airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
-            id airingAt episode timeUntilAiring
-            media { ${MEDIA_FRAGMENT} }
-          }
-        }
       }
     `;
 
@@ -1502,8 +1490,6 @@ export async function fetchWeeklySchedule(
       ...(data.page2?.airingSchedules ?? []),
       ...(data.page3?.airingSchedules ?? []),
       ...(data.page4?.airingSchedules ?? []),
-      ...(data.page5?.airingSchedules ?? []),
-      ...(data.page6?.airingSchedules ?? []),
     ];
 
     const seen = new Set<string>();
@@ -1513,7 +1499,6 @@ export async function fetchWeeklySchedule(
         !s?.media ||
         s.media.isAdult ||
         s.media.format === "MUSIC" ||
-        (s.media.popularity ?? 0) < 1000 ||
         typeof s.airingAt !== "number" ||
         s.airingAt <= 0 ||
         typeof s.episode !== "number" ||
@@ -1576,6 +1561,12 @@ export async function fetchWeeklyEpisodeTrackerSchedule(strict = false): Promise
             media { ${MEDIA_FRAGMENT} }
           }
         }
+        recent3: Page(page: 3, perPage: 50) {
+          airingSchedules(airingAt_greater: $pastStart, airingAt_lesser: $now, sort: TIME_DESC) {
+            id airingAt episode timeUntilAiring
+            media { ${MEDIA_FRAGMENT} }
+          }
+        }
         upcoming1: Page(page: 1, perPage: 50) {
           airingSchedules(airingAt_greater: $now, airingAt_lesser: $futureEnd, sort: TIME) {
             id airingAt episode timeUntilAiring
@@ -1583,6 +1574,12 @@ export async function fetchWeeklyEpisodeTrackerSchedule(strict = false): Promise
           }
         }
         upcoming2: Page(page: 2, perPage: 50) {
+          airingSchedules(airingAt_greater: $now, airingAt_lesser: $futureEnd, sort: TIME) {
+            id airingAt episode timeUntilAiring
+            media { ${MEDIA_FRAGMENT} }
+          }
+        }
+        upcoming3: Page(page: 3, perPage: 50) {
           airingSchedules(airingAt_greater: $now, airingAt_lesser: $futureEnd, sort: TIME) {
             id airingAt episode timeUntilAiring
             media { ${MEDIA_FRAGMENT} }
@@ -1600,14 +1597,16 @@ export async function fetchWeeklyEpisodeTrackerSchedule(strict = false): Promise
     const combined = [
       ...(data.recent1?.airingSchedules ?? []),
       ...(data.recent2?.airingSchedules ?? []),
+      ...(data.recent3?.airingSchedules ?? []),
       ...(data.upcoming1?.airingSchedules ?? []),
       ...(data.upcoming2?.airingSchedules ?? []),
+      ...(data.upcoming3?.airingSchedules ?? []),
     ];
 
     const seen = new Set<number>();
     const filtered: AiringScheduleItem[] = [];
     for (const s of combined) {
-      if (!s?.media || s.media.isAdult || (s.media.popularity ?? 0) <= 1000) continue;
+      if (!s?.media || s.media.isAdult || s.media.format === "MUSIC") continue;
       if (seen.has(s.id)) continue;
       seen.add(s.id);
       filtered.push({
@@ -1687,12 +1686,10 @@ export async function fetchSeasonalCalendarData(strict = false): Promise<Seasona
   });
 
   try {
-    const query = `
-      query {
-        ${targets
-          .map(
+    const seasonPages = (seasons: { key: string; season: string; year: number; page: number }[]) =>
+        seasons.map(
             (t) => `
-          ${t.key}: Page(page: 1, perPage: 24) {
+          ${t.key}_${t.page}: Page(page: ${t.page}, perPage: 50) {
             media(
               type: ANIME
               season: ${t.season}
@@ -1704,8 +1701,17 @@ export async function fetchSeasonalCalendarData(strict = false): Promise<Seasona
             }
           }`
           )
-          .join("\n")}
-        tba: Page(page: 1, perPage: 24) {
+          .join("\n");
+    // The current and next seasons hold more than one page. Two questions: AniList limits the size of each
+    const [near, far] = await Promise.all([
+      queryAniList(
+        `query { ${seasonPages(targets.slice(0, 2).flatMap((t) => [1, 2].map((page) => ({ ...t, page }))))} }`,
+        {},
+        600
+      ),
+      queryAniList(
+        `query { ${seasonPages(targets.slice(2).map((t) => ({ ...t, page: 1 })))}
+        tba: Page(page: 1, perPage: 50) {
           media(
             type: ANIME
             status: NOT_YET_RELEASED
@@ -1715,10 +1721,12 @@ export async function fetchSeasonalCalendarData(strict = false): Promise<Seasona
             ${MEDIA_FRAGMENT}
           }
         }
-      }
-    `;
-
-    const data = await queryAniList(query, {}, 600);
+        }`,
+        {},
+        600
+      ),
+    ]);
+    const data = { ...near, ...far };
 
     const buckets: SeasonalBucket[] = targets.map((t) => ({
       id: t.id,
@@ -1726,7 +1734,7 @@ export async function fetchSeasonalCalendarData(strict = false): Promise<Seasona
       sublabel: t.sublabel,
       isCurrent: t.isCurrent,
       isNext: t.isNext,
-      items: (data?.[t.key]?.media ?? []).map(normalizeMedia),
+      items: [1, 2].flatMap((page) => data?.[`${t.key}_${page}`]?.media ?? []).map(normalizeMedia),
     }));
 
     // Announced TBA (unreleased anime without an exact upcoming season, or top anticipated)
