@@ -950,3 +950,14 @@ const ALL_TAG_LABELS = new Map<string, string>(
 export function getTaxonomyLabel(id: string): string {
   return ALL_TAG_LABELS.get(id) ?? id;
 }
+
+/** These go along with any genre without making it a different kind of story. */
+const COMPANION_GENRES = ["Comedy", "Drama", "Slice of Life"];
+/** Almost never found alone: each of these accepts the others. */
+const DARK_GENRES = ["Horror", "Mystery", "Psychological", "Supernatural", "Thriller"];
+
+/** Genres that a title centered on this one must not have. */
+export function otherMainGenres(genre: string): string[] {
+  const allowed = [genre, ...COMPANION_GENRES, ...(DARK_GENRES.includes(genre) ? DARK_GENRES : [])];
+  return GENRE_OPTIONS.map((g) => g.id).filter((id) => !allowed.includes(id));
+}

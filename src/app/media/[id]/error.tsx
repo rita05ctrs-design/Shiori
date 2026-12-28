@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import AppErrorBoundary from "@/app/error";
 import MediaDetailLoading from "./loading";
 import { MediaDetailClient } from "@/components/media/MediaDetailClient";
+import { openedDetail } from "@/lib/opened-media";
 import type { MediaDetail } from "@/types/media";
 
 /**
@@ -16,13 +17,13 @@ export default function MediaError(props: {
   reset: () => void;
 }) {
   const id = Number(useParams<{ id: string }>().id);
-  const [media, setMedia] = useState<MediaDetail | null>(null);
+  const [media, setMedia] = useState<MediaDetail | null>(() => openedDetail(id));
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     import("@/lib/anilist")
-      .then(({ fetchMediaDetail }) => fetchMediaDetail(id))
+      .then(({ fetchMediaDetail }) => fetchMediaDetail(id, { onFirst: (first) => !cancelled && setMedia(first) }))
       .then((found) => {
         if (cancelled) return;
         if (!found) return setFailed(true);

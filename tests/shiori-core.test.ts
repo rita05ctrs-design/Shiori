@@ -1,3 +1,4 @@
+import { otherMainGenres } from "../src/lib/discover-taxonomy.ts";
 import { tagName } from "../src/lib/tag-names.ts";
 import { computePersonalMatch } from "../src/lib/personal-match.ts";
 import test from "node:test";
@@ -3162,4 +3163,11 @@ test("reviews sent by a browser are checked before use", () => {
   assert.equal(source?.reviews.length, 19);
   assert.equal(source?.reviews[0].text.length, 1750);
   assert.deepEqual([source?.headlines, source?.comments, source?.stats], [[], [], null]);
+});
+
+test("full genre: keeps light companions, refuses other kinds of stories", () => {
+  const romance = otherMainGenres("Romance");
+  assert.ok(romance.includes("Action") && romance.includes("Fantasy"));
+  assert.ok(!romance.includes("Romance") && !romance.includes("Comedy"));
+  assert.ok(!otherMainGenres("Horror").includes("Supernatural"));
 });
