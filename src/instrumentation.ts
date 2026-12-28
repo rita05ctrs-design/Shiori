@@ -12,16 +12,16 @@ export function register() {
   }, 10 * 60 * 1000);
 
   // Says in the logs why AniList refuses this server, if it does
-  for (const headers of [{}, { "User-Agent": `Shiori/1.0 (+${url})` }]) {
+  for (const agent of ["node", `Shiori/1.0 (+${url})`]) {
     fetch("https://graphql.anilist.co", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json", ...headers },
+      headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": agent },
       body: JSON.stringify({ query: "{ Media(id: 1535) { id } }" }),
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     })
       .then(async (res) =>
-        console.log("[anilist-check]", Object.keys(headers).length, res.status, res.headers.get("server"),
+        console.log("[anilist-check]", agent, res.status, res.headers.get("server"),
           (await res.text()).replace(/\s+/g, " ").slice(0, 400))
       )
       .catch((err) => console.log("[anilist-check]", String(err)));
