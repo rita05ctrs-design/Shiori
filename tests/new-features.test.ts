@@ -104,3 +104,31 @@ test("followed AniList list: only newer changes come in, removed titles stay rem
   // 1 moved on AniList, 2 is newer in Shiori, 3 is old (removed in Shiori), 4 is new
   assert.deepEqual(changes.map((e) => [e.mediaId, e.progress]), [[1, 5], [4, 0]]);
 });
+
+test("AniList writing: quick changes merge, nothing noted erases nothing, failures wait or stop", async () => {
+  const { pushFailure, queuePush, saveMediaListEntryOnAniList } = await import(
+    "../src/lib/anilist-write.ts"
+  );
+  const save = (mediaId: number, progress: number) =>
+    ({ action: "save", mediaId, title: "", detail: "", status: "WATCHING", progress, score: null }) as const;
+  const favorite = { action: "favorite", mediaId: 1, title: "", detail: "", mediaType: "ANIME", isFavorite: true } as const;
+  const queue = [save(1, 1), save(2, 1), favorite, save(1, 2)].reduce(queuePush, [] as never[]);
+  assert.deepEqual(queue, [save(2, 1), favorite, save(1, 2)]);
+  assert.deepEqual([undefined, 429, 503, 401, 404].map(pushFailure), ["retry", "retry", "retry", "expired", "drop"]);
+
+  const realFetch = globalThis.fetch;
+  try {
+    let variables: Record<string, unknown> = {};
+    globalThis.fetch = (async (_url: string, init: RequestInit) => {
+      variables = JSON.parse(String(init.body)).variables;
+      return Response.json({ data: { SaveMediaListEntry: { id: 1 } } });
+    }) as typeof fetch;
+    await saveMediaListEntryOnAniList("t", { ...save(1, 3), notes: "" });
+    assert.deepEqual(variables, { mediaId: 1, status: "CURRENT", progress: 3 });
+    globalThis.fetch = (async () =>
+      Response.json({ errors: [{ message: "Invalid token", status: 400 }] }, { status: 400 })) as typeof fetch;
+    await assert.rejects(saveMediaListEntryOnAniList("t", save(1, 3)), { status: 401 });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

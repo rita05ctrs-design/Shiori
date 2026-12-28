@@ -13,6 +13,14 @@ import React, {
 import { catalogueFetch } from "@/lib/catalogue/fetch";
 import { FOLLOW_EVERY_MS, followedChanges, type AniListFollow } from "@/lib/anilist-follow";
 import {
+  ANILIST_TOKEN_KEY,
+  pushFailure,
+  queuePush,
+  sendPush,
+  type AniListDeviceLink,
+  type AniListPush,
+} from "@/lib/anilist-write";
+import {
   createDefaultActivity,
   createDefaultLibrary,
   createDefaultNotifications,
@@ -128,6 +136,8 @@ const STORAGE_KEYS = {
   contentLanguage: "shiori_content_lang_v1",
   anilistAutoSync: "shiori_anilist_autosync_v1",
   anilistFollow: "shiori_anilist_follow_v1",
+  anilistToken: ANILIST_TOKEN_KEY,
+  anilistQueue: "shiori_anilist_queue_v1",
   favoriteStaff: "shiori_favorite_staff_v1",
   favoriteOrder: "shiori_favorite_order_v1",
   badges: "shiori_badges_v1",
@@ -434,6 +444,54 @@ const ShioriOverlaysContext = createContext<ShioriOverlaysValue | null>(null);
 
 function isLibraryEntry(item: MediaItem | LibraryEntry): item is LibraryEntry {
   return "mediaId" in item;
+}
+
+type AniListChange =
+  | { action: "save"; entry: LibraryEntry }
+  | { action: "delete"; mediaId: number; title: string }
+  | {
+      action: "favorite";
+      mediaId: number;
+      mediaType: MediaType;
+      isFavorite: boolean;
+      title: string;
+    };
+
+function describeAniListPush(payload: AniListChange): string {
+  if (payload.action === "delete") return "Retiré de la liste AniList";
+  if (payload.action === "favorite") {
+    return payload.isFavorite ? "Ajouté aux favoris AniList" : "Retiré des favoris AniList";
+  }
+  const { entry } = payload;
+  const unit = entry.type === "MANGA" ? "Ch." : "Ép.";
+  const score = entry.score ? ` · ★ ${entry.score}` : "";
+  return `${getStatusLabel(entry.status, entry.type)} · ${unit} ${entry.progress}${score}`;
+}
+
+function readAniListLink(): AniListDeviceLink | null {
+  try {
+    const link = JSON.parse(localStorage.getItem(STORAGE_KEYS.anilistToken) ?? "null");
+    return link?.token && Date.parse(link.expiresAt) > Date.now() ? link : null;
+  } catch {
+    return null;
+  }
+}
+
+function readAniListQueue(): AniListPush[] {
+  try {
+    const queue = JSON.parse(localStorage.getItem(STORAGE_KEYS.anilistQueue) ?? "[]");
+    return Array.isArray(queue) ? queue : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeAniListQueue(queue: AniListPush[]) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.anilistQueue, JSON.stringify(queue));
+  } catch {
+    // Full or blocked storage: the change stays in Shiori
+  }
 }
 
 export function ShioriProvider({ children }: { children: React.ReactNode }) {
@@ -2251,6 +2309,19 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/auth/anilist/status", { cache: "no-store" });
       if (!res.ok) return null;
       const data = (await res.json()) as AniListConnectionStatus;
+      const link = readAniListLink();
+      if (link) {
+        data.connected = true;
+        data.storage = "cookie";
+        data.user = {
+          id: link.userId,
+          name: link.name,
+          avatarUrl: link.avatarUrl,
+          siteUrl: link.siteUrl,
+        };
+        data.connectedAt = link.connectedAt;
+        data.expiresAt = link.expiresAt;
+      }
       setAnilistConnection(data);
       return data;
     } catch {
@@ -2265,6 +2336,8 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
 
   const disconnectAniList = useCallback(async () => {
     try {
+      localStorage.removeItem(STORAGE_KEYS.anilistToken);
+      localStorage.removeItem(STORAGE_KEYS.anilistQueue);
       await fetch("/api/auth/anilist/disconnect", { method: "POST" });
     } catch {
       // ignore
@@ -2285,20 +2358,93 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     });
   }, [toast]);
 
-  const pushMutationToAniList = useCallback(
-    async (
-      payload:
-        | { action: "save"; entry: LibraryEntry }
-        | { action: "delete"; mediaId: number; title: string }
-        | {
-            action: "favorite";
-            mediaId: number;
-            mediaType: MediaType;
-            isFavorite: boolean;
-            title: string;
+  const anilistTimerRef = useRef<number | undefined>(undefined);
+  const anilistSendingRef = useRef(false);
+
+  /** Sends what is waiting, one change at a time; what AniList did not take stays for the next try. */
+  const flushAniListQueue = useCallback(async () => {
+    if (anilistSendingRef.current) return;
+    anilistSendingRef.current = true;
+    try {
+      for (;;) {
+        const link = readAniListLink();
+        const push = readAniListQueue()[0];
+        if (!link || !push) return;
+        const report = (ok: boolean, detail: string) =>
+          setLastAniListSync({
+            ok,
+            title: push.title,
+            action: push.action,
+            detail,
+            at: new Date().toISOString(),
+          });
+        try {
+          await sendPush(link, push);
+          report(true, push.detail);
+        } catch (err) {
+          const next = pushFailure((err as { status?: number }).status);
+          if (next === "expired") {
+            localStorage.removeItem(STORAGE_KEYS.anilistToken);
+            void refreshAniListStatus();
+            toast({
+              title: "Session AniList expirée",
+              description: "Reconnecte ton compte AniList dans Paramètres pour reprendre la sync.",
+              variant: "warning",
+            });
+            return;
           }
-    ) => {
+          report(false, err instanceof Error ? err.message : "Échec de la synchronisation AniList.");
+          if (next === "retry") return;
+        }
+        // The same title may have changed again while this one was leaving
+        const sent = JSON.stringify(push);
+        writeAniListQueue(readAniListQueue().filter((other) => JSON.stringify(other) !== sent));
+      }
+    } finally {
+      anilistSendingRef.current = false;
+    }
+  }, [refreshAniListStatus, toast]);
+
+  // Changes left over: closed tab, no network, AniList too busy
+  useEffect(() => {
+    if (!anilistConnection.connected || !anilistAutoSync) return;
+    const flush = () => void flushAniListQueue();
+    flush();
+    const timer = window.setInterval(flush, 60_000);
+    window.addEventListener("online", flush);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", flush);
+    };
+  }, [anilistConnection.connected, anilistAutoSync, flushAniListQueue]);
+
+  const pushMutationToAniList = useCallback(
+    async (payload: AniListChange) => {
       if (!anilistConnection.connected || !anilistAutoSync) return;
+
+      if (readAniListLink()) {
+        const { action } = payload;
+        const push: AniListPush =
+          action === "save"
+            ? {
+                action,
+                mediaId: payload.entry.mediaId,
+                title: payload.entry.title,
+                detail: describeAniListPush(payload),
+                status: payload.entry.status,
+                progress: payload.entry.progress,
+                score: payload.entry.score,
+                notes: payload.entry.notes,
+                startedAt: payload.entry.startedAt,
+                completedAt: payload.entry.completedAt,
+              }
+            : { ...payload, detail: describeAniListPush(payload) };
+        writeAniListQueue(queuePush(readAniListQueue(), push));
+        // A short wait gathers quick taps on +1 into one request
+        window.clearTimeout(anilistTimerRef.current);
+        anilistTimerRef.current = window.setTimeout(() => void flushAniListQueue(), 1500);
+        return;
+      }
 
       const title = payload.action === "save" ? payload.entry.title : payload.title;
       const body =
@@ -2350,18 +2496,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        const detail =
-          payload.action === "save"
-            ? `${getStatusLabel(payload.entry.status, payload.entry.type)} · ${
-                payload.entry.type === "MANGA" ? "Ch." : "Ép."
-              } ${payload.entry.progress}${
-                payload.entry.score ? ` · ★ ${payload.entry.score}` : ""
-              }`
-            : payload.action === "delete"
-              ? "Retiré de la liste AniList"
-              : payload.isFavorite
-                ? "Ajouté aux favoris AniList"
-                : "Retiré des favoris AniList";
+        const detail = describeAniListPush(payload);
 
         setLastAniListSync({
           ok: true,
@@ -2380,7 +2515,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [anilistConnection.connected, anilistAutoSync, refreshAniListStatus, toast]
+    [anilistConnection.connected, anilistAutoSync, flushAniListQueue, refreshAniListStatus, toast]
   );
 
   // Publish public community activity (respects user's isActivityPublic setting!)

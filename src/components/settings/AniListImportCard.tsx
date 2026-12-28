@@ -25,6 +25,7 @@ import {
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { getSettingsCopy } from "@/lib/settings-translations";
+import { ANILIST_STARTED_KEY } from "@/lib/anilist-write";
 import { cn } from "@/lib/utils";
 import type { AniListImportResponse } from "@/types/media";
 
@@ -85,7 +86,9 @@ export function AniListImportCard() {
       const storageMsg =
         storage === "supabase"
           ? tr("AniList est relié à ton compte Shiori.")
-          : sbWarn
+          : storage === "device"
+            ? tr("Ce que tu fais dans Shiori part maintenant sur AniList, depuis cet appareil.")
+            : sbWarn
             ? tr("AniList est relié sur cet appareil, mais pas encore sauvegardé sur ton compte.")
             : tr("AniList est relié sur cet appareil. Connecte-toi à Shiori pour le garder partout.");
 
@@ -110,7 +113,9 @@ export function AniListImportCard() {
             ? tr("ANILIST_CLIENT_ID / ANILIST_CLIENT_SECRET non configurés dans .env.local.")
             : oauthErr === "invalid_state"
               ? tr("La vérification a expiré. Réessaie de te connecter.")
-              : oauthErr;
+              : oauthErr === "unavailable"
+                ? tr("AniList ne répond pas. Réessaie dans une minute.")
+                : oauthErr;
       setOauthNotice({ kind: "error", message: friendly });
       const cleanUrl = `${window.location.pathname}${window.location.hash || "#anilist-sync"}`;
       window.history.replaceState({}, "", cleanUrl);
@@ -392,6 +397,7 @@ export function AniListImportCard() {
 
             <a
               href="/api/auth/anilist/start"
+              onClick={() => localStorage.setItem(ANILIST_STARTED_KEY, String(Date.now()))}
               className="h-11 px-5 rounded-xl bg-gradient-to-r from-[#02A9FF] to-indigo-500 hover:from-[#29B8FF] hover:to-indigo-400 text-white text-xs font-semibold shadow-[0_10px_26px_rgba(2,169,255,0.32)] inline-flex items-center justify-center gap-2 transition-all shrink-0"
             >
               <Link2 className="w-4 h-4" />
