@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
 import { headers } from "next/headers";
 import { notFound, unstable_rethrow } from "next/navigation";
-import { fetchMediaDetail } from "@/lib/anilist";
+import seedData from "@/data/anilist-seed.json";
+import { fetchMediaDetail, normalizeMedia } from "@/lib/anilist";
 import { buildMediaSeo } from "@/lib/media-seo";
 import { verifyStreamingLinksServer } from "@/lib/server/verify-streaming-links";
 import { MediaDetailClient } from "@/components/media/MediaDetailClient";
@@ -37,7 +38,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     unstable_rethrow(err);
     return null;
   });
-  if (!media) return { title: { absolute: "Shiori" }, robots: { index: false } };
+  if (!media) {
+    // The browser fills the page in by itself, so search engines may keep it
+    const canonical = `/media/${Number(id)}`;
+    const known = Object.values(seedData)
+      .flatMap((section) => ("media" in section ? (section.media as { id: number }[]) : []))
+      .find((item) => item.id === Number(id));
+    if (!known) return { title: { absolute: "Shiori" }, alternates: { canonical } };
+    const { title, description } = buildMediaSeo(normalizeMedia(known));
+    return { title, description, alternates: { canonical } };
+  }
   const { title, description } = buildMediaSeo(media);
   return {
     title,

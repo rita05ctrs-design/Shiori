@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import { communityStats, parseOpinions, parseQuotes, pickComments, pickReviews } from "../src/lib/media-opinions.ts";
+import { cleanOpinionSource, communityStats, parseOpinions, parseQuotes, pickComments, pickReviews } from "../src/lib/media-opinions.ts";
 import { UI_PHRASES, translatePhrase } from "../src/lib/ui-phrases.ts";
 import {
   formatFormat,
@@ -3144,4 +3144,22 @@ test("theme names: translated, and unknown or untranslated ones keep the AniList
   assert.equal(tagName("School Club", "en"), "School Club");
   assert.equal(tagName("Isekai", "fr"), "Isekai");
   assert.equal(tagName("Brand New Theme", "fr"), "Brand New Theme");
+});
+
+test("reviews sent by a browser are checked before use", () => {
+  assert.equal(cleanOpinionSource(null), null);
+  assert.equal(cleanOpinionSource({ title: 3 }), null);
+  const source = cleanOpinionSource({
+    title: "Titre",
+    idMal: "x",
+    average: 99,
+    reviews: [null, { score: 8, text: "a".repeat(5000) }, ...Array(50).fill({ score: 1, text: "b" })],
+    headlines: [{ text: "Bien", author: "A", score: 7, url: "https://evil.example/" }],
+    comments: "non",
+  });
+  assert.equal(source?.idMal, null);
+  assert.equal(source?.average, 10);
+  assert.equal(source?.reviews.length, 19);
+  assert.equal(source?.reviews[0].text.length, 1750);
+  assert.deepEqual([source?.headlines, source?.comments, source?.stats], [[], [], null]);
 });

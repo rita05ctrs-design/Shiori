@@ -41,6 +41,18 @@ export interface MediaOpinions extends OpinionSummary {
   commentCount: number;
 }
 
+/** What viewers wrote, before the AI sums it up. */
+export interface OpinionSource {
+  idMal: number | null;
+  title: string;
+  synopsis: string;
+  average: number;
+  stats: CommunityStats | null;
+  headlines: ViewerQuote[];
+  reviews: RawReview[];
+  comments: string[];
+}
+
 type Amount = { amount: number };
 
 /** Real figures from AniList; null under 50 votes, where a percentage means little. */
@@ -99,6 +111,49 @@ const str = (value: unknown) => (typeof value === "string" ? value.trim().slice(
 const list = (value: unknown) =>
   (Array.isArray(value) ? value : []).map(str).filter(Boolean).slice(0, 4);
 
+/** Checks what a browser sent: anyone can call the route, so types and lengths are never trusted. */
+export function cleanOpinionSource(raw: unknown): OpinionSource | null {
+  const data = (raw ?? {}) as Record<string, unknown>;
+  const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+  const rows = (value: unknown, max: number) =>
+    (Array.isArray(value) ? value.slice(0, max) : []) as (Record<string, unknown> | null)[];
+  const within = (value: unknown, max: number) => Math.min(max, Math.max(0, Number(value) || 0));
+
+  const title = text(data.title, 200);
+  if (!title) return null;
+  const stats = data.stats as Record<string, unknown> | null | undefined;
+  const idMal = Number(data.idMal);
+  return {
+    title,
+    idMal: Number.isSafeInteger(idMal) && idMal > 0 ? idMal : null,
+    synopsis: text(data.synopsis, 1500),
+    average: within(data.average, 10),
+    stats: stats
+      ? {
+          votes: within(stats.votes, 1e8),
+          liked: within(stats.liked, 100),
+          mixed: within(stats.mixed, 100),
+          notLiked: within(stats.notLiked, 100),
+          dropped: within(stats.dropped, 100),
+        }
+      : null,
+    headlines: rows(data.headlines, 20)
+      .map((h) => ({
+        text: text(h?.text, 300),
+        score: within(h?.score, 10),
+        author: text(h?.author, 60),
+        url: text(h?.url, 200),
+      }))
+      .filter((h) => h.text && h.author && h.url.startsWith("https://anilist.co/")),
+    reviews: rows(data.reviews, 20)
+      .map((r) => ({ score: within(r?.score, 10), text: text(r?.text, 1750) }))
+      .filter((r) => r.text),
+    comments: (Array.isArray(data.comments) ? data.comments.slice(0, 60) : [])
+      .map((c) => text(c, 400))
+      .filter(Boolean),
+  };
+}
+
 /** Reads the AI's answer; null when it is unusable. */
 export function parseOpinions(raw: string): OpinionSummary | null {
   try {
@@ -136,7 +191,17 @@ export function requestOpinions(mediaId: number, lang: string): Promise<MediaOpi
   const key = `${mediaId}:${lang}`;
   let request = pending.get(key);
   if (!request) {
-    request = fetch(`/api/media-opinions?id=${mediaId}&lang=${lang}`).then(async (res) => {
+    request = fetch(`/api/media-opinions?id=${mediaId}&lang=${lang}`).then(async (first) => {
+      let res = first;
+      if (res.status === 503) {
+        // AniList refuses some servers: the visitor's browser reads the reviews instead
+        const { fetchOpinionSource } = await import("@/lib/opinion-source");
+        res = await fetch("/api/media-opinions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lang, source: await fetchOpinionSource(mediaId) }),
+        });
+      }
       if (!res.ok) throw new Error(String(res.status));
       return (await res.json())?.data ?? null;
     });
