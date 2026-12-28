@@ -1,4 +1,5 @@
 import seedRaw from "@/data/anilist-seed.json";
+import { anilistFetch, keep, readKept } from "@/lib/anilist-fetch";
 import { normalizeStreamingLinks } from "@/lib/streaming";
 import { resolveSearchAlias } from "@/lib/searchAliases";
 import { buildTypoFallbackQueries, rankMediaByFuzzySearch } from "@/lib/fuzzy-search";
@@ -282,11 +283,14 @@ async function queryAniList<T = any>(
   const cacheKey = `${query.slice(0, 120)}::${JSON.stringify(variables)}`;
   const fresh = getCachedQuery<T>(cacheKey);
   if (fresh) return fresh;
+  const keptId = `${query}::${JSON.stringify(variables)}`;
+  const kept = (await readKept(keptId)) as T | null;
+  if (kept) return kept;
 
   let lastError: Error | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const res = await fetch(ANILIST_ENDPOINT, {
+      const res = await anilistFetch(ANILIST_ENDPOINT, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -312,6 +316,7 @@ async function queryAniList<T = any>(
         throw new Error(json.errors[0]?.message || "AniList GraphQL error");
       }
       setCachedQuery(cacheKey, json.data, revalidate);
+      void keep(keptId, json.data);
       return json.data as T;
     } catch (err) {
       lastError = err instanceof Error ? err : new Error("AniList request failed");
@@ -324,6 +329,8 @@ async function queryAniList<T = any>(
   // Serve stale cache cleanly during temporary upstream outages before falling back to seed
   const stale = getCachedQuery<T>(cacheKey, true);
   if (stale) return stale;
+  const old = (await readKept(keptId, true)) as T | null;
+  if (old) return old;
 
   throw lastError ?? new Error("AniList unavailable");
 }
@@ -1550,7 +1557,8 @@ export async function fetchWeeklySchedule(
 export async function fetchWeeklyEpisodeTrackerSchedule(strict = false): Promise<AiringScheduleItem[]> {
   const seed = getSeedData();
   try {
-    const nowSec = Math.floor(Date.now() / 1000);
+    // Same question for ten minutes, so that the answer can be kept
+    const nowSec = Math.floor(Date.now() / 600_000) * 600;
     const pastStart = nowSec - 7 * 86400;
     const futureEnd = nowSec + 7 * 86400;
 

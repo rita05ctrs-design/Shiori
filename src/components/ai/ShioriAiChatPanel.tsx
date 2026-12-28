@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { anilist } from "@/lib/opinion-source";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -795,6 +796,18 @@ export function ShioriAiChatPanel({
             const payload = JSON.parse(rawJson);
             if (eventName === "meta") {
               setMeta(payload as ChatMetaInfo);
+            } else if (eventName === "anilist") {
+              // AniList refuses the server: this browser asks in its place
+              void anilist(payload.query, payload.variables, false)
+                .catch(() => null)
+                .then((data) =>
+                  fetch("/api/recommend-chat/anilist", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id: payload.id, data }),
+                  })
+                )
+                .catch(() => {});
             } else if (eventName === "delta" && typeof payload?.text === "string") {
               accumulatedReplyText += payload.text;
               setMessages((prev) =>

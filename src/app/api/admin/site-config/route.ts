@@ -44,7 +44,11 @@ export async function PUT(request: NextRequest) {
       if (current.featuredHero.media?.id === incomingId) {
         resolvedMedia = current.featuredHero.media;
       } else {
-        const fetched = await fetchMediaDetail(incomingId);
+        // AniList may refuse the server: the admin's page then sends the title it has just read there
+        const sent = body.featuredHero.media as MediaItem | undefined;
+        const fetched =
+          (await fetchMediaDetail(incomingId).catch(() => null)) ??
+          (sent?.id === incomingId && sent.title && sent.coverImage ? sent : null);
         if (!fetched) {
           return NextResponse.json(
             { error: `Impossible de trouver l'animé AniList #${incomingId}.` },

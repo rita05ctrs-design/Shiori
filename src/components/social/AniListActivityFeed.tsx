@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { catalogueFetch } from "@/lib/catalogue/fetch";
 import Link from "next/link";
 import {
   Globe,
@@ -25,7 +26,7 @@ import { cn, formatScore } from "@/lib/utils";
 import type {
   AniListFeedItem,
   AniListFeedReply,
-} from "@/app/api/anilist/activity/route";
+} from "@/lib/catalogue/activity";
 
 type AniListScope = "global" | "following" | "me";
 type AniListTypeFilter = "ALL" | "ANIME" | "MANGA" | "TEXT";
@@ -104,7 +105,7 @@ export function AniListActivityFeed() {
           }
         }
 
-        const res = await fetch(`/api/anilist/activity?${qs.toString()}`, {
+        const res = await (anilistConnection.connected ? fetch : catalogueFetch)(`/api/anilist/activity?${qs.toString()}`, {
           cache: "no-store",
         });
         const data = await res.json();
@@ -135,7 +136,7 @@ export function AniListActivityFeed() {
         setLoadingMore(false);
       }
     },
-    [scope, typeFilter, activeLookupUser, anilistConnection.user?.id, anilistStats?.anilistUserId, tr]
+    [scope, typeFilter, activeLookupUser, anilistConnection.connected, anilistConnection.user?.id, anilistStats?.anilistUserId, tr]
   );
 
   useEffect(() => {
@@ -191,7 +192,7 @@ export function AniListActivityFeed() {
     if (nextOpen && !repliesMap[item.id] && item.replyCount > 0) {
       setLoadingReplies((prev) => ({ ...prev, [item.id]: true }));
       try {
-        const res = await fetch(`/api/anilist/activity?repliesFor=${item.id}`, {
+        const res = await (anilistConnection.connected ? fetch : catalogueFetch)(`/api/anilist/activity?repliesFor=${item.id}`, {
           cache: "no-store",
         });
         const data = await res.json();

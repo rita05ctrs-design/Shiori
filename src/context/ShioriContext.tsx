@@ -9,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { catalogueFetch } from "@/lib/catalogue/fetch";
 import {
   createDefaultActivity,
   createDefaultLibrary,
@@ -3972,7 +3973,7 @@ export function ShioriProvider({ children }: { children: React.ReactNode }) {
     ): Promise<{ ok: boolean; data?: AniListImportResponse; error?: string }> => {
       const mode = options?.mode ?? "merge";
       try {
-        const res = await fetch("/api/anilist/import", {
+        const res = await catalogueFetch("/api/anilist/import", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

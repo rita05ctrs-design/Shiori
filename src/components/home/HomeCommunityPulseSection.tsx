@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { catalogueFetch } from "@/lib/catalogue/fetch";
 import Link from "next/link";
 import {
   Activity,
@@ -19,7 +20,7 @@ import { BadgeIcon } from "@/components/badges/BadgeIcon";
 import { BADGE_BY_ID, RARITY_META } from "@/lib/badges";
 import { cn } from "@/lib/utils";
 import type { CommunityActivityItem, FavoriteVoiceActor } from "@/types/media";
-import type { AniListFeedItem } from "@/app/api/anilist/activity/route";
+import type { AniListFeedItem } from "@/lib/catalogue/activity";
 
 export function HomeCommunityPulseSection() {
   const {
@@ -39,13 +40,13 @@ export function HomeCommunityPulseSection() {
     let cancelled = false;
     const alScope = anilistConnection.connected ? "following" : "global";
     Promise.all([
-      fetch(`/api/anilist/activity?scope=${alScope}&perPage=6`, { cache: "no-store" })
+      (anilistConnection.connected ? fetch : catalogueFetch)(`/api/anilist/activity?scope=${alScope}&perPage=6`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : { activities: [] }))
         .catch(() => ({ activities: [] })),
       fetch("/api/community/activity", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : { activities: [] }))
         .catch(() => ({ activities: [] })),
-      fetch("/api/anilist/staff", { cache: "no-store" })
+      catalogueFetch("/api/anilist/staff", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : { items: [] }))
         .catch(() => ({ items: [] })),
     ]).then(([alData, actData, staffData]) => {
