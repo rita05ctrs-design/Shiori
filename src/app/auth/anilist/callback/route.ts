@@ -7,11 +7,44 @@ import {
   fetchAniListViewer,
   saveAniListConnection,
 } from "@/lib/server/anilist-oauth";
+import { ANILIST_STARTED_KEY, ANILIST_TOKEN_KEY } from "@/lib/anilist-write";
 import { isSecureRequest } from "@/lib/server/auth-store";
 import { siteOrigin } from "@/lib/server/site-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/**
+ * A bare page on purpose: Supabase, loaded on every other page, would take this
+ * "#access_token" for its own and could sign the member out of Shiori.
+ */
+const DEVICE_LINK_PAGE = `<!doctype html><html lang="fr"><meta charset="utf-8"><title>Shiori</title><body style="background:#0b0c12"><script>
+(async function () {
+  var back = function (query) { location.replace("/settings?" + new URLSearchParams(query) + "#anilist-sync"); };
+  var hash = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, "", location.pathname);
+  try {
+    var token = hash.get("access_token");
+    var started = Number(localStorage.getItem("${ANILIST_STARTED_KEY}"));
+    localStorage.removeItem("${ANILIST_STARTED_KEY}");
+    if (!token) return back({ anilist_error: "access_denied" });
+    // Only a sign-in begun here: a link sent by someone else must not attach their account
+    if (!(Date.now() - started < 9e5)) return back({ anilist_error: "invalid_state" });
+    var res = await fetch("https://graphql.anilist.co", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ query: "{ Viewer { id name siteUrl avatar { large } } }" })
+    });
+    var viewer = (await res.json()).data.Viewer;
+    localStorage.setItem("${ANILIST_TOKEN_KEY}", JSON.stringify({
+      token: token, userId: viewer.id, name: viewer.name, siteUrl: viewer.siteUrl,
+      avatarUrl: viewer.avatar && viewer.avatar.large, connectedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + (Number(hash.get("expires_in")) || 31536000) * 1000).toISOString()
+    }));
+    back({ anilist_connected: "1", anilist_user: viewer.name, anilist_storage: "device" });
+  } catch (e) { back({ anilist_error: "unavailable" }); }
+})();
+</script></body></html>`;
 
 function timingSafeEquals(a: string, b: string): boolean {
   const bufA = Buffer.from(a, "utf8");
@@ -42,10 +75,15 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  // The access is after the "#", which only the browser can read
   if (!code) {
-    return NextResponse.redirect(
-      `${origin}/settings?anilist_error=missing_code#anilist-sync`
-    );
+    return new NextResponse(DEVICE_LINK_PAGE, {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+      },
+    });
   }
 
   // Strictly enforce CSRF state verification (prevents OAuth login/link CSRF)

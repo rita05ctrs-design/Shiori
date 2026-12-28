@@ -402,4 +402,20 @@ export const UI_PHRASES_EXTRA_D: Record<string, PhraseMap> = {
     pt: "Parar de acompanhar",
     ja: "追跡をやめる",
   },
+  "Ce que tu fais dans Shiori part maintenant sur AniList, depuis cet appareil.": {
+    en: "What you do in Shiori now goes to AniList, from this device.",
+    es: "Lo que haces en Shiori ahora llega a AniList, desde este dispositivo.",
+    de: "Was du in Shiori machst, geht jetzt von diesem Gerät aus an AniList.",
+    it: "Quello che fai su Shiori ora arriva su AniList, da questo dispositivo.",
+    pt: "O que você faz no Shiori agora vai para o AniList, a partir deste aparelho.",
+    ja: "この端末でのShioriの変更が、AniListに反映されるようになりました。",
+  },
+  "AniList ne répond pas. Réessaie dans une minute.": {
+    en: "AniList is not responding. Try again in a minute.",
+    es: "AniList no responde. Inténtalo de nuevo en un minuto.",
+    de: "AniList antwortet nicht. Versuch es in einer Minute noch einmal.",
+    it: "AniList non risponde. Riprova tra un minuto.",
+    pt: "O AniList não responde. Tente de novo em um minuto.",
+    ja: "AniListが応答しません。1分後にもう一度お試しください。",
+  },
 };

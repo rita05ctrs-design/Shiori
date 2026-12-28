@@ -4,6 +4,7 @@ import {
   getAniListOAuthConfig,
   isAniListOAuthConfigured,
 } from "@/lib/server/anilist-oauth";
+import { ANILIST_CLIENT_ID } from "@/lib/anilist-write";
 import type { AniListConnectionStatus } from "@/types/media";
 import { siteOrigin } from "@/lib/server/site-origin";
 
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: NextRequest) {
   const origin = siteOrigin(request);
-  const configured = isAniListOAuthConfigured();
+  const configured = isAniListOAuthConfigured() || Boolean(ANILIST_CLIENT_ID);
   const cfg = getAniListOAuthConfig(origin);
   const conn = await getAniListConnection();
 

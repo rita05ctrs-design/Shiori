@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAniListConnection } from "@/lib/server/anilist-oauth";
 import {
   deleteMediaListEntryOnAniList,
-  getAniListConnection,
   saveMediaListEntryOnAniList,
   syncFavoriteOnAniList,
-} from "@/lib/server/anilist-oauth";
+} from "@/lib/anilist-write";
 import type { LibraryStatus, MediaType } from "@/types/media";
 
 export const runtime = "nodejs";
