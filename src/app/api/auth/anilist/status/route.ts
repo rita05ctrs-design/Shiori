@@ -5,6 +5,7 @@ import {
   isAniListOAuthConfigured,
 } from "@/lib/server/anilist-oauth";
 import type { AniListConnectionStatus } from "@/types/media";
+import { siteOrigin } from "@/lib/server/site-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
  * Never returns the OAuth access token to the browser.
  */
 export async function GET(request: NextRequest) {
-  const { origin } = new URL(request.url);
+  const origin = siteOrigin(request);
   const configured = isAniListOAuthConfigured();
   const cfg = getAniListOAuthConfig(origin);
   const conn = await getAniListConnection();

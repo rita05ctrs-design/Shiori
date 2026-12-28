@@ -8,6 +8,7 @@ import {
   saveAniListConnection,
 } from "@/lib/server/anilist-oauth";
 import { isSecureRequest } from "@/lib/server/auth-store";
+import { siteOrigin } from "@/lib/server/site-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +28,8 @@ function timingSafeEquals(a: string, b: string): boolean {
  * (`public.profiles`) + encrypted HttpOnly cookie, and redirects back to /settings.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = siteOrigin(request);
   const code = searchParams.get("code");
   const returnedState = searchParams.get("state");
   const oauthError = searchParams.get("error");
