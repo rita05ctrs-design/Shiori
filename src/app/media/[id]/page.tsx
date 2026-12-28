@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
 import { headers } from "next/headers";
 import { notFound, unstable_rethrow } from "next/navigation";
-import seedData from "@/data/anilist-seed.json";
-import { fetchMediaDetail, normalizeMedia } from "@/lib/anilist";
+import { fetchMediaDetail } from "@/lib/anilist";
 import { buildMediaSeo } from "@/lib/media-seo";
+import { knownTitle } from "@/lib/server/known-titles";
 import { verifyStreamingLinksServer } from "@/lib/server/verify-streaming-links";
 import { MediaDetailClient } from "@/components/media/MediaDetailClient";
 
@@ -41,11 +41,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!media) {
     // The browser fills the page in by itself, so search engines may keep it
     const canonical = `/media/${Number(id)}`;
-    const known = Object.values(seedData)
-      .flatMap((section) => ("media" in section ? (section.media as { id: number }[]) : []))
-      .find((item) => item.id === Number(id));
+    const known = knownTitle(Number(id));
     if (!known) return { title: { absolute: "Shiori" }, alternates: { canonical } };
-    const { title, description } = buildMediaSeo(normalizeMedia(known));
+    const { title, description } = buildMediaSeo(known.seo);
     return { title, description, alternates: { canonical } };
   }
   const { title, description } = buildMediaSeo(media);

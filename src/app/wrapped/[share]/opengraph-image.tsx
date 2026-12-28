@@ -1,4 +1,5 @@
 import { fetchMediaDetail } from "@/lib/anilist";
+import { knownTitle } from "@/lib/server/known-titles";
 import { OG_SIZE, renderOgImage } from "@/lib/server/og-image";
 import { describeWrappedShare, parseWrappedShare } from "@/lib/wrapped-share";
 
@@ -16,8 +17,9 @@ export default async function Image({ params }: { params: Promise<{ share: strin
     eyebrow: share ? `Mon année ${share.year}` : "Shiori",
     title: share?.archetype ?? "Ton année en animés et mangas",
     subtitle: share ? describeWrappedShare(share) : "Crée ton bilan, sans compte.",
-    covers: details.map((media) =>
-      media && !media.isAdult ? media.coverImage.extraLarge || media.coverImage.large : null
-    ),
+    covers: details.map((media, i) => {
+      if (!media) return knownTitle(share!.mediaIds[i])?.cover ?? null;
+      return media.isAdult ? null : media.coverImage.extraLarge || media.coverImage.large;
+    }),
   });
 }

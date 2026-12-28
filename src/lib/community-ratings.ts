@@ -391,6 +391,7 @@ export async function enrichMediaWithMalScores<T extends ScoreEnrichableMedia>(
     return applyMalScoresToMedia(items, new Map());
   }
 
-  const malMap = await fetchMalScoresBatch(targets);
-  return applyMalScoresToMedia(items, malMap);
+  // One batch reads at most 150 titles
+  const maps = await Promise.all(chunkArray(targets, 100).map(fetchMalScoresBatch));
+  return applyMalScoresToMedia(items, new Map(maps.flatMap((map) => [...map])));
 }
