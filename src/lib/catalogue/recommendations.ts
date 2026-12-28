@@ -102,7 +102,8 @@ export async function recommend(request: Request) {
     );
     // The "for you" page ranks everything itself; the home row only wants ten
     const all = body?.all === true;
-    const limit = all ? 50 : 10;
+    const limit = all ? 74 : 10;
+    const genre = all && typeof body?.genre === "string" ? body.genre : null;
     const seedOffset =
       typeof body?.offset === "number" && Number.isFinite(body.offset)
         ? Math.max(0, Math.trunc(body.offset))
@@ -169,9 +170,9 @@ export async function recommend(request: Request) {
       .join("\n");
 
     const query = `
-      query ($genres: [String], $type: MediaType, $page: Int) {
+      query ($genres: [String], $type: MediaType, $page: Int, $perPage: Int) {
         ${seedQueries}
-        byGenre: Page(page: $page, perPage: 18) {
+        byGenre: Page(page: $page, perPage: $perPage) {
           media(
             type: $type
             genre_in: $genres
@@ -194,7 +195,8 @@ export async function recommend(request: Request) {
       body: JSON.stringify({
         query,
         variables: {
-          genres: fallbackGenres.slice(0, 2),
+          genres: genre ? [genre] : fallbackGenres.slice(0, 2),
+          perPage: all ? 50 : 18,
           type: dominantType,
           page: (seedOffset % 3) + 1,
         },
@@ -287,7 +289,9 @@ export async function recommend(request: Request) {
 
     // The nudity warning needs the MyAnimeList age rating, as on the other posters
     const picked = recommendations.slice(0, limit);
-    const enriched = await enrichMediaWithMalScores(picked.map((r) => r.media));
+    const media = picked.map((r) => r.media);
+    // The "for you" page shows its titles first and adds these scores afterwards
+    const enriched = all ? media : await enrichMediaWithMalScores(media);
 
     return Response.json({
       recommendations: picked.map((r, i) => ({ ...r, media: enriched[i] })),
