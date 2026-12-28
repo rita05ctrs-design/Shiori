@@ -28,8 +28,10 @@ import { MediaCard } from "@/components/media/MediaCard";
 import { LibraryTrackerCard } from "@/components/media/LibraryTrackerCard";
 import { TranslatedSynopsis } from "@/components/media/TranslatedSynopsis";
 import { SeasonChronologySection } from "@/components/media/SeasonChronologySection";
+import { isNewAnime } from "@/lib/first-episodes";
 import { ProgressFill } from "@/components/motion/EpisodeProgress";
 import { PersonalMatchSection } from "@/components/media/PersonalMatchSection";
+import { FirstEpisodesSection } from "@/components/media/FirstEpisodesSection";
 import { MediaOpinionsSection } from "@/components/media/MediaOpinionsSection";
 import { MangaContinuationSection } from "@/components/media/MangaContinuationSection";
 import { EpisodesImdbSection } from "@/components/media/EpisodesImdbSection";
@@ -989,6 +991,9 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
 
             {media.type === "ANIME" && media.status !== "NOT_YET_RELEASED" && (
               <MediaOpinionsSection mediaId={media.id} malScore={media.malScore} />
+            )}
+            {media.type === "ANIME" && isNewAnime(media.startDate) && (
+              <FirstEpisodesSection mediaId={media.id} title={media.title.romaji || getDisplayTitle(media)} />
             )}
 
             {/* Recommendations */}

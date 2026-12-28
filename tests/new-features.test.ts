@@ -55,3 +55,38 @@ test("pick for two: shared plans first, never a title one of them has started", 
     ]
   );
 });
+
+test("first episodes: new anime, right discussions, enough reactions, checked answer", async () => {
+  const { isNewAnime, firstEpisodeThreads, cleanEpisodeSource, parseFirstEpisodes } = await import(
+    "../src/lib/first-episodes.ts"
+  );
+  const now = Date.UTC(2026, 11, 28);
+  assert.equal(isNewAnime({ year: 2026, month: 10, day: 4 }, now), true);
+  assert.equal(isNewAnime({ year: 2026, month: 4, day: 4 }, now), false);
+  assert.equal(isNewAnime({ year: 2027, month: 1, day: 4 }, now), false);
+  assert.equal(isNewAnime(null, now), false);
+
+  const threads = firstEpisodeThreads([
+    { id: 1, title: "X - Episode 14 Discussion", replyCount: 5 },
+    { id: 2, title: "X - Episode 13 Discussion", replyCount: 1 },
+    { id: 3, title: "X - Episode 13 Discussion", replyCount: 9 },
+    { id: 4, title: "X announced", replyCount: 90 },
+    { id: 5, title: "X - Episode 15 Discussion", replyCount: 0 },
+  ]);
+  assert.deepEqual(threads.map((t) => t.id), [3, 1]);
+
+  const comment = (n: number) => `Comment number ${n}, a really good start for this story. ~!the hero dies!~`;
+  const source = cleanEpisodeSource({
+    title: "X",
+    episodes: [
+      { number: 1, comments: [1, 2, 3].map(comment) },
+      { number: 2, comments: [comment(1)] },
+    ],
+  });
+  assert.equal(source?.episodes.length, 1);
+  assert.ok(!JSON.stringify(source).includes("dies"));
+  const answer = (mood: string) =>
+    JSON.stringify({ verdict: "Bon début", episodes: [{ number: 1, mood, text: "Les gens aiment." }] });
+  assert.equal(parseFirstEpisodes(answer("loved"), source!)?.episodes[0].count, 3);
+  assert.equal(parseFirstEpisodes(answer("other"), source!), null);
+});
