@@ -811,6 +811,9 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
         type,
         sort: [sortEnum],
         page,
+        // The longest list by far: two pages of it at a time
+        oddPage: page * 2 - 1,
+        evenPage: page * 2,
       };
       if (effectiveSearch) novelVars.search = effectiveSearch;
       if (genreList.length > 0) novelVars.genres = genreList;
@@ -833,6 +836,8 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
       const novelQuery = `
         query (
           $page: Int,
+          $oddPage: Int,
+          $evenPage: Int,
           $search: String,
           $type: MediaType,
           $genres: [String],
@@ -851,7 +856,7 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
             pageInfo { hasNextPage }
             media(
               search: $search, type: $type, genre_in: $genres, genre_not_in: $excludedGenres,
-              tag_in: ["Isekai", "Villainess"], minimumTagRank: 65,
+              tag_in: ["Isekai", "Villainess"], minimumTagRank: 40,
               averageScore_greater: $minScore, averageScore_lesser: $maxScore,
               season: $season, seasonYear: $seasonYear,
               startDate_greater: $startDateGreater, startDate_lesser: $startDateLesser,
@@ -869,11 +874,22 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
               format: $format, status: $status, sort: $sort, isAdult: false
             ) { ${MEDIA_FRAGMENT} }
           }
-          novelSearch: Page(page: $page, perPage: 25) {
+          reincarnation: Page(page: $oddPage, perPage: 45) {
             pageInfo { hasNextPage }
             media(
-              search: "novel", type: $type, genre_in: $genres, genre_not_in: $excludedGenres,
-              tag_in: ["Reincarnation"], minimumTagRank: 45,
+              search: $search, type: $type, genre_in: $genres, genre_not_in: $excludedGenres,
+              tag_in: ["Isekai", "Reincarnation"], minimumTagRank: 40,
+              averageScore_greater: $minScore, averageScore_lesser: $maxScore,
+              season: $season, seasonYear: $seasonYear,
+              startDate_greater: $startDateGreater, startDate_lesser: $startDateLesser,
+              format: $format, status: $status, sort: $sort, isAdult: false
+            ) { ${MEDIA_FRAGMENT} }
+          }
+          reincarnationNext: Page(page: $evenPage, perPage: 45) {
+            pageInfo { hasNextPage }
+            media(
+              search: $search, type: $type, genre_in: $genres, genre_not_in: $excludedGenres,
+              tag_in: ["Isekai", "Reincarnation"], minimumTagRank: 40,
               averageScore_greater: $minScore, averageScore_lesser: $maxScore,
               season: $season, seasonYear: $seasonYear,
               startDate_greater: $startDateGreater, startDate_lesser: $startDateLesser,
@@ -889,7 +905,8 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
       for (const bucket of [
         novelData?.villainess?.media ?? [],
         novelData?.metaIsekai?.media ?? [],
-        novelData?.novelSearch?.media ?? [],
+        novelData?.reincarnation?.media ?? [],
+        novelData?.reincarnationNext?.media ?? [],
       ]) {
         for (const raw of bucket) {
           const norm = normalizeMediaCore(raw, includeTagsForFilter);
@@ -915,7 +932,8 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
 
       const novelHasNext = Boolean(
         novelData?.villainess?.pageInfo?.hasNextPage ||
-          novelData?.metaIsekai?.pageInfo?.hasNextPage
+          novelData?.metaIsekai?.pageInfo?.hasNextPage ||
+          novelData?.reincarnationNext?.pageInfo?.hasNextPage
       );
       let enrichedNovel = await enrichMediaWithMalScores(mergedNovel.slice(0, perPage));
       if (includeTagsForFilter) {
@@ -993,12 +1011,7 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
     }
 
     if (needsStrictTagFilter) {
-      const strictChecked = items.filter((m) =>
-        mediaMatchesStrictTags(m, tagList, activeMinTagRank)
-      );
-      if (strictChecked.length > 0) {
-        items = strictChecked;
-      }
+      items = items.filter((m) => mediaMatchesStrictTags(m, tagList, activeMinTagRank));
       // Tie-break default Trending/Popularity feeds slightly by real tag relevance when scores are close
       if (!rawSearch && sort === "TRENDING_DESC" && items.length > 1) {
         items = [...items].sort(
@@ -1056,7 +1069,8 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
   } catch {
     // Graceful local filtering over seed catalog with multilingual fuzzy search
     const seed = getSeedData();
-    let filtered = seed.all.filter((m) => m.type === type);
+    // The built-in titles do not say their themes: better none than unrelated ones
+    let filtered = rawTagList.length > 0 || needsGenreIntensityFilter ? [] : seed.all.filter((m) => m.type === type);
     if (rawSearch) {
       filtered = rankMediaByFuzzySearch(filtered, rawSearch, effectiveSearch, 0.45);
     }
@@ -1091,6 +1105,9 @@ export async function fetchDiscover(params: DiscoverParams): Promise<DiscoverRes
           (m) => m.chapters !== null && m.chapters > 0 && m.chapters <= maxChapters
         );
       }
+    }
+    if (season && season !== "ALL" && type === "ANIME") {
+      filtered = filtered.filter((m) => m.season === season);
     }
     if (format && format !== "ALL") {
       filtered = filtered.filter((m) => m.format === format);
