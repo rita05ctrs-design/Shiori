@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { catalogueFetch } from "@/lib/catalogue/fetch";
+import { STALE_AFTER_MS } from "@/lib/use-fresh-data";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -176,12 +178,14 @@ interface DiscoverClientProps {
   initialItems: MediaItem[];
   initialTotal: number;
   initialDegraded?: boolean;
+  dataAt: number;
 }
 
 export function DiscoverClient({
   initialItems,
   initialTotal,
   initialDegraded = false,
+  dataAt,
 }: DiscoverClientProps) {
   const searchParams = useSearchParams();
   const searchParamsKey = searchParams.toString();
@@ -780,7 +784,7 @@ export function DiscoverClient({
       setLoadError(false);
 
       try {
-        const res = await fetch(`/api/anilist?${baseQueryKey}&page=${targetPage}`);
+        const res = await catalogueFetch(`/api/anilist?${baseQueryKey}&page=${targetPage}`);
         if (!res.ok) throw new Error("fetch failed");
         const data = await res.json();
         if (reqId !== reqIdRef.current || navigatingAwayRef.current) return;
@@ -911,7 +915,7 @@ export function DiscoverClient({
               let lastLoadedPage = cachedPage;
 
               for (let p = cachedPage + 1; p <= targetPages && currentHasNext; p++) {
-                const res = await fetch(`/api/anilist?${baseQueryKey}&page=${p}`);
+                const res = await catalogueFetch(`/api/anilist?${baseQueryKey}&page=${p}`);
                 if (!res.ok || reqId !== reqIdRef.current) break;
                 const data = await res.json();
                 if (reqId !== reqIdRef.current || navigatingAwayRef.current) return;
@@ -967,7 +971,7 @@ export function DiscoverClient({
           let lastLoadedPage = 1;
 
           for (let p = 1; p <= targetPages && currentHasNext; p++) {
-            const res = await fetch(`/api/anilist?${baseQueryKey}&page=${p}`);
+            const res = await catalogueFetch(`/api/anilist?${baseQueryKey}&page=${p}`);
             if (!res.ok || reqId !== reqIdRef.current) break;
             const data = await res.json();
             if (reqId !== reqIdRef.current || navigatingAwayRef.current) return;
@@ -1015,7 +1019,7 @@ export function DiscoverClient({
     // Fresh default SSR landing: seed cache with SSR initialItems immediately (avoids racing with quick "Charger plus")
     const isDefaultTrendingQuery =
       baseQueryKey === "action=discover&type=ANIME&sort=TRENDING_DESC&perPage=24";
-    if (isDefaultTrendingQuery && initialItems.length > 0) {
+    if (isDefaultTrendingQuery && initialItems.length > 0 && Date.now() - dataAt < STALE_AFTER_MS) {
       itemsRef.current = initialItems;
       pageRef.current = 1;
       totalRef.current = initialTotal;
@@ -1042,6 +1046,7 @@ export function DiscoverClient({
     fetchResults,
     initialItems,
     initialTotal,
+    dataAt,
     persistCurrentResultsToCache,
     restoreScrollPosition,
   ]);

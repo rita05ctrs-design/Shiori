@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { catalogueFetch } from "@/lib/catalogue/fetch";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -105,11 +106,11 @@ export function CommandPalette() {
       try {
         if (scope === "ALL") {
           const [animeRes, mangaRes] = await Promise.all([
-            fetch(
+            catalogueFetch(
               `/api/anilist?action=discover&type=ANIME&search=${encodeURIComponent(effectiveQuery)}&perPage=6`,
               { signal: controller.signal }
             ),
-            fetch(
+            catalogueFetch(
               `/api/anilist?action=discover&type=MANGA&search=${encodeURIComponent(effectiveQuery)}&perPage=4`,
               { signal: controller.signal }
             ),
@@ -125,7 +126,7 @@ export function CommandPalette() {
           const ranked = rankMediaByFuzzySearch(combined, trimmed, effectiveQuery);
           setResults(ranked.slice(0, 8));
         } else {
-          const res = await fetch(
+          const res = await catalogueFetch(
             `/api/anilist?action=discover&type=${scope}&search=${encodeURIComponent(effectiveQuery)}&perPage=8`,
             { signal: controller.signal }
           );

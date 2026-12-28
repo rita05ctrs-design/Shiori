@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { fetchWeeklyEpisodeTrackerSchedule } from "@/lib/anilist";
+import { orCatalog } from "@/lib/server/or-catalog";
 import { WeeklyEpisodeTracker } from "@/components/episodes/WeeklyEpisodeTracker";
 
 export const revalidate = 180;
@@ -13,6 +14,6 @@ export const metadata: Metadata = {
 };
 
 export default async function EpisodesPage() {
-  const schedule = await fetchWeeklyEpisodeTrackerSchedule();
-  return <WeeklyEpisodeTracker initialSchedule={schedule} renderedAtMs={Date.now()} />;
+  const { data, dataAt } = await orCatalog(fetchWeeklyEpisodeTrackerSchedule);
+  return <WeeklyEpisodeTracker initialSchedule={data} dataAt={dataAt} renderedAtMs={Date.now()} />;
 }

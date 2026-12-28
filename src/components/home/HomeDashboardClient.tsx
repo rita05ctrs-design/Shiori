@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useFreshData } from "@/lib/use-fresh-data";
 import Link from "next/link";
 import {
   Activity,
@@ -80,6 +81,7 @@ const SECTION_LABELS: Record<HomeSectionId, { title: string; hint: string }> = {
 
 interface HomeDashboardClientProps {
   data: HomeData;
+  dataAt: number;
   surprisePool: MediaItem[];
   featuredHero?: {
     mediaId: number;
@@ -87,11 +89,21 @@ interface HomeDashboardClientProps {
   } | null;
 }
 
+const loadHome = () => import("@/lib/anilist").then((m) => m.fetchHomeData(true));
+
 export function HomeDashboardClient({
-  data,
+  data: initialData,
+  dataAt,
   surprisePool,
   featuredHero,
 }: HomeDashboardClientProps) {
+  const fresh = useFreshData(initialData, dataAt, loadHome);
+  const data = useMemo(() => {
+    const pinned = featuredHero && initialData.hero[0];
+    return pinned
+      ? { ...fresh, hero: [pinned, ...fresh.hero.filter((m) => m.id !== pinned.id)] }
+      : fresh;
+  }, [fresh, featuredHero, initialData]);
   const { t, tr, locale, tRelativeTime } = useTranslation();
   const {
     library,

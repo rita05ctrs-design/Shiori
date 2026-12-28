@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { fetchHomeData } from "@/lib/anilist";
+import { orCatalog } from "@/lib/server/or-catalog";
 import { getSiteConfig } from "@/lib/server/site-config";
 import { HomeDashboardClient } from "@/components/home/HomeDashboardClient";
 
@@ -9,8 +10,8 @@ export const revalidate = 300;
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
-  const [data, siteConfig] = await Promise.all([
-    fetchHomeData(),
+  const [{ data, dataAt }, siteConfig] = await Promise.all([
+    orCatalog(fetchHomeData),
     getSiteConfig(),
   ]);
 
@@ -45,6 +46,7 @@ export default async function HomePage() {
   return (
     <HomeDashboardClient
       data={enrichedData}
+      dataAt={dataAt}
       surprisePool={surprisePool}
       featuredHero={featuredHeroMeta}
     />

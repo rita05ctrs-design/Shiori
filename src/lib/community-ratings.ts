@@ -261,6 +261,22 @@ export async function fetchMalScoresBatch(
       });
 
       try {
+        if (typeof window !== "undefined") {
+          const res = await fetch("/api/mal-scores", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ keys: queriedKeys }),
+            signal: AbortSignal.timeout(FETCH_TIMEOUT_MS * 2),
+          });
+          if (!res.ok) return fetched;
+          for (const entry of (await res.json()).scores as MalCommunityScore[]) {
+            const key = makeMalScoreKey(entry.type, entry.malId);
+            fetched.set(key, entry);
+            setCachedScore(key, entry);
+          }
+          return fetched;
+        }
+
         const res = await fetch(SHIKIMORI_GRAPHQL_ENDPOINT, {
           method: "POST",
           headers: {
