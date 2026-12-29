@@ -25,7 +25,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { getSettingsCopy } from "@/lib/settings-translations";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
 import { ProgressFill, ProgressPop } from "@/components/motion/EpisodeProgress";
-import { cn, formatCountdown, getDisplayTitle } from "@/lib/utils";
+import { cn, formatCountdown, getDisplayTitle, smallImage } from "@/lib/utils";
 import { isWeeklyTrackedEntry } from "@/lib/weekly-library";
 import type { AiringScheduleItem, LibraryEntry, MediaItem } from "@/types/media";
 import type { WatchingAiringItem } from "@/app/api/anilist/watching-airing/route";
@@ -429,7 +429,7 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
               {previewCovers.map((cover) => (
                 <img
                   key={cover.id}
-                  src={cover.src}
+                  src={smallImage(cover.src)}
                   alt=""
                   aria-hidden="true"
                   loading="lazy"
@@ -639,7 +639,7 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
                           className="flex items-center gap-2.5 group"
                         >
                           <img
-                            src={entry.coverImage}
+                            src={smallImage(entry.coverImage)}
                             alt={entry.title}
                             loading="lazy"
                             decoding="async"
@@ -719,7 +719,7 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
                         >
                           <div className="relative shrink-0">
                             <img
-                              src={slot.media.coverImage.large}
+                              src={smallImage(slot.media.coverImage.large)}
                               alt={title}
                               loading="lazy"
                               decoding="async"

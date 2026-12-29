@@ -14,26 +14,29 @@ export const metadata: Metadata = {
   alternates: { canonical: "/calendar" },
 };
 
-export default async function CalendarPage() {
+export default async function CalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
   const now = new Date();
   const initialMondayKey = getMondayDateKey(now, "UTC", 0);
-  const {
-    data: [schedule, seasons],
-    dataAt,
-  } = await orCatalog((strict) =>
-    Promise.all([
-      fetchWeeklySchedule({ weekOffset: 0, mondayKey: initialMondayKey, strict }),
-      fetchSeasonalCalendarData(strict),
-    ])
-  );
+  // Five seasons weigh three times more than the week: sent with the page only when it opens on them
+  const wantsSeasons = (await searchParams).tab === "seasons";
+  const [{ data: schedule, dataAt }, seasons] = await Promise.all([
+    orCatalog(`week:${initialMondayKey}`, (strict) =>
+      fetchWeeklySchedule({ weekOffset: 0, mondayKey: initialMondayKey, strict })
+    ),
+    wantsSeasons ? orCatalog("seasons", fetchSeasonalCalendarData) : null,
+  ]);
 
   return (
     <CalendarClient
       initialSchedule={schedule}
       initialMondayKey={initialMondayKey}
-      seasons={seasons}
-      dataAt={dataAt}
+      initialSeasons={seasons}
       renderedAtMs={now.getTime()}
+      dataAt={dataAt}
     />
   );
 }

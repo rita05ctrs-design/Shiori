@@ -193,7 +193,7 @@ export function requestOpinions(mediaId: number, lang: string): Promise<MediaOpi
   if (!request) {
     const load = async (): Promise<MediaOpinions | null> => {
       let res = await fetch(`/api/media-opinions?id=${mediaId}&lang=${lang}`);
-      if (res.status === 503) {
+      if (!res.ok) {
         // AniList refuses some servers: the visitor's browser reads the reviews instead
         const { fetchOpinionSource } = await import("@/lib/opinion-source");
         res = await fetch("/api/media-opinions", {
@@ -205,7 +205,12 @@ export function requestOpinions(mediaId: number, lang: string): Promise<MediaOpi
       if (!res.ok) throw new Error(String(res.status));
       return (await res.json())?.data ?? null;
     };
-    request = import("@/lib/anilist-fetch").then(({ keptOr }) => keptOr(`opinions:${key}`, load));
+    request = import("@/lib/anilist-fetch").then(({ keptOr }) => 
+      keptOr(`opinions:${key}`, () =>
+        // One more try by itself: the AI or AniList is often only busy for a few seconds
+        load().catch(() => new Promise((resolve) => setTimeout(resolve, 6000)).then(load))
+      )
+    );
     request.catch(() => pending.delete(key));
     pending.set(key, request);
   }

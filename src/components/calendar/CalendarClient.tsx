@@ -72,8 +72,10 @@ type SeasonFormatFilter = "ALL" | "TV" | "MOVIE" | "MYLIST";
 interface CalendarClientProps {
   initialSchedule: AiringScheduleItem[];
   initialMondayKey: string;
-  seasons: SeasonalBucket[];
+  /** Null when the page opens on the week: fetched just after */
+  initialSeasons: { data: SeasonalBucket[]; dataAt: number } | null;
   renderedAtMs: number;
+  /** Date of the week's schedule */
   dataAt: number;
 }
 
@@ -226,7 +228,7 @@ const ReleaseCard = memo(function ReleaseCard({
             alt={title}
             width={230}
             height={144}
-            loading={cardIndex < 4 ? "eager" : "lazy"}
+            loading="lazy"
             decoding="async"
             className="w-full h-full object-cover object-[center_20%] transition-transform duration-300 ease-out group-hover:scale-[1.05]"
           />
@@ -428,7 +430,7 @@ const SeasonCard = memo(function SeasonCard({
             alt={title}
             width={230}
             height={345}
-            loading={cardIndex < 6 ? "eager" : "lazy"}
+            loading="lazy"
             decoding="async"
             className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.05]"
           />
@@ -546,12 +548,13 @@ const SeasonCard = memo(function SeasonCard({
 /* Main CalendarClient                                                        */
 /* -------------------------------------------------------------------------- */
 
+const NO_SEASONS: SeasonalBucket[] = [];
 const loadSeasons = () => import("@/lib/anilist").then((m) => m.fetchSeasonalCalendarData(true));
 
 export function CalendarClient({
   initialSchedule,
   initialMondayKey,
-  seasons: initialSeasons,
+  initialSeasons,
   renderedAtMs,
   dataAt,
 }: CalendarClientProps) {
@@ -566,11 +569,25 @@ export function CalendarClient({
 
   const [activeTab, setActiveTab] = useState<SortiesTab>("planning");
   // Asked only once the tab is open: AniList counts every list
-  const seasons = useFreshData(
-    initialSeasons,
-    activeTab === "seasons" ? dataAt : Infinity,
+  const [ownSeasons, setOwnSeasons] = useState(initialSeasons);
+  const newerSeasons = useFreshData<SeasonalBucket[] | null>(
+    null,
+    activeTab === "seasons" && ownSeasons ? ownSeasons.dataAt : Infinity,
     loadSeasons
   );
+  const seasons = newerSeasons ?? ownSeasons?.data ?? NO_SEASONS;
+  const seasonsMissing = !ownSeasons;
+  useEffect(() => {
+    if (!seasonsMissing) return;
+    let cancelled = false;
+    fetch("/api/calendar-seasons")
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .catch(() => ({ data: [], dataAt: 0 }))
+      .then((answer) => !cancelled && setOwnSeasons(answer));
+    return () => {
+      cancelled = true;
+    };
+  }, [seasonsMissing]);
   const [localTimeZone, setLocalTimeZone] = useState<string>("UTC");
   const [nowMs, setNowMs] = useState<number>(renderedAtMs);
   const [weekOffset, setWeekOffset] = useState<number>(0);
@@ -582,7 +599,12 @@ export function CalendarClient({
 
   // Seasons tab state (defaults to Next season when available, otherwise Current)
   const defaultSeasonId = seasons[1]?.id ?? seasons[0]?.id ?? "ANNOUNCED";
-  const [selectedSeasonId, setSelectedSeasonId] = useState<string>(defaultSeasonId);
+  const [chosenSeasonId, setSelectedSeasonId] = useState<string | null>(null);
+  // Kept as it is until the seasons are there to check it
+  const selectedSeasonId =
+    chosenSeasonId && (seasons.length === 0 || seasons.some((s) => s.id === chosenSeasonId))
+      ? chosenSeasonId
+      : defaultSeasonId;
   const [seasonFormat, setSeasonFormat] = useState<SeasonFormatFilter>("ALL");
 
   const [scheduleByMonday, setScheduleByMonday] = useState<
@@ -638,7 +660,7 @@ export function CalendarClient({
     }
 
     const seasonId = hasUrl ? params.get("season") : saved?.selectedSeasonId;
-    if (seasonId && seasons.some((s) => s.id === seasonId)) {
+    if (seasonId) {
       setSelectedSeasonId(seasonId);
     }
 
@@ -648,7 +670,7 @@ export function CalendarClient({
     }
 
     setFiltersReady(true);
-  }, [seasons]);
+  }, []);
 
   // Persist filters cleanly to URL & sessionStorage
   useEffect(() => {
@@ -1919,7 +1941,13 @@ export function CalendarClient({
             )}
 
             {/* Lightweight, 120fps Seasonal Poster Grid */}
-            {filteredSeasonItems.length === 0 ? (
+            {seasons.length === 0 && !newerSeasons ? (
+              <div aria-hidden="true" className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3.5 animate-pulse">
+                {Array.from({ length: 12 }, (_, i) => (
+                  <div key={i} className="aspect-[2/3] rounded-xl bg-white/[0.05]" />
+                ))}
+              </div>
+            ) : filteredSeasonItems.length === 0 ? (
               <div className="rounded-2xl card-surface py-12 px-6 text-center space-y-3">
                 <Sparkles className="w-6 h-6 text-[#5B6178] mx-auto" />
                 <p className="text-sm font-semibold text-white">

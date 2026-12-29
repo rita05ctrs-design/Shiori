@@ -3,15 +3,18 @@
 import React, { useEffect, useState } from "react";
 import { Eye, EyeOff, Minus, Plus } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
-import { requestOpinions, type MediaOpinions } from "@/lib/media-opinions";
+import { communityStats, requestOpinions, type MediaOpinions } from "@/lib/media-opinions";
 
 /** What viewers think of an anime, without spoilers unless asked for. */
 export function MediaOpinionsSection({
   mediaId,
   malScore,
+  scores,
 }: {
   mediaId: number;
   malScore?: number | null;
+  /** The votes the page already has: shown at once, while the summary is being written */
+  scores: { score: number; amount: number }[];
 }) {
   const { tr, lang } = useTranslation();
   const key = `${mediaId}:${lang}`;
@@ -20,6 +23,7 @@ export function MediaOpinionsSection({
     data: MediaOpinions | null;
     failed?: boolean;
   } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [spoilerFor, setSpoilerFor] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,11 +34,12 @@ export function MediaOpinionsSection({
     return () => {
       active = false;
     };
-  }, [mediaId, lang, key]);
+  }, [mediaId, lang, key, attempt]);
 
   const loading = result?.key !== key;
   const data = loading ? null : result.data;
   // The answer follows the community's rating, so it never contradicts the score shown on the page
+  const stats = data?.stats ?? communityStats(scores, []);
   const rating = malScore || data?.average || 0;
   const answer =
     rating >= 8
@@ -46,27 +51,71 @@ export function MediaOpinionsSection({
           : { label: "Plutôt non", color: "text-rose-400" };
   const number = (value: number, digits = 0) =>
     value.toLocaleString(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  const figures = data
-    ? [
+  const figures = [
         malScore
           ? { value: number(malScore, 2), label: tr("sur 10 sur MyAnimeList") }
-          : data.average && { value: number(data.average, 1), label: tr("sur 10 sur AniList") },
-        data.stats && { value: `${data.stats.liked} %`, label: tr("ont aimé") },
-        data.stats && { value: `${data.stats.dropped} %`, label: tr("ont abandonné") },
-      ].filter((figure) => !!figure)
-    : [];
+          : data?.average && { value: number(data.average, 1), label: tr("sur 10 sur AniList") },
+        stats && { value: `${stats.liked} %`, label: tr("ont aimé") },
+        data?.stats && { value: `${data.stats.dropped} %`, label: tr("ont abandonné") },
+      ].filter((figure) => !!figure);
   const showSpoiler = spoilerFor === key;
 
   return (
     <section className="rounded-2xl card-surface p-4 sm:p-6" aria-busy={loading}>
       <h2 className="text-lg font-bold text-white">{tr("L'avis de la communauté")}</h2>
 
+      {rating > 0 && <p className={`mt-3 text-xl font-bold ${answer.color}`}>{tr(answer.label)}</p>}
+      {data && (
+        <p className="mt-1.5 text-base sm:text-[17px] font-medium text-white leading-snug text-pretty max-w-[65ch]">{data.verdict}</p>
+      )}
+
+      {figures.length > 0 && (
+        <dl className="mt-5 grid grid-cols-3 divide-x divide-white/[0.08] border-y border-white/[0.08] py-4">
+          {figures.map(({ value, label }) => (
+            <div key={label} className="flex flex-col-reverse justify-end px-3 first:pl-0 sm:px-5">
+              <dt className="mt-1 text-xs text-[#9A9EAE] leading-snug">{label}</dt>
+              <dd className="text-2xl sm:text-3xl font-bold text-white tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {stats && (
+        <div className="mt-4">
+          <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+            <span className="bg-emerald-400" style={{ width: `${stats.liked}%` }} />
+            <span className="bg-amber-300" style={{ width: `${stats.mixed}%` }} />
+            <span className="bg-rose-400" style={{ width: `${stats.notLiked}%` }} />
+          </div>
+          <p className="mt-2 text-xs text-[#9A9EAE]">
+            {tr("{mixed} % sont mitigés, {notLiked} % n'ont pas aimé ({votes} votes sur AniList)", {
+              mixed: stats.mixed,
+              notLiked: stats.notLiked,
+              votes: number(stats.votes),
+            })}
+          </p>
+        </div>
+      )}
+
       {!loading && !data ? (
-        <p className="mt-3 text-sm text-[#9A9EAE]">
-          {result.failed
-            ? tr("Le résumé n'est pas disponible pour le moment. Réessaie un peu plus tard.")
-            : tr("Il n'y a pas encore assez d'avis sur cet animé pour en faire un résumé.")}
-        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <p className="text-sm text-[#9A9EAE]">
+            {result.failed
+              ? tr("Le résumé n'est pas disponible pour le moment. Réessaie un peu plus tard.")
+              : tr("Il n'y a pas encore assez d'avis sur cet animé pour en faire un résumé.")}
+          </p>
+          {result.failed && (
+            <button
+              type="button"
+              onClick={() => {
+                setResult(null);
+                setAttempt((n) => n + 1);
+              }}
+              className="min-h-10 px-4 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white transition-colors cursor-pointer"
+            >
+              {tr("Réessayer")}
+            </button>
+          )}
+        </div>
       ) : !data ? (
         <div className="mt-4 space-y-2.5 animate-pulse" aria-hidden="true">
           <div className="h-4 rounded bg-white/[0.07]" />
@@ -75,36 +124,6 @@ export function MediaOpinionsSection({
         </div>
       ) : (
         <>
-          <p className={`mt-3 text-xl font-bold ${answer.color}`}>{tr(answer.label)}</p>
-          <p className="mt-1.5 text-base sm:text-[17px] font-medium text-white leading-snug text-pretty max-w-[65ch]">{data.verdict}</p>
-
-          {figures.length > 0 && (
-            <dl className="mt-5 grid grid-cols-3 divide-x divide-white/[0.08] border-y border-white/[0.08] py-4">
-              {figures.map(({ value, label }) => (
-                <div key={label} className="flex flex-col-reverse justify-end px-3 first:pl-0 sm:px-5">
-                  <dt className="mt-1 text-xs text-[#9A9EAE] leading-snug">{label}</dt>
-                  <dd className="text-2xl sm:text-3xl font-bold text-white tabular-nums">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {data.stats && (
-            <div className="mt-4">
-              <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
-                <span className="bg-emerald-400" style={{ width: `${data.stats.liked}%` }} />
-                <span className="bg-amber-300" style={{ width: `${data.stats.mixed}%` }} />
-                <span className="bg-rose-400" style={{ width: `${data.stats.notLiked}%` }} />
-              </div>
-              <p className="mt-2 text-xs text-[#9A9EAE]">
-                {tr("{mixed} % sont mitigés, {notLiked} % n'ont pas aimé ({votes} votes sur AniList)", {
-                  mixed: data.stats.mixed,
-                  notLiked: data.stats.notLiked,
-                  votes: number(data.stats.votes),
-                })}
-              </p>
-            </div>
-          )}
-
           <div className="mt-5 grid sm:grid-cols-2 gap-x-8 gap-y-5">
             {[
               { title: tr("Ce que les gens adorent"), items: data.liked.slice(0, 3), Icon: Plus, color: "text-emerald-400" },

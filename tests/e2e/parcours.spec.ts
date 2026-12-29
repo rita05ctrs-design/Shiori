@@ -80,3 +80,39 @@ test("passer du planning aux épisodes et aux saisons", async ({ page, context }
   await tabs.getByRole("button", { name: "Planning" }).click();
   await expect(page).toHaveURL(/\/calendar$/);
 });
+
+test("les avis montrent les vrais votes même quand le résumé échoue, et on peut réessayer", async ({ page, context }) => {
+  await pretendServices(context);
+  let works = false;
+  let sent = 0;
+  await context.route("**/api/media-opinions**", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ status: 503, json: { data: null } });
+    sent++;
+    if (!works) return route.fulfill({ status: 502, json: { data: null } });
+    const data = { verdict: "Les gens adorent.", liked: ["On veut la suite"], disliked: [], spoiler: null, stats: null, quotes: [], average: 8.4, idMal: null, malCount: 0, anilistCount: 5, commentCount: 0 };
+    return route.fulfill({ json: { data } });
+  });
+  await page.goto("/media/990001");
+  const opinions = page.locator("section", { hasText: "L'avis de la communauté" }).last();
+  await expect(opinions.getByText("80 %", { exact: true })).toBeVisible();
+  const again = opinions.getByRole("button", { name: "Réessayer" });
+  await expect(again).toBeVisible();
+  expect(sent).toBe(2);
+  works = true;
+  await again.click();
+  await expect(opinions.getByText("Les gens adorent.")).toBeVisible();
+});
+
+test("une fiche connue montre son titre sans attendre AniList", async ({ page, context }) => {
+  await pretendServices(context);
+  await context.route("https://graphql.anilist.co/**", () => {});
+  await page.goto("/media/1535");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Death Note");
+});
+
+test("le planning s'ouvre directement sur la saison du lien", async ({ page, context }) => {
+  await pretendServices(context);
+  await page.goto("/calendar?tab=seasons&season=ANNOUNCED");
+  await expect(page.getByText("Annoncés").first()).toBeVisible();
+  await expect(page).toHaveURL(/season=ANNOUNCED/);
+});

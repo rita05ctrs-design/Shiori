@@ -14,7 +14,7 @@ export async function anilist(
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ query, variables }),
     cache: "no-store",
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(15_000),
   });
   if (res.status === 429 && retry) {
     // Too many requests at once: one more try after a short wait

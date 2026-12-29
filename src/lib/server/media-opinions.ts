@@ -47,7 +47,9 @@ async function askGemini<T>(
   parse: (raw: string) => T | null
 ): Promise<T> {
   const ai = new GoogleGenerativeAI(key);
-  for (const model of MODELS) {
+  for (const [i, model] of [...MODELS, MODELS[0]].entries()) {
+    // All busy: a short rest, then the first one again
+    if (i === MODELS.length) await new Promise((resolve) => setTimeout(resolve, 3000));
     try {
       const result = await ai
         .getGenerativeModel({

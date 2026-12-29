@@ -28,6 +28,7 @@ const title = (id: number, name: string) => ({
   studios: { nodes: [{ name: "Studio Test" }] },
   staff: { edges: [] },
   externalLinks: [],
+  stats: { scoreDistribution: [{ score: 90, amount: 80 }, { score: 30, amount: 20 }], statusDistribution: [] },
 });
 
 /** Titles that the built-in backup list does not have: seeing them proves the search really ran. */

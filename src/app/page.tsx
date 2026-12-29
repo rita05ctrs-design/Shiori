@@ -11,7 +11,7 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const [{ data, dataAt }, siteConfig] = await Promise.all([
-    orCatalog(fetchHomeData),
+    orCatalog("home", fetchHomeData),
     getSiteConfig(),
   ]);
 

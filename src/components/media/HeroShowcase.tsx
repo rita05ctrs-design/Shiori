@@ -95,7 +95,8 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
 
   // Neighbour banners are fetched ahead so a swipe never lands on an empty image
   useEffect(() => {
-    if (slides.length <= 1) return;
+    // A newcomer has the welcome text instead: this block is hidden
+    if (slides.length <= 1 || !heroRef.current?.offsetParent) return;
     for (const step of [1, -1]) {
       const next = slides[(index + step + slides.length) % slides.length];
       if (next) new Image().src = next.bannerImage || next.coverImage.extraLarge;
@@ -263,6 +264,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
             <img
               src={active.bannerImage || active.coverImage.extraLarge}
               alt={title}
+              loading="lazy"
               className="w-full h-full object-cover object-center"
             />
             {/* Atmospheric editorial gradients (static GPU layer — no idle infinite animation) */}
@@ -586,6 +588,7 @@ export function HeroShowcase({ items, featuredHero }: HeroShowcaseProps) {
                   >
                     <img
                       src={slide.coverImage.large}
+                      loading="lazy"
                       alt={getDisplayTitle(slide)}
                       className="w-full h-full object-cover"
                     />

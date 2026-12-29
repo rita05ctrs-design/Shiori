@@ -318,6 +318,8 @@ async function queryAniList<T = any>(
       return json.data as T;
     } catch (err) {
       lastError = err instanceof Error ? err : new Error("AniList request failed");
+      // AniList refuses this server altogether: asking again only makes the visitor wait
+      if (typeof window === "undefined" && lastError.message === "AniList HTTP 403") break;
       if (attempt === 0) {
         await new Promise((r) => setTimeout(r, 250));
       }

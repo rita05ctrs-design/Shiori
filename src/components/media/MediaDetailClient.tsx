@@ -62,6 +62,7 @@ import {
   formatCompactNumber,
   formatScore,
   getDisplayTitle,
+  smallImage,
 } from "@/lib/utils";
 import type { MediaDetail } from "@/types/media";
 
@@ -80,9 +81,11 @@ const RELATION_FR: Record<string, string> = {
 
 interface MediaDetailClientProps {
   media: MediaDetail;
+  /** The poster is already on screen: no entrance */
+  posterShown?: boolean;
 }
 
-export function MediaDetailClient({ media }: MediaDetailClientProps) {
+export function MediaDetailClient({ media, posterShown }: MediaDetailClientProps) {
   const router = useRouter();
   const { getEntry, upsertEntry, incrementProgress } = useShiori();
   const { t, tr, tGenre, tFormat, tMediaStatus, tSeasonYear, tCountdown, locale, lang } = useTranslation();
@@ -293,7 +296,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
           <div className="shiori-detail-aside max-lg:contents lg:col-span-3 min-w-0 lg:space-y-5">
             {/* Poster — 3D Magnetic Perspective Tilt + Cursor-Tracking Specular Spotlight */}
             <motion.div
-              initial={{ opacity: 0, y: 16 }}
+              initial={posterShown ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35 }}
               className="w-36 sm:w-56 lg:w-full max-lg:-order-4"
@@ -990,7 +993,7 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
             <PersonalMatchSection key={media.id} media={media} />
 
             {media.type === "ANIME" && media.status !== "NOT_YET_RELEASED" && (
-              <MediaOpinionsSection mediaId={media.id} malScore={media.malScore} />
+              <MediaOpinionsSection mediaId={media.id} malScore={media.malScore} scores={media.scoreDistribution} />
             )}
             {media.type === "ANIME" && isNewAnime(media.startDate) && (
               <FirstEpisodesSection mediaId={media.id} title={media.title.romaji || getDisplayTitle(media)} />
@@ -1031,7 +1034,8 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <img
-                          src={ch.image}
+                          src={smallImage(ch.image)}
+                          loading="lazy"
                           alt={ch.name}
                           className="w-12 h-16 rounded-lg object-cover shrink-0 border border-white/10"
                         />
@@ -1056,7 +1060,8 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                             </p>
                           </div>
                           <img
-                            src={ch.voiceActor.image}
+                            src={smallImage(ch.voiceActor.image)}
+                            loading="lazy"
                             alt={ch.voiceActor.name}
                             className="w-11 h-14 rounded-lg object-cover shrink-0 border border-white/10"
                           />
@@ -1090,7 +1095,8 @@ export function MediaDetailClient({ media }: MediaDetailClientProps) {
                         className="group flex items-center gap-3 p-2.5 rounded-xl card-surface hover:border-white/[0.16] transition-all h-full"
                       >
                         <img
-                          src={rel.media.coverImage}
+                          src={smallImage(rel.media.coverImage)}
+                          loading="lazy"
                           alt={rel.media.title}
                           className="w-12 h-16 rounded-lg object-cover shrink-0 border border-white/10 group-hover:scale-105 transition-transform duration-300"
                         />

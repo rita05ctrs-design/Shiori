@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function DiscoverPage() {
-  const { data: initial, dataAt } = await orCatalog(async (strict) => {
+  const { data: initial, dataAt } = await orCatalog("discover", async (strict) => {
     const result = await fetchDiscover({ type: "ANIME", sort: "TRENDING_DESC", page: 1, perPage: 24 });
     if (strict && result.degraded) throw new Error("AniList unavailable");
     return result;

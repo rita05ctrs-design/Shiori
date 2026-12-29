@@ -8,6 +8,7 @@ import { buildMediaSeo } from "@/lib/media-seo";
 import { knownTitle } from "@/lib/server/known-titles";
 import { verifyStreamingLinksServer } from "@/lib/server/verify-streaming-links";
 import { MediaDetailClient } from "@/components/media/MediaDetailClient";
+import { MediaFromBrowser } from "@/components/media/MediaFromBrowser";
 
 type PageProps = { params: Promise<{ id: string }> };
 
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if ((await headers()).has("x-shiori-prefetch")) return {};
   const { id } = await params;
   const media = await getMedia(id).catch((err) => {
-    // 404s must go through; for an outage, error.tsx takes over and only needs a title
+    // 404s must go through; for an outage, the browser takes over and the page only needs a title
     unstable_rethrow(err);
     return null;
   });
@@ -56,6 +57,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function MediaDetailPage({ params }: PageProps) {
-  const media = await getMedia((await params).id);
-  return <MediaDetailClient media={media} />;
+  const { id: rawId } = await params;
+  const media = await getMedia(rawId).catch((err) => {
+    unstable_rethrow(err);
+    return null;
+  });
+  if (media) return <MediaDetailClient media={media} />;
+  const id = Number(rawId);
+  const known = knownTitle(id);
+  return <MediaFromBrowser key={id} id={id} known={known && { title: known.seo.title.romaji, cover: known.cover }} />;
 }

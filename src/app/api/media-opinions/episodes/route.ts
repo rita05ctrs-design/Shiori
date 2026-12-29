@@ -9,7 +9,7 @@ export const maxDuration = 60;
 
 /** Sums up the reactions to the first episodes that the visitor's browser read on AniList. */
 export async function POST(req: NextRequest) {
-  const limit = checkRateLimit(`episodes-sent:${getClientIp(req)}`, 15, 10 * 60 * 1000);
+  const limit = checkRateLimit(`episodes-sent:${getClientIp(req)}`, 60, 10 * 60 * 1000);
   if (!limit.allowed) return rateLimitResponse(limit.retryAfterSec);
 
   const raw = await req.text();

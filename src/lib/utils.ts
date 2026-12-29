@@ -514,3 +514,10 @@ export const GENRE_LABELS_FR: Record<string, string> = {
   Supernatural: "Surnaturel",
   Thriller: "Thriller",
 };
+
+/** The 100-pixel version of an AniList picture, five times lighter: enough for a thumbnail. */
+export function smallImage(url: string): string {
+  return url
+    .replace("/cover/medium/", "/cover/small/")
+    .replace(/(anilistcdn\/(?:character|staff))\/large\//, "$1/medium/");
+}

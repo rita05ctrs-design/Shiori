@@ -20,7 +20,7 @@ import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { getSettingsCopy } from "@/lib/settings-translations";
 import { ProgressPop } from "@/components/motion/EpisodeProgress";
-import { cn } from "@/lib/utils";
+import { cn, smallImage } from "@/lib/utils";
 import type { WatchingAiringItem } from "@/app/api/anilist/watching-airing/route";
 
 interface CachedAiring {
@@ -367,7 +367,7 @@ export function QuickEpisodesPopover() {
                         className="shrink-0"
                       >
                         <img
-                          src={e.coverImage}
+                          src={smallImage(e.coverImage)}
                           alt={e.title}
                           loading="lazy"
                           decoding="async"

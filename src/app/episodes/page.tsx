@@ -14,6 +14,6 @@ export const metadata: Metadata = {
 };
 
 export default async function EpisodesPage() {
-  const { data, dataAt } = await orCatalog(fetchWeeklyEpisodeTrackerSchedule);
+  const { data, dataAt } = await orCatalog("episodes", fetchWeeklyEpisodeTrackerSchedule);
   return <WeeklyEpisodeTracker initialSchedule={data} dataAt={dataAt} renderedAtMs={Date.now()} />;
 }

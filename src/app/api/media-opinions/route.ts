@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function GET(req: NextRequest) {
-  const limit = checkRateLimit(`opinions:${getClientIp(req)}`, 40, 10 * 60 * 1000);
+  const limit = checkRateLimit(`opinions:${getClientIp(req)}`, 200, 10 * 60 * 1000);
   if (!limit.allowed) return rateLimitResponse(limit.retryAfterSec);
 
   const id = Number(req.nextUrl.searchParams.get("id"));
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
 
 /** For when AniList refuses this server: the browser sends the reviews it read. */
 export async function POST(req: NextRequest) {
-  const limit = checkRateLimit(`opinions-sent:${getClientIp(req)}`, 15, 10 * 60 * 1000);
+  const limit = checkRateLimit(`opinions-sent:${getClientIp(req)}`, 60, 10 * 60 * 1000);
   if (!limit.allowed) return rateLimitResponse(limit.retryAfterSec);
 
   const raw = await req.text();
