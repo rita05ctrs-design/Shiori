@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   Award,
   Check,
   Crown,
@@ -27,6 +28,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { RoleBadge } from "@/components/ui/RoleBadge";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { broadcastSiteConfigLive } from "@/components/layout/GlobalAnnouncementBanner";
+import type { SiteErrorKind, SiteErrorRow } from "@/lib/report-error";
 import { cn, getDisplayTitle } from "@/lib/utils";
 import type {
   ActivityCommentItem,
@@ -107,12 +109,13 @@ export function AdminDashboardClient({
 
   // --- Tab 2: Moderation State ---
   const [modLoading, setModLoading] = useState(false);
-  const [modSubTab, setModSubTab] = useState<"comments" | "activities" | "reports">("comments");
+  const [modSubTab, setModSubTab] = useState<"comments" | "activities" | "reports" | "errors">("comments");
   const [modActivities, setModActivities] = useState<CommunityActivityItem[]>([]);
   const [modComments, setModComments] = useState<
     Array<ActivityCommentItem & { activityTitle: string }>
   >([]);
   const [modReports, setModReports] = useState<ContentReportRecord[]>([]);
+  const [siteErrors, setSiteErrors] = useState<SiteErrorRow[]>([]);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
   const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
 
@@ -142,6 +145,12 @@ export function AdminDashboardClient({
   ]);
   const [mutatingUserKey, setMutatingUserKey] = useState<string | null>(null);
 
+  const siteErrorLabels: Record<SiteErrorKind, string> = {
+    page: tr("Page bloquée"),
+    script: tr("Erreur discrète"),
+    server: tr("Erreur du serveur"),
+  };
+
   const loadModeration = useCallback(async () => {
     setModLoading(true);
     try {
@@ -151,6 +160,7 @@ export function AdminDashboardClient({
       setModActivities(Array.isArray(data.activities) ? data.activities : []);
       setModComments(Array.isArray(data.comments) ? data.comments : []);
       setModReports(Array.isArray(data.reports) ? data.reports : []);
+      setSiteErrors(Array.isArray(data.siteErrors) ? data.siteErrors : []);
     } catch (err) {
       toast({
         title: tr("Erreur modération"),
@@ -885,6 +895,7 @@ export function AdminDashboardClient({
                     { id: "comments", label: `${tr("Commentaires")} (${modComments.length})`, icon: MessageSquare },
                     { id: "activities", label: `${tr("Activités & Avis")} (${modActivities.length})`, icon: Sparkles },
                     { id: "reports", label: `${tr("Signalements")} (${modReports.length})`, icon: Flag },
+                    { id: "errors", label: `${tr("Erreurs du site")} (${siteErrors.length})`, icon: AlertTriangle },
                   ] as const
                 ).map((sub) => {
                   const Icon = sub.icon;
@@ -1070,6 +1081,32 @@ export function AdminDashboardClient({
                       </div>
                     );
                   })}
+                </div>
+              )
+            ) : modSubTab === "errors" ? (
+              siteErrors.length === 0 ? (
+                <p className="py-10 text-center text-sm text-[#8D92A4]">
+                  {tr("Aucune erreur enregistrée.")}
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {siteErrors.map((e) => (
+                    <div
+                      key={`${e.kind}|${e.page}|${e.browser}|${e.message}`}
+                      className="p-3.5 rounded-xl bg-[#07080C] border border-white/[0.08] space-y-1"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-[#FCA5A5]">
+                          {siteErrorLabels[e.kind]} · {e.page} · ×{e.count}
+                        </span>
+                        <span className="text-[#7C8194]">
+                          {e.browser && `${e.browser} · `}
+                          {tRelativeTime(e.last_seen_at)}
+                        </span>
+                      </div>
+                      <p className="text-sm text-[#D7DAE6] break-words">{e.message}</p>
+                    </div>
+                  ))}
                 </div>
               )
             ) : modReports.length === 0 ? (

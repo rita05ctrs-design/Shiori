@@ -136,7 +136,15 @@ export async function GET() {
     createdAt: r.created_at,
   }));
 
+  const { data: siteErrors } =
+    (await (getSupabaseAdminClient() ?? (await getSupabaseServerClient()))
+      ?.from("site_errors")
+      .select("kind, page, message, browser, count, last_seen_at")
+      .order("last_seen_at", { ascending: false })
+      .limit(100)) ?? {};
+
   return NextResponse.json({
+    siteErrors: siteErrors ?? [],
     activities: activities.slice(0, 80),
     comments: comments.slice(0, 120),
     reports: [...cloudReports, ...(localDb.reports ?? [])].slice(0, 40),

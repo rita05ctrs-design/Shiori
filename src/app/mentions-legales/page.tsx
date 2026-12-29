@@ -21,9 +21,10 @@ export default function LegalNoticePage() {
 
       <h2>Hébergement</h2>
       <p>
-        Site : Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis (
-        <a href="https://vercel.com" rel="noopener noreferrer" target="_blank">
-          vercel.com
+        Site : Render Services, Inc., 525 Brannan Street, Suite 300, San Francisco, CA 94107,
+        États-Unis (
+        <a href="https://render.com" rel="noopener noreferrer" target="_blank">
+          render.com
         </a>
         ).
       </p>

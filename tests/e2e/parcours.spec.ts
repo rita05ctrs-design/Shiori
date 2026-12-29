@@ -56,3 +56,13 @@ test("se connecter, chercher, ouvrir une fiche, cocher un épisode, revenir", as
 
   expect(crashes).toEqual([]);
 });
+
+test("une erreur chez un visiteur est signalée, sans rien dire de lui", async ({ page, context }) => {
+  await pretendServices(context);
+  await page.goto("/calendar?ami=lea");
+  const report = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/rpc/report_site_error"));
+  await page.evaluate(() => void Promise.reject(new Error("panne de lea@mail.fr")));
+  const sent = await report;
+  expect(sent.postDataJSON()).toMatchObject({ p_kind: "script", p_page: "/calendar", p_message: "Error: panne de [e-mail]" });
+  expect(sent.headers().authorization).toBeUndefined();
+});

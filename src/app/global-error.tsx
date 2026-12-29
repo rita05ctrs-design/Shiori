@@ -1,14 +1,18 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
+import { reportError } from "@/lib/report-error";
 
 export default function GlobalError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => reportError("page", error, location.pathname), [error]);
+
   return (
     <html lang="fr" className="dark">
       <body className="bg-[#090A0F] text-[#F4F3EE] antialiased min-h-screen flex items-center justify-center p-6">

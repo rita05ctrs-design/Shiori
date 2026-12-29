@@ -1,3 +1,9 @@
+import type { Instrumentation } from "next";
+import { reportError } from "@/lib/report-error";
+
+export const onRequestError: Instrumentation.onRequestError = (error, request) =>
+  reportError("server", error, request.path);
+
 /** Render's free plan sleeps after 15 minutes without a visit: the site visits itself. */
 export function register() {
   const url = process.env.RENDER_EXTERNAL_URL;

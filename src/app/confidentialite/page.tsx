@@ -55,7 +55,10 @@ export default function PrivacyPage() {
 
       <h2>Services utilisés</h2>
       <ul>
-        <li>Vercel héberge le site et reçoit les données techniques de connexion (États-Unis).</li>
+        <li>
+          Render, société américaine, héberge le site en Allemagne et reçoit les données techniques
+          de connexion.
+        </li>
         <li>
           Les alertes de sortie passent par le service de notification de ton navigateur (Google,
           Apple, Mozilla ou Microsoft). Leur contenu est chiffré : il ne peut pas le lire.
@@ -83,6 +86,14 @@ export default function PrivacyPage() {
         visites, d&apos;ajouts, d&apos;inscriptions, de partages et de retours après sept jours. Ces
         compteurs ne contiennent ni identifiant, ni adresse IP, ni titre consulté. La date de ta
         première visite reste dans ton navigateur.
+      </p>
+
+      <h2>Erreurs du site</h2>
+      <p>
+        Quand une page rencontre une erreur, le site enregistre le message technique, la rubrique
+        concernée, le type de navigateur et d&apos;appareil, la date et le nombre de fois. Ni compte,
+        ni adresse IP, ni titre consulté n&apos;y sont associés, et les adresses e-mail et les liens
+        sont retirés du message. Chaque erreur est effacée trente jours après sa dernière apparition.
       </p>
 
       <h2>Tes droits</h2>

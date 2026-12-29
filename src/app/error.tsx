@@ -1,17 +1,20 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle, Home, RotateCcw } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { reportError } from "@/lib/report-error";
 
 export default function AppErrorBoundary({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
   const { t, tr } = useTranslation();
+  useEffect(() => reportError("page", error, location.pathname), [error]);
 
   return (
     <div className="min-h-[75vh] pt-28 pb-16 px-4 flex items-center justify-center">
