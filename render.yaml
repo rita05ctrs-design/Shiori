@@ -6,6 +6,8 @@ services:
     plan: free
     region: frankfurt
     branch: main
+    # A version that fails the checks of .github/workflows/ci.yml is never put online
+    autoDeployTrigger: checksPass
     buildCommand: npm ci --include=dev && npm run build
     # 512 MB of memory on the free plan
     startCommand: node --max-old-space-size=320 node_modules/next/dist/bin/next start -p $PORT
