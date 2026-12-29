@@ -5,9 +5,10 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    branch: main
-    # A version that fails the checks of .github/workflows/ci.yml is never put online
-    autoDeployTrigger: checksPass
+    # .github/workflows/ci.yml moves this branch forward, only when every check of main passed.
+    # (checksPass cannot be used: the blocked Vercel account adds a failure to every version)
+    branch: en-ligne
+    autoDeployTrigger: commit
     buildCommand: npm ci --include=dev && npm run build
     # 512 MB of memory on the free plan
     startCommand: node --max-old-space-size=320 node_modules/next/dist/bin/next start -p $PORT

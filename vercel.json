@@ -1,12 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [
-    {
-      "path": "/api/media-opinions/prepare",
-      "schedule": "0 4 * * *"
-    }
-  ],
-  "git": {
-    "deploymentEnabled": false
-  }
+  "crons": [{ "path": "/api/media-opinions/prepare", "schedule": "0 4 * * *" }]
 }

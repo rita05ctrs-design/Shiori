@@ -61,3 +61,20 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium
 
       - run: npm run e2e
+
+  publier:
+    name: Mettre en ligne
+    needs: [quality-and-build, parcours]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Render puts this branch online
+      - run: git push origin HEAD:refs/heads/en-ligne
