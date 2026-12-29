@@ -325,3 +325,15 @@ export function buildMonthCalendarGrid(
 
   return { cells, airingByDate, premieresByDate };
 }
+
+/** Titles by month of release ("2027-01"), the earliest month first; those without a month come last, under "tba". */
+export function groupByMonth<T extends Pick<MediaItem, "startDate">>(items: T[]): { key: string; items: T[] }[] {
+  const months = new Map<string, T[]>();
+  for (const item of items) {
+    const { year, month } = item.startDate ?? {};
+    const key = year && month ? `${year}-${String(month).padStart(2, "0")}` : "tba";
+    months.set(key, [...(months.get(key) ?? []), item]);
+  }
+  // Digits sort before letters, so "tba" ends up last
+  return [...months].sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, list]) => ({ key, items: list }));
+}

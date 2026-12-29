@@ -48,6 +48,7 @@ import {
   formatCompactAirTime,
   formatCompactCountdown,
   formatDateKeyInTimezone,
+  groupByMonth,
 } from "@/lib/calendar-utils";
 import {
   clearSessionState,
@@ -1114,6 +1115,15 @@ export function CalendarClient({
     });
   }, [activeSeason, normalizedQuery, seasonFormat, getEntry]);
 
+  const seasonMonths = useMemo(() => groupByMonth(filteredSeasonItems), [filteredSeasonItems]);
+  const monthLabel = (key: string): string => {
+    if (!key.includes("-")) return tr("Date à confirmer");
+    const label = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
+      new Date(`${key}-15T00:00:00Z`)
+    );
+    return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
+  };
+
   return (
     <div className="pt-[calc(4.5rem+env(safe-area-inset-top))] sm:pt-22 pb-28 md:pb-14 max-w-[1620px] mx-auto px-3 sm:px-5 lg:px-6 space-y-3.5 sm:space-y-4">
       {/* ==================================================================== */}
@@ -1975,47 +1985,68 @@ export function CalendarClient({
                 </div>
               </div>
             ) : (
-              <div
-                key={`${activeSeason?.id ?? "empty"}-${seasonFormat}`}
-                className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3.5"
-              >
-                {filteredSeasonItems.map((media, idx) => {
-                  const title = getDisplayTitle(media);
-                  const entry = getEntry(media.id);
-                  const rel = formatSeasonStartDate(
-                    media,
-                    nowMs,
-                    monthsShort,
-                    tSeasonYear,
-                    tr("Date à confirmer"),
-                    lang
-                  );
-                  return (
-                    <SeasonCard
-                      key={media.id}
-                      media={media}
-                      title={title}
-                      releaseLabel={rel.label}
-                      daysUntilLabel={
-                        rel.daysUntil ? tr("Dans {n}j", { n: rel.daysUntil }) : null
-                      }
-                      formatLabel={tFormat(media.format)}
-                      epShort={t("common.epShort")}
-                      statusLabel={entry ? tStatus(entry.status, media.type) : null}
-                      addLabel={
-                        media.status === "RELEASING"
-                          ? tStatus("WATCHING", media.type)
-                          : tStatus("PLAN_TO_WATCH", media.type)
-                      }
-                      trailerTitle={t("detail.watchTrailer")}
-                      warning={buildWarningBadge(media)}
-                      cardIndex={idx}
-                      onAction={handleSeasonAction}
-                      onTrailer={openTrailer}
-                      onOpenContextMenu={openContextMenu}
-                    />
-                  );
-                })}
+              <div key={`${activeSeason?.id ?? "empty"}-${seasonFormat}`} className="space-y-6 sm:space-y-8">
+                {seasonMonths.length > 1 && (
+                  <nav aria-label={tr("Mois")} className="flex flex-wrap gap-2">
+                    {seasonMonths.map(({ key, items }) => (
+                      <button
+                        key={key}
+                        type="button"
+                        // A smooth scroll would miss: posters take their real height only as they pass by
+                        onClick={() => document.getElementById(`mois-${key}`)?.scrollIntoView({ behavior: "instant" })}
+                        className="min-h-10 px-4 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-xs font-semibold text-white transition-colors cursor-pointer"
+                      >
+                        {monthLabel(key)} <span className="ml-1 font-mono text-[#8B91A7]">{items.length}</span>
+                      </button>
+                    ))}
+                  </nav>
+                )}
+                {seasonMonths.map(({ key, items }) => (
+                  <section key={key} aria-labelledby={`mois-${key}`} className="space-y-3">
+                    <h2 id={`mois-${key}`} className="scroll-mt-24 text-lg sm:text-xl font-bold text-white">
+                      {monthLabel(key)} <span className="ml-1 text-sm font-mono font-normal text-[#8B91A7]">{items.length}</span>
+                    </h2>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3.5">
+                      {items.map((media, idx) => {
+                        const title = getDisplayTitle(media);
+                        const entry = getEntry(media.id);
+                        const rel = formatSeasonStartDate(
+                          media,
+                          nowMs,
+                          monthsShort,
+                          tSeasonYear,
+                          tr("Date à confirmer"),
+                          lang
+                        );
+                        return (
+                          <SeasonCard
+                            key={media.id}
+                            media={media}
+                            title={title}
+                            releaseLabel={rel.label}
+                            daysUntilLabel={
+                              rel.daysUntil ? tr("Dans {n}j", { n: rel.daysUntil }) : null
+                            }
+                            formatLabel={tFormat(media.format)}
+                            epShort={t("common.epShort")}
+                            statusLabel={entry ? tStatus(entry.status, media.type) : null}
+                            addLabel={
+                              media.status === "RELEASING"
+                                ? tStatus("WATCHING", media.type)
+                                : tStatus("PLAN_TO_WATCH", media.type)
+                            }
+                            trailerTitle={t("detail.watchTrailer")}
+                            warning={buildWarningBadge(media)}
+                            cardIndex={idx}
+                            onAction={handleSeasonAction}
+                            onTrailer={openTrailer}
+                            onOpenContextMenu={openContextMenu}
+                          />
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
               </div>
             )}
           </motion.div>

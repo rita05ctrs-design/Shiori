@@ -77,6 +77,8 @@ test("passer du planning aux épisodes et aux saisons", async ({ page, context }
   await tabs.getByRole("link", { name: "Saisons" }).click();
   await expect(page).toHaveURL(/\/calendar\?tab=seasons/);
   await expect(tabs.getByRole("button", { name: "Saisons" })).toHaveAttribute("aria-current", "page");
+  // The titles are sorted under their month
+  await expect(page.getByRole("heading", { level: 2, name: /^(\p{L}+ \d{4}|Date à confirmer) \d+$/u }).first()).toBeVisible();
   await tabs.getByRole("button", { name: "Planning" }).click();
   await expect(page).toHaveURL(/\/calendar$/);
 });
