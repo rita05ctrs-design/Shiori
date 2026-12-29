@@ -116,3 +116,13 @@ test("le planning s'ouvre directement sur la saison du lien", async ({ page, con
   await expect(page.getByText("Annoncés").first()).toBeVisible();
   await expect(page).toHaveURL(/season=ANNOUNCED/);
 });
+
+test("un titre sans recommandation en propose du même genre", async ({ page, context }) => {
+  await pretendServices(context);
+  await page.goto("/media/990001");
+  const heading = page.getByRole("heading", { name: /Recommandations similaires/ });
+  await heading.scrollIntoViewIfNeeded();
+  const similar = page.locator("section, div", { has: heading }).last();
+  await expect(similar.getByRole("link", { name: "Une Autre Histoire" }).first()).toBeVisible();
+  await expect(similar.getByRole("link", { name: WANTED })).toHaveCount(0);
+});

@@ -65,5 +65,5 @@ export default async function MediaDetailPage({ params }: PageProps) {
   if (media) return <MediaDetailClient media={media} />;
   const id = Number(rawId);
   const known = knownTitle(id);
-  return <MediaFromBrowser key={id} id={id} known={known && { title: known.seo.title.romaji, cover: known.cover }} />;
+  return <MediaFromBrowser key={id} id={id} known={known && { title: known.seo.title.romaji, cover: known.cover, type: known.seo.type }} />;
 }

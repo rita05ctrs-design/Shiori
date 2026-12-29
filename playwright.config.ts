@@ -4,6 +4,8 @@ const PORT = 3197;
 
 export default defineConfig({
   testDir: "tests/e2e",
+  // The longest path takes 20 s when the computer is busy
+  timeout: 60_000,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   // One retry: a slow machine must not block a release, a real fault fails twice

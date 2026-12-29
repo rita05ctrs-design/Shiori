@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeContentLanguage } from "@/lib/i18n";
 import { cleanOpinionSource } from "@/lib/media-opinions";
-import { loadOpinions, loadSentOpinions } from "@/lib/server/media-opinions";
+import { loadOpinions, loadSentOpinions, preparedOpinions } from "@/lib/server/media-opinions";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/server/rate-limit";
 
 export const runtime = "nodejs";
@@ -17,6 +17,10 @@ export async function GET(req: NextRequest) {
   }
   try {
     const lang = normalizeContentLanguage(req.nextUrl.searchParams.get("lang"));
+    const ready = preparedOpinions(id, lang);
+    if (ready) return NextResponse.json({ data: ready });
+    // AniList refuses Render's servers: the visitor's browser takes over without waiting
+    if (process.env.RENDER) return NextResponse.json({ data: null }, { status: 503 });
     return NextResponse.json({ data: await loadOpinions(id, lang) });
   } catch (err) {
     console.error("[media-opinions]", err instanceof Error ? err.message : err);

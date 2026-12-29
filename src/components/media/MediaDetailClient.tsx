@@ -24,7 +24,6 @@ import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { tagName } from "@/lib/tag-names";
 import { usePosterTilt } from "@/hooks/usePosterTilt";
-import { MediaCard } from "@/components/media/MediaCard";
 import { LibraryTrackerCard } from "@/components/media/LibraryTrackerCard";
 import { TranslatedSynopsis } from "@/components/media/TranslatedSynopsis";
 import { SeasonChronologySection } from "@/components/media/SeasonChronologySection";
@@ -32,6 +31,7 @@ import { isNewAnime } from "@/lib/first-episodes";
 import { ProgressFill } from "@/components/motion/EpisodeProgress";
 import { PersonalMatchSection } from "@/components/media/PersonalMatchSection";
 import { FirstEpisodesSection } from "@/components/media/FirstEpisodesSection";
+import { SimilarTitlesSection } from "@/components/media/SimilarTitlesSection";
 import { MediaOpinionsSection } from "@/components/media/MediaOpinionsSection";
 import { MangaContinuationSection } from "@/components/media/MangaContinuationSection";
 import { EpisodesImdbSection } from "@/components/media/EpisodesImdbSection";
@@ -1000,18 +1000,7 @@ export function MediaDetailClient({ media, posterShown }: MediaDetailClientProps
             )}
 
             {/* Recommendations */}
-            {media.recommendations.length > 0 && (
-              <RevealSection className="space-y-4">
-                <h2 className="text-lg font-semibold text-white">
-                  {t("detail.recommendations")} · {title}
-                </h2>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                  {media.recommendations.slice(0, 8).map((rec) => (
-                    <MediaCard key={rec.id} media={rec} />
-                  ))}
-                </div>
-              </RevealSection>
-            )}
+            <SimilarTitlesSection key={`similar-${media.id}`} media={media} title={title} />
             </div>
 
             <div role="tabpanel" hidden={tab !== "more"} className="space-y-5 lg:space-y-8">

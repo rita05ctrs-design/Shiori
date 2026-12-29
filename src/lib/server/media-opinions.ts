@@ -3,11 +3,13 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { parseOpinions, parseQuotes, pickReviews, type MediaOpinions, type OpinionSource, type RawReview, type ViewerQuote } from "@/lib/media-opinions";
 import { parseFirstEpisodes, type EpisodeSource, type FirstEpisodes } from "@/lib/first-episodes";
 import { ENOUGH_REVIEWS, fetchOpinionSource } from "@/lib/opinion-source";
+import prepared from "@/data/prepared-opinions.json";
 import { consumeAiQuota } from "@/lib/server/ai-quota";
 import type { ContentLanguage } from "@/types/media";
 
 // The light models only: the stronger ones took over 20 s and gave up.
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"];
+const SLOW_MS = 4000;
 const MIN_REVIEWS = 3;
 const MIN_COMMENTS = 8;
 const NEW_SUMMARIES_PER_DAY = 300;
@@ -47,9 +49,7 @@ async function askGemini<T>(
   parse: (raw: string) => T | null
 ): Promise<T> {
   const ai = new GoogleGenerativeAI(key);
-  for (const [i, model] of [...MODELS, MODELS[0]].entries()) {
-    // All busy: a short rest, then the first one again
-    if (i === MODELS.length) await new Promise((resolve) => setTimeout(resolve, 3000));
+  const ask = async (model: string): Promise<T> => {
     try {
       const result = await ai
         .getGenerativeModel({
@@ -62,12 +62,32 @@ async function askGemini<T>(
         })
         .generateContent(prompt, { timeout: 12000 });
       const parsed = parse(result.response.text());
-      if (parsed) return parsed;
+      if (!parsed) throw new Error("réponse illisible");
+      return parsed;
     } catch (err) {
       console.error(`[media-opinions] ${model} :`, err instanceof Error ? err.message : err);
+      throw err;
     }
+  };
+
+  const tries: Promise<T>[] = [];
+  const wait = (ms: number) => new Promise<null>((resolve) => setTimeout(() => resolve(null), ms));
+  for (const [i, model] of [...MODELS, MODELS[0]].entries()) {
+    // All busy: a short rest, then the first one again
+    if (i === MODELS.length) await wait(3000);
+    const current = ask(model);
+    tries.push(current);
+    // A slow model is not waited for: the next one starts too, and the first answer wins
+    const won = await Promise.race([
+      Promise.any(tries).then((value) => ({ value }), () => null),
+      current.then((value) => ({ value }), () => null),
+      wait(SLOW_MS),
+    ]);
+    if (won) return won.value;
   }
-  throw new Error("aucun modèle disponible");
+  return Promise.any(tries).catch(() => {
+    throw new Error("aucun modèle disponible");
+  });
 }
 
 /** Two real sentences written by viewers. Optional: a failure must not lose the whole summary. */
@@ -97,7 +117,9 @@ ${headlines.map((h, i) => `${i + 1}. (${h.score}/10) ${h.text}`).join("\n")}`,
 
 async function summarize(source: OpinionSource, lang: ContentLanguage): Promise<MediaOpinions | null> {
   const written = source.reviews;
-  const mal = pickReviews(await fetchMyAnimeListReviews(source.idMal), 14);
+  // That mirror is slow and often down: asked only when AniList has too few reviews
+  const mal =
+    written.length < ENOUGH_REVIEWS ? pickReviews(await fetchMyAnimeListReviews(source.idMal), 14) : [];
   const others = mal.length ? written.slice(0, 8) : written;
   const reviews = [...mal, ...others];
   const comments = reviews.length < ENOUGH_REVIEWS ? source.comments : [];
@@ -168,6 +190,11 @@ export const loadOpinions = unstable_cache(
   ["media-opinions-v20"],
   { revalidate: 7 * 24 * 60 * 60 }
 );
+
+/** Summaries written in advance for the most watched anime (scripts/prepare-opinions.ts): shown at once. */
+export function preparedOpinions(id: number, lang: ContentLanguage): MediaOpinions | null {
+  return (lang === "fr" && (prepared as unknown as Record<string, MediaOpinions>)[id]) || null;
+}
 
 /** Same, from texts a browser sent. They are part of the cache key: made-up texts only reach whoever sent them. */
 export const loadSentOpinions = unstable_cache(summarize, ["media-opinions-sent-v1"], {

@@ -39,7 +39,8 @@ export function MediaOpinionsSection({
   const loading = result?.key !== key;
   const data = loading ? null : result.data;
   // The answer follows the community's rating, so it never contradicts the score shown on the page
-  const stats = data?.stats ?? communityStats(scores, []);
+  // Today's votes of the page rather than those of a summary written some time ago
+  const stats = communityStats(scores, []) ?? data?.stats;
   const rating = malScore || data?.average || 0;
   const answer =
     rating >= 8

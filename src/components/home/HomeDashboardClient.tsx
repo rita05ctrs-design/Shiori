@@ -29,7 +29,6 @@ import { HomeWeeklyCheckStrip } from "@/components/episodes/HomeWeeklyCheckStrip
 import { PersonalizedRecommendationsSection } from "@/components/media/PersonalizedRecommendationsSection";
 import { HomeMoodAndRouletteSection } from "@/components/home/HomeMoodAndRouletteSection";
 import { HomeCommunityPulseSection } from "@/components/home/HomeCommunityPulseSection";
-import { ContinueWatchingSection } from "@/components/media/ContinueWatchingSection";
 import { MediaRail } from "@/components/media/MediaRail";
 import { RevealSection } from "@/components/motion/MotionPrimitives";
 import { computeLibraryAnalytics } from "@/lib/stats";
@@ -438,11 +437,6 @@ export function HomeDashboardClient({
         </div>
 
         <div className="space-y-9 sm:space-y-12">
-          {/* On a phone the strip above already lists the titles in progress */}
-          <div className="hidden md:block empty:hidden">
-            <ContinueWatchingSection />
-          </div>
-
           {nonHeroSections
             .filter((s) => s.visible)
             .map((s) => renderSection(s.id))}
