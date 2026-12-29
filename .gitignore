@@ -37,3 +37,7 @@ next-env.d.ts
 # real-sfx generated index
 /.claude/skills/real-sfx/library_index.json
 __pycache__/
+
+# browser tests
+/test-results/
+/playwright-report/

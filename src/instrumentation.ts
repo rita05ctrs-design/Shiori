@@ -5,7 +5,7 @@ export function register() {
 
   setInterval(() => {
     // shortcut: 3 h of sleep a night, because every free site of the account shares 750 h a month;
-    // .github/workflows/wake.yml wakes this one up in the morning
+    // the database job shiori-keep-awake wakes this one up in the morning
     const hour = new Date().getUTCHours();
     if (hour >= 2 && hour < 5) return;
     fetch(`${url}/robots.txt`, { cache: "no-store", signal: AbortSignal.timeout(20_000) }).catch(() => {});
