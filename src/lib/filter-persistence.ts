@@ -152,7 +152,7 @@ export function syncUrlSearchParams(pathname: string, params: URLSearchParams): 
 /* -------------------------------------------------------------------------- */
 
 export type LibraryViewMode = "grid" | "list" | "table";
-export type LibrarySectionTab = "anime" | "weekly" | "manga";
+export type LibrarySectionTab = "anime" | "manga";
 
 export interface PersistedLibraryState {
   tab?: LibrarySectionTab;
@@ -240,9 +240,7 @@ export function sanitizeLibraryState(
       : "grid";
 
   const tab: LibrarySectionTab | undefined =
-    raw?.tab === "anime" || raw?.tab === "weekly" || raw?.tab === "manga"
-      ? raw.tab
-      : undefined;
+    raw?.tab === "anime" || raw?.tab === "manga" ? raw.tab : undefined;
 
   return {
     ...(tab ? { tab } : {}),
@@ -257,7 +255,7 @@ export function libraryStateToSearchParams(state: PersistedLibraryState): URLSea
   const params = new URLSearchParams();
   const { filters, sortBy, view, tab } = state;
 
-  if (tab === "weekly" || tab === "manga") params.set("tab", tab);
+  if (tab === "manga") params.set("tab", tab);
   if (filters.status !== "ALL") params.set("status", filters.status);
   if (filters.mediaType !== "ALL" && !tab) {
     params.set("type", filters.mediaType);
@@ -308,7 +306,7 @@ export function searchParamsToLibraryState(
   const viewParam = params.get("view") as LibraryViewMode | null;
   const rawTab = params.get("tab");
   const tab: LibrarySectionTab | undefined =
-    rawTab === "anime" || rawTab === "weekly" || rawTab === "manga" ? rawTab : undefined;
+    rawTab === "anime" || rawTab === "manga" ? rawTab : undefined;
 
   return sanitizeLibraryState({
     ...(tab ? { tab } : {}),

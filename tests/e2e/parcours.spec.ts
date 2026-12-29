@@ -66,3 +66,17 @@ test("une erreur chez un visiteur est signalée, sans rien dire de lui", async (
   expect(sent.postDataJSON()).toMatchObject({ p_kind: "script", p_page: "/calendar", p_message: "Error: panne de [e-mail]" });
   expect(sent.headers().authorization).toBeUndefined();
 });
+
+test("passer du planning aux épisodes et aux saisons", async ({ page, context }) => {
+  await pretendServices(context);
+  await page.goto("/calendar");
+  const tabs = page.getByRole("navigation", { name: "Sorties" });
+  await tabs.getByRole("link", { name: "Épisodes" }).click();
+  await expect(page).toHaveURL(/\/episodes/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await tabs.getByRole("link", { name: "Saisons" }).click();
+  await expect(page).toHaveURL(/\/calendar\?tab=seasons/);
+  await expect(tabs.getByRole("button", { name: "Saisons" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("button", { name: "Planning" }).click();
+  await expect(page).toHaveURL(/\/calendar$/);
+});

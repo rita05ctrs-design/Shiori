@@ -27,7 +27,6 @@ import {
   RotateCcw,
   StickyNote,
   Calendar,
-  CalendarDays,
   MoreHorizontal,
   Tag,
   Building2,
@@ -55,9 +54,7 @@ import { ContinueWatchingSection } from "@/components/media/ContinueWatchingSect
 import { MediaLongPressBox } from "@/components/media/MediaLongPressBox";
 import { FavoritesOrganizer } from "@/components/favorites/FavoritesOrganizer";
 import { CollectionsManagerPanel } from "@/components/library/CollectionsManagerPanel";
-import { LibraryWeeklyTab } from "@/components/library/LibraryWeeklyTab";
 import {
-  buildWeeklyLibraryRows,
   resolveLibrarySectionTab,
   type LibrarySectionTab,
 } from "@/lib/weekly-library";
@@ -188,7 +185,7 @@ function LibraryPageInner() {
     toast,
   } = useShiori();
   const { t, tr, tStatus, tFormat, tGenre, tSeason, locale } = useTranslation();
-  const { airingMap, loading: airingLoading } = useWatchingAiring(library, {
+  const { airingMap } = useWatchingAiring(library, {
     includePlanToWatch: true,
     includeOnHold: true,
   });
@@ -432,16 +429,14 @@ function LibraryPageInner() {
 
   const handleSwitchSection = (nextTab: LibrarySectionTab) => {
     setSectionTab(nextTab);
-    if (nextTab === "anime" || nextTab === "manga") {
-      const nextType: MediaType = nextTab === "manga" ? "MANGA" : "ANIME";
-      setFilters((prev) => ({
-        ...prev,
-        mediaType: nextType,
-        // Reset format & season when crossing between Anime and Manga spaces so lists never appear falsely empty
-        format: prev.mediaType !== nextType ? "ALL" : prev.format,
-        season: nextType === "MANGA" ? "ALL" : prev.season,
-      }));
-    }
+    const nextType: MediaType = nextTab === "manga" ? "MANGA" : "ANIME";
+    setFilters((prev) => ({
+      ...prev,
+      mediaType: nextType,
+      // Reset format & season when crossing between Anime and Manga spaces so lists never appear falsely empty
+      format: prev.mediaType !== nextType ? "ALL" : prev.format,
+      season: nextType === "MANGA" ? "ALL" : prev.season,
+    }));
   };
 
   const updateFilters = (patch: Partial<LibraryFilterState>) => {
@@ -465,18 +460,11 @@ function LibraryPageInner() {
       if (e.type === "MANGA") mangaCount++;
       else animeCount++;
     }
-    const weeklyRows = buildWeeklyLibraryRows(library, airingMap);
-    const weeklyUnwatchedEpisodes = weeklyRows.reduce(
-      (sum, row) => sum + (row.isUnwatched ? row.metrics.behindCount : 0),
-      0
-    );
     return {
       animeCount,
       mangaCount,
-      weeklyCount: weeklyRows.length,
-      weeklyUnwatchedEpisodes,
     };
-  }, [library, airingMap]);
+  }, [library]);
 
   const scopedLibrary = useMemo(
     () => library.filter((e) => e.type === scopedMediaType),
@@ -753,11 +741,11 @@ function LibraryPageInner() {
         </div>
       </div>
 
-      {/* 3 Dedicated Library Spaces: Animés | Semaine (Vus / À voir) | Mangas & Manhwas */}
+      {/* 2 Library Spaces: Animés | Mangas & Manhwas */}
       <div
         role="tablist"
         aria-label={t("library.title")}
-        className="grid grid-cols-3 gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-surface/90 border border-white/[0.09] shadow-[0_14px_38px_-18px_rgba(0,0,0,0.75)]"
+        className="grid grid-cols-2 gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-surface/90 border border-white/[0.09] shadow-[0_14px_38px_-18px_rgba(0,0,0,0.75)]"
       >
         {(
           [
@@ -768,19 +756,6 @@ function LibraryPageInner() {
               icon: Tv,
               accent: "text-sky-400",
               badge: spaceStats.animeCount,
-              highlightBadge: false,
-            },
-            {
-              id: "weekly" as const,
-              label: tr("Semaine"),
-              sub: tr("Suivi hebdo · Vus / À voir"),
-              icon: CalendarDays,
-              accent: "text-[#F0B95B]",
-              badge:
-                spaceStats.weeklyUnwatchedEpisodes > 0
-                  ? `+${spaceStats.weeklyUnwatchedEpisodes}`
-                  : spaceStats.weeklyCount,
-              highlightBadge: spaceStats.weeklyUnwatchedEpisodes > 0,
             },
             {
               id: "manga" as const,
@@ -789,7 +764,6 @@ function LibraryPageInner() {
               icon: BookOpen,
               accent: "text-violet-400",
               badge: spaceStats.mangaCount,
-              highlightBadge: false,
             },
           ]
         ).map((space) => {
@@ -825,13 +799,11 @@ function LibraryPageInner() {
                 >
                   <Icon className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4", !active && space.accent)} />
                 </span>
-                {(space.highlightBadge || Number(space.badge) > 0) && (
+                {space.badge > 0 && (
                   <span
                     className={cn(
                       "sm:hidden px-1.5 py-0.2 rounded-full font-mono text-[10px] font-bold shrink-0",
-                      space.highlightBadge
-                        ? "bg-[#F0B95B] text-[#090A0F]"
-                        : active
+                      active
                           ? "bg-white/[0.16] text-white"
                           : "bg-white/[0.06] text-[#8E93A6]"
                     )}
@@ -845,13 +817,11 @@ function LibraryPageInner() {
                   <span className="text-[11px] sm:text-sm font-bold tracking-tight leading-tight sm:truncate">
                     {space.label}
                   </span>
-                  {(space.highlightBadge || Number(space.badge) > 0) && (
+                  {space.badge > 0 && (
                     <span
                       className={cn(
                         "hidden sm:inline-flex px-1.5 py-0.2 rounded-full font-mono text-[10px] font-bold shrink-0",
-                        space.highlightBadge
-                          ? "bg-[#F0B95B] text-[#090A0F]"
-                          : active
+                        active
                             ? "bg-white/[0.16] text-white"
                             : "bg-white/[0.06] text-[#8E93A6]"
                       )}
@@ -869,919 +839,1144 @@ function LibraryPageInner() {
         })}
       </div>
 
-      {sectionTab === "weekly" ? (
-        <LibraryWeeklyTab
-          airingMap={airingMap}
-          loading={airingLoading}
-          onSwitchToAnimeTab={() => handleSwitchSection("anime")}
-        />
-      ) : (
-        <>
-          {/* Reprendre la lecture — strictement filtré sur l'onglet actif (Animés OU Mangas & Manhwas) */}
-          <ContinueWatchingSection embeddedInLibrary mediaTypeFilter={scopedMediaType} />
+      {/* Reprendre la lecture — strictement filtré sur l'onglet actif (Animés OU Mangas & Manhwas) */}
+      <ContinueWatchingSection embeddedInLibrary mediaTypeFilter={scopedMediaType} />
 
-          {/* Category Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-white/[0.07]">
-            {TABS.map((tab) => {
-              const isActive = filters.status === tab.id;
-              const statusDot =
-                tab.id !== "ALL" ? STATUS_CONFIG[tab.id].dot : "bg-white/70";
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => updateFilters({ status: tab.id })}
-                  className={cn(
-                    "relative px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap flex items-center gap-2 transition-colors cursor-pointer",
-                    isActive ? "text-white" : "text-[#8A8FA4] hover:text-[#D9DCE8]"
-                  )}
-                >
-                  <span className={cn("w-1.5 h-1.5 rounded-full", statusDot)} />
-                  <span>
-                    {tab.id === "ALL"
-                      ? t("common.all")
-                      : tStatus(tab.id, scopedMediaType)}
-                  </span>
-              <span
-                className={cn(
-                  "text-[11px] font-mono px-1.5 py-0.5 rounded-md",
-                  isActive
-                    ? "bg-white/[0.12] text-white"
-                    : "bg-white/[0.04] text-[#7D8296]"
-                )}
-              >
-                {counts[tab.id]}
-              </span>
-              {isActive && (
-                <motion.span
-                  layoutId="library-tab-underline"
-                  transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                  className="absolute bottom-0 inset-x-2 h-0.5 bg-accent rounded-full"
-                />
+      {/* Category Tabs */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-white/[0.07]">
+        {TABS.map((tab) => {
+          const isActive = filters.status === tab.id;
+          const statusDot =
+            tab.id !== "ALL" ? STATUS_CONFIG[tab.id].dot : "bg-white/70";
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => updateFilters({ status: tab.id })}
+              className={cn(
+                "relative px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap flex items-center gap-2 transition-colors cursor-pointer",
+                isActive ? "text-white" : "text-[#8A8FA4] hover:text-[#D9DCE8]"
               )}
+            >
+              <span className={cn("w-1.5 h-1.5 rounded-full", statusDot)} />
+              <span>
+                {tab.id === "ALL"
+                  ? t("common.all")
+                  : tStatus(tab.id, scopedMediaType)}
+              </span>
+          <span
+            className={cn(
+              "text-[11px] font-mono px-1.5 py-0.5 rounded-md",
+              isActive
+                ? "bg-white/[0.12] text-white"
+                : "bg-white/[0.04] text-[#7D8296]"
+            )}
+          >
+            {counts[tab.id]}
+          </span>
+          {isActive && (
+            <motion.span
+              layoutId="library-tab-underline"
+              transition={{ type: "spring", stiffness: 400, damping: 32 }}
+              className="absolute bottom-0 inset-x-2 h-0.5 bg-accent rounded-full"
+            />
+          )}
+        </button>
+      );
+    })}
+  </div>
+
+  {/* Streamlined Single-Row Toolbar (Search + Favorites + Filters + Sort + View) */}
+  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+    <div className="relative flex-1 max-w-md">
+      <Search className="w-4 h-4 text-[#74798E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+      <input
+        type="text"
+        value={filters.search}
+        onChange={(e) => updateFilters({ search: e.target.value })}
+        placeholder={t("library.searchPlaceholder")}
+        className="w-full h-12 sm:h-10 pl-10 pr-4 text-ellipsis rounded-xl bg-surface border border-white/[0.08] text-base sm:text-sm text-white placeholder:text-[#656A7E] focus:outline-none focus:border-accent/60"
+      />
+    </div>
+
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={() => {
+          const next = !filters.favoritesOnly;
+          updateFilters({ favoritesOnly: next });
+          if (next) setSortBy("FAVORITE_RANK");
+          else if (sortBy === "FAVORITE_RANK") setSortBy("UPDATED");
+        }}
+        className={cn(
+          "inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border text-xs font-medium transition-all cursor-pointer",
+          filters.favoritesOnly
+            ? "bg-accent/18 border-accent/45 text-accent-soft"
+            : "bg-surface border-white/[0.08] text-[#9A9EAE] hover:text-white"
+        )}
+      >
+        <Heart className={cn("w-3.5 h-3.5", filters.favoritesOnly && "fill-current")} />
+        <span>
+          {t("library.favoritesOnly")} ({scopedFavoritesCount})
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setShowAdvancedFilters((v) => !v)}
+        className={cn(
+          "inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border text-xs font-medium transition-all cursor-pointer",
+          showAdvancedFilters || activeAdvancedCount > 0
+            ? "bg-accent/18 border-accent/45 text-accent-soft"
+            : "bg-surface border-white/[0.08] text-[#C8CCE0] hover:text-white"
+        )}
+      >
+        <Filter className="w-3.5 h-3.5" />
+        <span>{t("library.filters")}</span>
+        {activeAdvancedCount > 0 && (
+          <span className="px-1.5 py-0.2 rounded-full bg-accent text-accent-fg font-mono text-[10px] font-bold">
+            {activeAdvancedCount}
+          </span>
+        )}
+      </button>
+
+      <LuxurySelect
+        value={sortBy}
+        onChange={(val) => setSortBy(val as LibrarySortKey)}
+        options={librarySorts}
+        defaultValue="UPDATED"
+        align="right"
+        className="flex-1 sm:flex-none min-w-[155px] sm:w-44"
+      />
+
+      {/* Clean 2-Mode View Switch: Grille / Liste */}
+      <div className="inline-flex items-center p-1 rounded-xl bg-surface border border-white/[0.08]">
+        {(
+          [
+            { id: "grid", label: tr("Vue grille"), icon: LayoutGrid },
+            { id: "list", label: tr("Vue liste"), icon: ListIcon },
+          ] as const
+        ).map((mode) => {
+          const Icon = mode.icon;
+          return (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => setView(mode.id)}
+              aria-label={mode.label}
+              title={mode.label}
+              className={cn(
+                "w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer",
+                view === mode.id
+                  ? "bg-white/[0.12] text-white"
+                  : "text-[#7D8296] hover:text-white"
+              )}
+            >
+              <Icon className="w-4 h-4" />
             </button>
           );
         })}
       </div>
+    </div>
+  </div>
 
-      {/* Streamlined Single-Row Toolbar (Search + Favorites + Filters + Sort + View) */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-[#74798E] absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={filters.search}
-            onChange={(e) => updateFilters({ search: e.target.value })}
-            placeholder={t("library.searchPlaceholder")}
-            className="w-full h-12 sm:h-10 pl-10 pr-4 text-ellipsis rounded-xl bg-surface border border-white/[0.08] text-base sm:text-sm text-white placeholder:text-[#656A7E] focus:outline-none focus:border-accent/60"
-          />
-        </div>
+  {/* Frosted Glass Filter Studio (ZERO native <select>, tactile pills + LuxurySelect) */}
+  <AnimatePresence initial={false}>
+    {showAdvancedFilters && (
+      <motion.div
+        initial={{ opacity: 0, y: -8, scale: 0.99 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: -6, scale: 0.99 }}
+        transition={{ duration: 0.22, ease: CINEMA_EASE }}
+        className="relative rounded-2xl card-surface border border-white/[0.11] ring-1 ring-inset ring-white/[0.04] p-4 sm:p-5 space-y-5 shadow-[0_24px_60px_rgba(0,0,0,0.45)] overflow-visible"
+      >
+        {/* Subtle top ambient accent sheen */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/55 to-transparent"
+        />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              const next = !filters.favoritesOnly;
-              updateFilters({ favoritesOnly: next });
-              if (next) setSortBy("FAVORITE_RANK");
-              else if (sortBy === "FAVORITE_RANK") setSortBy("UPDATED");
-            }}
-            className={cn(
-              "inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border text-xs font-medium transition-all cursor-pointer",
-              filters.favoritesOnly
-                ? "bg-accent/18 border-accent/45 text-accent-soft"
-                : "bg-surface border-white/[0.08] text-[#9A9EAE] hover:text-white"
-            )}
-          >
-            <Heart className={cn("w-3.5 h-3.5", filters.favoritesOnly && "fill-current")} />
-            <span>
-              {t("library.favoritesOnly")} ({scopedFavoritesCount})
+        {/* Filter Studio Header */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="w-7 h-7 rounded-lg bg-accent/15 border border-accent/35 flex items-center justify-center text-accent-soft">
+              <SlidersHorizontal className="w-3.5 h-3.5" />
             </span>
-          </button>
+            <div>
+              <p className="text-xs font-semibold text-white">
+                {tr("Affiner ma bibliothèque")}
+              </p>
+              <p className="text-[11px] text-[#858A9E]">
+                {filtered.length.toLocaleString(locale)} {t("common.titles")}
+              </p>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => setShowAdvancedFilters((v) => !v)}
-            className={cn(
-              "inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border text-xs font-medium transition-all cursor-pointer",
-              showAdvancedFilters || activeAdvancedCount > 0
-                ? "bg-accent/18 border-accent/45 text-accent-soft"
-                : "bg-surface border-white/[0.08] text-[#C8CCE0] hover:text-white"
+          <div className="flex items-center gap-2">
+            {(activeAdvancedCount > 0 || filters.favoritesOnly || filters.search) && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-accent/14 hover:bg-accent/25 border border-accent/35 text-xs font-medium text-accent-soft hover:text-white transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>{tr("Réinitialiser")}</span>
+              </button>
             )}
-          >
-            <Filter className="w-3.5 h-3.5" />
-            <span>{t("library.filters")}</span>
-            {activeAdvancedCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-accent text-accent-fg font-mono text-[10px] font-bold">
-                {activeAdvancedCount}
-              </span>
-            )}
-          </button>
-
-          <LuxurySelect
-            value={sortBy}
-            onChange={(val) => setSortBy(val as LibrarySortKey)}
-            options={librarySorts}
-            defaultValue="UPDATED"
-            align="right"
-            className="flex-1 sm:flex-none min-w-[155px] sm:w-44"
-          />
-
-          {/* Clean 2-Mode View Switch: Grille / Liste */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-surface border border-white/[0.08]">
-            {(
-              [
-                { id: "grid", label: tr("Vue grille"), icon: LayoutGrid },
-                { id: "list", label: tr("Vue liste"), icon: ListIcon },
-              ] as const
-            ).map((mode) => {
-              const Icon = mode.icon;
-              return (
-                <button
-                  key={mode.id}
-                  type="button"
-                  onClick={() => setView(mode.id)}
-                  aria-label={mode.label}
-                  title={mode.label}
-                  className={cn(
-                    "w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer",
-                    view === mode.id
-                      ? "bg-white/[0.12] text-white"
-                      : "text-[#7D8296] hover:text-white"
-                  )}
-                >
-                  <Icon className="w-4 h-4" />
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              onClick={() => setShowAdvancedFilters(false)}
+              aria-label={t("common.close")}
+              className="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-[#9A9EAE] hover:text-white transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
-      </div>
 
-      {/* Frosted Glass Filter Studio (ZERO native <select>, tactile pills + LuxurySelect) */}
-      <AnimatePresence initial={false}>
-        {showAdvancedFilters && (
-          <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.99 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.99 }}
-            transition={{ duration: 0.22, ease: CINEMA_EASE }}
-            className="relative rounded-2xl card-surface border border-white/[0.11] ring-1 ring-inset ring-white/[0.04] p-4 sm:p-5 space-y-5 shadow-[0_24px_60px_rgba(0,0,0,0.45)] overflow-visible"
-          >
-            {/* Subtle top ambient accent sheen */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/55 to-transparent"
-            />
-
-            {/* Filter Studio Header */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="w-7 h-7 rounded-lg bg-accent/15 border border-accent/35 flex items-center justify-center text-accent-soft">
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                </span>
-                <div>
-                  <p className="text-xs font-semibold text-white">
-                    {tr("Affiner ma bibliothèque")}
-                  </p>
-                  <p className="text-[11px] text-[#858A9E]">
-                    {filtered.length.toLocaleString(locale)} {t("common.titles")}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {(activeAdvancedCount > 0 || filters.favoritesOnly || filters.search) && (
+        {/* Row 1: Tactile 1-Click Quick Pills (Note personnelle + Progression) */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
+          {/* Personal Score Quick Pills */}
+          <div className="xl:col-span-6 rounded-xl bg-obsidian/70 border border-white/[0.07] p-3.5 space-y-2.5">
+            <span className="text-[11px] font-medium text-[#9A9EAE] flex items-center gap-1.5">
+              <Star className="w-3.5 h-3.5 text-[#F0B95B] fill-[#F0B95B]" />
+              <span>{tr("Note personnelle")}</span>
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {scorePills.map((opt) => {
+                const active = filters.scoreFilter === opt.id;
+                return (
                   <button
+                    key={opt.id}
                     type="button"
-                    onClick={resetAllFilters}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-accent/14 hover:bg-accent/25 border border-accent/35 text-xs font-medium text-accent-soft hover:text-white transition-colors cursor-pointer"
+                    onClick={() => updateFilters({ scoreFilter: opt.id })}
+                    className={cn(
+                      "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer inline-flex items-center gap-1",
+                      active
+                        ? "bg-[#F0B95B] text-[#090A0F] border-[#F0B95B] shadow-[0_6px_18px_rgba(240,185,91,0.32)]"
+                        : "bg-white/[0.03] border-white/[0.08] text-[#B8BCCB] hover:text-white hover:border-white/[0.18]"
+                    )}
                   >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>{tr("Réinitialiser")}</span>
+                    {opt.id !== "ALL" && opt.id !== "UNRATED" && (
+                      <Star className="w-3 h-3 fill-current" />
+                    )}
+                    <span>{opt.id === "ALL" ? t("common.all") : opt.short}</span>
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShowAdvancedFilters(false)}
-                  aria-label={t("common.close")}
-                  className="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-[#9A9EAE] hover:text-white transition-colors cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
+                );
+              })}
             </div>
+          </div>
 
-            {/* Row 1: Tactile 1-Click Quick Pills (Note personnelle + Progression) */}
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-              {/* Personal Score Quick Pills */}
-              <div className="xl:col-span-6 rounded-xl bg-obsidian/70 border border-white/[0.07] p-3.5 space-y-2.5">
-                <span className="text-[11px] font-medium text-[#9A9EAE] flex items-center gap-1.5">
-                  <Star className="w-3.5 h-3.5 text-[#F0B95B] fill-[#F0B95B]" />
-                  <span>{tr("Note personnelle")}</span>
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {scorePills.map((opt) => {
-                    const active = filters.scoreFilter === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => updateFilters({ scoreFilter: opt.id })}
-                        className={cn(
-                          "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer inline-flex items-center gap-1",
-                          active
-                            ? "bg-[#F0B95B] text-[#090A0F] border-[#F0B95B] shadow-[0_6px_18px_rgba(240,185,91,0.32)]"
-                            : "bg-white/[0.03] border-white/[0.08] text-[#B8BCCB] hover:text-white hover:border-white/[0.18]"
-                        )}
-                      >
-                        {opt.id !== "ALL" && opt.id !== "UNRATED" && (
-                          <Star className="w-3 h-3 fill-current" />
-                        )}
-                        <span>{opt.id === "ALL" ? t("common.all") : opt.short}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Progress Quick Pills */}
-              <div className="xl:col-span-6 rounded-xl bg-obsidian/70 border border-white/[0.07] p-3.5 space-y-2.5">
-                <span className="text-[11px] font-medium text-[#9A9EAE] flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>{tr("Progression")}</span>
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {progressPills.map((opt) => {
-                    const active = filters.progressFilter === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => updateFilters({ progressFilter: opt.id })}
-                        className={cn(
-                          "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer",
-                          active
-                            ? "bg-accent text-accent-fg border-accent shadow-accent"
-                            : "bg-white/[0.03] border-white/[0.08] text-[#B8BCCB] hover:text-white hover:border-white/[0.18]"
-                        )}
-                      >
-                        {opt.id === "ALL" ? t("common.all") : opt.short}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+          {/* Progress Quick Pills */}
+          <div className="xl:col-span-6 rounded-xl bg-obsidian/70 border border-white/[0.07] p-3.5 space-y-2.5">
+            <span className="text-[11px] font-medium text-[#9A9EAE] flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{tr("Progression")}</span>
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {progressPills.map((opt) => {
+                const active = filters.progressFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => updateFilters({ progressFilter: opt.id })}
+                    className={cn(
+                      "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer",
+                      active
+                        ? "bg-accent text-accent-fg border-accent shadow-accent"
+                        : "bg-white/[0.03] border-white/[0.08] text-[#B8BCCB] hover:text-white hover:border-white/[0.18]"
+                    )}
+                  >
+                    {opt.id === "ALL" ? t("common.all") : opt.short}
+                  </button>
+                );
+              })}
             </div>
+          </div>
+        </div>
 
-            {/* Era & Year Categories Quick Pills */}
-            <div className="rounded-xl bg-obsidian/70 border border-white/[0.07] p-3.5 space-y-2.5">
-              <span className="text-[11px] font-medium text-[#9A9EAE] flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-accent" />
-                <span>{yearCopy.sectionTitle}</span>
-              </span>
-              <div className="flex items-center gap-1.5 overflow-x-auto touch-rail no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        {/* Era & Year Categories Quick Pills */}
+        <div className="rounded-xl bg-obsidian/70 border border-white/[0.07] p-3.5 space-y-2.5">
+          <span className="text-[11px] font-medium text-[#9A9EAE] flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-accent" />
+            <span>{yearCopy.sectionTitle}</span>
+          </span>
+          <div className="flex items-center gap-1.5 overflow-x-auto touch-rail no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <button
+              type="button"
+              onClick={() => updateFilters({ year: "ALL" })}
+              className={cn(
+                "px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition-all cursor-pointer",
+                filters.year === "ALL"
+                  ? "bg-accent text-accent-fg border-accent shadow-accent"
+                  : "bg-white/[0.03] border-white/[0.08] text-[#B8BCCB] hover:text-white hover:border-white/[0.18]"
+              )}
+            >
+              {yearCopy.allShort}
+            </button>
+            {yearEraOptions.map((era) => {
+              const active = filters.year === era.id;
+              return (
                 <button
+                  key={era.id}
                   type="button"
-                  onClick={() => updateFilters({ year: "ALL" })}
+                  title={era.hint}
+                  onClick={() => updateFilters({ year: active ? "ALL" : era.id })}
                   className={cn(
                     "px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition-all cursor-pointer",
-                    filters.year === "ALL"
+                    active
                       ? "bg-accent text-accent-fg border-accent shadow-accent"
                       : "bg-white/[0.03] border-white/[0.08] text-[#B8BCCB] hover:text-white hover:border-white/[0.18]"
                   )}
                 >
-                  {yearCopy.allShort}
+                  {era.label}
                 </button>
-                {yearEraOptions.map((era) => {
-                  const active = filters.year === era.id;
-                  return (
-                    <button
-                      key={era.id}
-                      type="button"
-                      title={era.hint}
-                      onClick={() => updateFilters({ year: active ? "ALL" : era.id })}
-                      className={cn(
-                        "px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition-all cursor-pointer",
-                        active
-                          ? "bg-accent text-accent-fg border-accent shadow-accent"
-                          : "bg-white/[0.03] border-white/[0.08] text-[#B8BCCB] hover:text-white hover:border-white/[0.18]"
-                      )}
-                    >
-                      {era.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Row 2: Custom Frosted Glass LuxurySelect Dropdowns (with counts, icons & search!) */}
-            <div
-              className={cn(
-                "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3",
-                collections.length > 0 ? "xl:grid-cols-6" : "xl:grid-cols-5"
-              )}
-            >
-              <LuxurySelect
-                label={tr("Genre")}
-                value={filters.genre}
-                onChange={(val) => updateFilters({ genre: val })}
-                options={filterOptions.genreOptions}
-                icon={Tag}
-                searchPlaceholder={tr("Chercher un genre...")}
-              />
-
-              <LuxurySelect
-                label={yearCopy.sectionTitle}
-                value={filters.year}
-                onChange={(val) => updateFilters({ year: val })}
-                options={filterOptions.yearOptions}
-                icon={Calendar}
-                columns={4}
-              />
-
-              <LuxurySelect
-                label={tr("Saison")}
-                value={filters.season}
-                onChange={(val) => updateFilters({ season: val })}
-                options={librarySeasonOptions}
-                icon={Sparkles}
-              />
-
-              <LuxurySelect
-                label={tr("Studio / Auteur")}
-                value={filters.studio}
-                onChange={(val) => updateFilters({ studio: val })}
-                options={filterOptions.studioOptions}
-                icon={Building2}
-                searchPlaceholder={tr("Chercher un studio...")}
-              />
-
-              <LuxurySelect
-                label={tr("Format")}
-                value={filters.format}
-                onChange={(val) => updateFilters({ format: val })}
-                options={filterOptions.formatOptions}
-                icon={Layers}
-                align={collections.length === 0 ? "right" : "left"}
-              />
-
-              {collections.length > 0 && (
-                <LuxurySelect
-                  label={tr("Collection")}
-                  value={filters.collectionId}
-                  onChange={(val) => updateFilters({ collectionId: val })}
-                  options={filterOptions.collectionOptions}
-                  icon={FolderHeart}
-                  align="right"
-                />
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Active Filter Chips Bar (always visible when any advanced filter is active!) */}
-      <AnimatePresence>
-        {activeAdvancedCount > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            className="flex flex-wrap items-center gap-2"
-          >
-            <span className="text-[11px] font-medium text-[#7D8296]">{tr("Filtres actifs :")}</span>
-
-            {filters.genre !== "ALL" && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/18 border border-accent/40 text-xs font-medium text-white">
-                <Tag className="w-3 h-3 text-accent-soft" />
-                <span>{tGenre(filters.genre)}</span>
-                <button
-                  type="button"
-                  onClick={() => updateFilters({ genre: "ALL" })}
-                  aria-label={tr("Retirer")}
-                  className="text-accent-soft hover:text-white cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {filters.year !== "ALL" && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/[0.15] text-xs font-mono text-white">
-                <Calendar className="w-3 h-3 text-accent-soft" />
-                <span>{getYearFilterLabel(filters.year, contentLanguage)}</span>
-                <button
-                  type="button"
-                  onClick={() => updateFilters({ year: "ALL" })}
-                  aria-label={tr("Retirer")}
-                  className="text-[#9A9EAE] hover:text-white cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {filters.season !== "ALL" && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/[0.15] text-xs text-white">
-                <span>{tSeason(filters.season)}</span>
-                <button
-                  type="button"
-                  onClick={() => updateFilters({ season: "ALL" })}
-                  aria-label={tr("Retirer")}
-                  className="text-[#9A9EAE] hover:text-white cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {filters.studio !== "ALL" && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/[0.15] text-xs text-white">
-                <Building2 className="w-3 h-3 text-sky-400" />
-                <span>{filters.studio}</span>
-                <button
-                  type="button"
-                  onClick={() => updateFilters({ studio: "ALL" })}
-                  aria-label={tr("Retirer")}
-                  className="text-[#9A9EAE] hover:text-white cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {filters.format !== "ALL" && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/[0.15] text-xs text-white">
-                <span>{tFormat(filters.format)}</span>
-                <button
-                  type="button"
-                  onClick={() => updateFilters({ format: "ALL" })}
-                  aria-label={tr("Retirer")}
-                  className="text-[#9A9EAE] hover:text-white cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {filters.scoreFilter !== "ALL" && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F0B95B]/16 border border-[#F0B95B]/40 text-xs font-mono text-[#F0B95B]">
-                <span>
-                  {scorePills.find((s) => s.id === filters.scoreFilter)?.label ??
-                    filters.scoreFilter}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => updateFilters({ scoreFilter: "ALL" })}
-                  aria-label={tr("Retirer")}
-                  className="hover:text-white cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {filters.progressFilter !== "ALL" && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/16 border border-emerald-400/40 text-xs text-emerald-200">
-                <span>
-                  {progressPills.find((p) => p.id === filters.progressFilter)?.label ??
-                    filters.progressFilter}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => updateFilters({ progressFilter: "ALL" })}
-                  aria-label={tr("Retirer")}
-                  className="hover:text-white cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {filters.collectionId !== "ALL" && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/18 border border-violet-400/40 text-xs text-violet-100">
-                <FolderHeart className="w-3 h-3 text-violet-300" />
-                <span>
-                  {collections.find((c) => c.id === filters.collectionId)?.name ?? tr("Collection")}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => updateFilters({ collectionId: "ALL" })}
-                  aria-label={tr("Retirer")}
-                  className="text-violet-300 hover:text-white cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            <button
-              type="button"
-              onClick={resetAllFilters}
-              className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium text-accent-soft hover:text-white hover:bg-accent/18 transition-colors cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>{tr("Tout effacer")}</span>
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Quick Collection Pills Row (when collections exist) */}
-      {collections.length > 0 && !managingCollections && (
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <button
-            type="button"
-            onClick={() => updateFilters({ collectionId: "ALL" })}
-            className={cn(
-              "px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer",
-              filters.collectionId === "ALL"
-                ? "bg-white text-[#090A0F] border-white"
-                : "bg-surface border-white/[0.08] text-[#9A9EAE] hover:text-white"
-            )}
-          >
-            {tr("Toute la bibliothèque")}
-          </button>
-          {collections.map((col) => {
-            const active = filters.collectionId === col.id;
-            return (
-              <button
-                key={col.id}
-                type="button"
-                onClick={() =>
-                  updateFilters({ collectionId: active ? "ALL" : col.id })
-                }
-                className={cn(
-                  "px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer transition-colors",
-                  active
-                    ? "bg-accent/20 border-accent/55 text-white"
-                    : "bg-surface border-white/[0.08] text-[#C8CCE0] hover:text-white"
-                )}
-              >
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: col.color }}
-                />
-                <span>{col.name}</span>
-                <span className="font-mono text-[10px] opacity-75">
-                  ({col.mediaIds.length})
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Inline Interactive Collections Manager */}
-      {managingCollections && (
-        <CollectionsManagerPanel
-          activeCollectionId={filters.collectionId}
-          onSelectCollection={(id) => updateFilters({ collectionId: id })}
-          onClose={() => setManagingCollections(false)}
-        />
-      )}
-
-      {/* Inline Interactive Top Favorites Organizer (#1 -> last) */}
-      {organizingFavorites && (
-        <div className="rounded-3xl card-surface border border-rose-500/25 p-5 sm:p-6">
-          <FavoritesOrganizer
-            editable
-            defaultEditMode
-            title={tr("Mon Top Favoris")}
-          />
-        </div>
-      )}
-
-      {/* Empty State */}
-      {filtered.length === 0 ? (
-        <div className="rounded-2xl card-surface py-16 px-6 text-center space-y-3">
-          <Sparkles className="w-8 h-8 text-[#52576B] mx-auto" />
-          <h3 className="text-base font-semibold text-white">
-            {t("library.emptyTitle")}
-          </h3>
-          <p className="text-sm text-[#868B9F] max-w-md mx-auto">
-            {t("library.emptySub")}
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            {(activeAdvancedCount > 0 || filters.favoritesOnly || filters.search || filters.status !== "ALL") && (
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white cursor-pointer"
-              >
-                {t("discover.resetFilters")}
-              </button>
-            )}
-            <Link
-              href={scopedMediaType === "MANGA" ? "/discover?type=MANGA" : "/discover"}
-              className="px-5 py-2 rounded-full bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold transition-colors"
-            >
-              {t("library.exploreCatalog")}
-            </Link>
-          </div>
-        </div>
-      ) : view === "grid" ? (
-        /* GRID VIEW */
-        <div className="space-y-6">
-          <div className={cn("grid gap-4 sm:gap-5", gridColsClass)}>
-            {visibleEntries.map((entry, i) => {
-              const cfg = STATUS_CONFIG[entry.status];
-              const liveAiring = computeLiveAiringMetrics(entry, airingMap.get(entry.mediaId));
-              const displayTotalUnits = liveAiring?.totalKnown ?? entry.totalUnits;
-              const exactPct = liveAiring ? liveAiring.watchedPct : getProgressPercent(entry);
-              const barPct = exactPct ?? Math.min(85, Math.max(8, entry.progress * 3));
-              const airedBarPct = liveAiring?.airedPct ?? null;
-              const unit = entry.type === "MANGA" ? t("common.chShort") : t("common.epShort");
-              const atCap = Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
-
-              return (
-                <MediaLongPressBox key={entry.mediaId} media={entry} className="group h-full">
-                  <div
-                    className="shiori-card-enter h-full rounded-2xl overflow-hidden isolate card-surface group-hover:border-white/[0.18] group-hover:-translate-y-1 group-hover:shadow-[0_18px_38px_rgba(0,0,0,0.58)] transition-[transform,border-color,box-shadow] duration-200 ease-out flex flex-col"
-                    style={{ "--shiori-delay": `${(i % 12) * 30}ms` } as React.CSSProperties}
-                  >
-                    <div
-                      className={cn(
-                        "relative bg-[#131621] overflow-hidden isolate",
-                        displayPrefs.posterSize === "large" ? "h-44" : isCompactDensity ? "h-28" : "h-36"
-                      )}
-                    >
-                      <Link href={`/media/${entry.mediaId}`} className="block w-full h-full">
-                        <img
-                          src={entry.bannerImage || entry.coverImage}
-                          alt={entry.title}
-                          loading="lazy"
-                          decoding="async"
-                          className="relative z-0 w-full h-full object-cover opacity-72 group-hover:scale-[1.06] transition-transform duration-500 ease-out"
-                        />
-                        <div className="absolute inset-0 z-[1] bg-gradient-to-t from-surface via-surface/45 to-black/25 pointer-events-none" />
-                      </Link>
-
-                      <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 pointer-events-none">
-                        {sortBy === "FAVORITE_RANK" && favoriteRankMap.has(entry.mediaId) && (
-                          <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#FDE047] to-[#F0B95B] text-[#090A0F] font-mono text-[10.5px] font-extrabold shadow">
-                            #{favoriteRankMap.get(entry.mediaId)}
-                          </span>
-                        )}
-                        <span
-                          className={cn(
-                            "px-2.5 py-0.5 rounded-full border bg-[#0A0C14]/90 text-[10.5px] font-semibold flex items-center gap-1.5",
-                            cfg.border,
-                            cfg.color
-                          )}
-                        >
-                          <span className={cn("w-1.5 h-1.5 rounded-full", cfg.dot)} />
-                          {tStatus(entry.status, entry.type)}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => toggleFavorite(entry.mediaId)}
-                        aria-label={tr("Coup de cœur")}
-                        className={cn(
-                          "absolute top-3 right-3 z-10 w-8 h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer active:scale-90",
-                          entry.isFavorite
-                            ? "bg-[#2A1015]/95 border-accent/55 text-accent-soft"
-                            : "bg-[#0A0C14]/88 border-white/15 text-white/75 hover:text-white"
-                        )}
-                      >
-                        <Heart className={cn("w-3.5 h-3.5", entry.isFavorite && "fill-current")} />
-                      </button>
-
-                      <div className="absolute bottom-2.5 left-3.5 right-3.5 z-10 flex items-end justify-between pointer-events-none">
-                        <img
-                          src={entry.coverImage}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          className="w-12 h-16 rounded-lg object-cover border border-white/20 shadow-lg"
-                        />
-                        {entry.score !== null && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0A0C14]/92 border border-[#F0B95B]/35 font-mono text-xs font-semibold text-[#F0B95B]">
-                            <Star className="w-3 h-3 fill-current" />
-                            {entry.score.toFixed(1)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div
-                      className={cn(
-                        "flex-1 flex flex-col justify-between gap-3",
-                        isCompactDensity ? "p-3" : "p-4"
-                      )}
-                    >
-                      <div>
-                        <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-[#7D8296] uppercase mb-1">
-                          {entry.type === "MANGA" ? (
-                            <BookOpen className="w-3 h-3 text-violet-400" />
-                          ) : (
-                            <Tv className="w-3 h-3 text-sky-400" />
-                          )}
-                          <span>{entry.format ? tFormat(entry.format) : entry.type}</span>
-                          {entry.seasonYear && <span>· {entry.seasonYear}</span>}
-                          {entry.notes && (
-                            <span title={entry.notes} className="ml-auto text-kinpaku">
-                              <StickyNote className="w-3 h-3" />
-                            </span>
-                          )}
-                        </div>
-                        <Link
-                          href={`/media/${entry.mediaId}`}
-                          className="text-sm font-semibold text-[#F4F3EE] hover:text-accent-hover transition-colors line-clamp-2 leading-snug"
-                        >
-                          {entry.title}
-                        </Link>
-                        {entry.notes && (
-                          <p className="text-[11px] text-[#8E93A6] line-clamp-1 mt-1 italic">
-                            « {entry.notes} »
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="space-y-2">
-                        {liveAiring && liveAiring.latestAiredEpisode > 0 && (
-                          liveAiring.behindCount > 0 ? (
-                            <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-gradient-to-r from-accent/15 to-[#F0B95B]/15 border border-[#F0B95B]/40 text-[10.5px] font-semibold text-[#FDE68A]">
-                              <span className="inline-flex items-center gap-1.5 truncate">
-                                <Radio className="w-3 h-3 text-[#F0B95B] shrink-0 animate-pulse" />
-                                <span className="truncate">
-                                  {displayTotalUnits
-                                    ? tr("Ép. {aired}/{total} sorti", {
-                                        aired: liveAiring.latestAiredEpisode,
-                                        total: displayTotalUnits,
-                                      })
-                                    : tr("Ép. {aired} sorti", {
-                                        aired: liveAiring.latestAiredEpisode,
-                                      })}
-                                </span>
-                              </span>
-                              <span className="font-mono text-[#F0B95B] shrink-0">
-                                +{liveAiring.behindCount} {tr("à voir")}
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-emerald-500/12 border border-emerald-400/30 text-[10.5px] font-semibold text-emerald-300">
-                              <span className="inline-flex items-center gap-1.5 truncate">
-                                <CheckCircle2 className="w-3 h-3 shrink-0" />
-                                <span className="truncate">
-                                  {displayTotalUnits
-                                    ? tr("À jour · Ép. {aired}/{total}", {
-                                        aired: liveAiring.latestAiredEpisode,
-                                        total: displayTotalUnits,
-                                      })
-                                    : tr("À jour · Ép. {aired}", {
-                                        aired: liveAiring.latestAiredEpisode,
-                                      })}
-                                </span>
-                              </span>
-                            </div>
-                          )
-                        )}
-
-                        <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                          <span className="text-[#B6BAC9] truncate">
-                            {unit} <strong className="text-white"><ProgressPop value={entry.progress} /></strong>
-                            {liveAiring && liveAiring.latestAiredEpisode > 0 ? (
-                              <>
-                                {`/${liveAiring.latestAiredEpisode}`}
-                                {displayTotalUnits && displayTotalUnits > liveAiring.latestAiredEpisode && (
-                                  <span className="ml-1 text-[10.5px] text-[#7D8296]">
-                                    ({tr("fin à {n} ép.", { n: displayTotalUnits })})
-                                  </span>
-                                )}
-                              </>
-                            ) : displayTotalUnits ? (
-                              `/${displayTotalUnits}`
-                            ) : (
-                              "/?"
-                            )}
-                            {entry.type === "MANGA" &&
-                              ((entry.progressVolumes ?? 0) > 0 || entry.totalVolumes) && (
-                                <span className="ml-1.5 text-violet-300">
-                                  · {tr("Tome")} {entry.progressVolumes ?? 0}
-                                  {entry.totalVolumes ? `/${entry.totalVolumes}` : ""}
-                                </span>
-                              )}
-                          </span>
-                          <span className="text-[11px] text-[#7D8296] shrink-0">
-                            {exactPct !== null ? `${exactPct}%` : t("home.inProgress")}
-                          </span>
-                        </div>
-
-                        <div className="relative h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
-                          {airedBarPct !== null && airedBarPct > barPct && (
-                            <div
-                              style={{ width: `${airedBarPct}%` }}
-                              className="absolute inset-y-0 left-0 rounded-full bg-[#F0B95B]/35 transition-all duration-300"
-                            />
-                          )}
-                          <ProgressFill pct={barPct} />
-                        </div>
-
-                        <div className="flex items-center gap-2 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => incrementProgress(entry.mediaId, -1)}
-                            disabled={entry.progress <= 0}
-                            aria-label="-1"
-                            className="w-8 h-8 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] disabled:opacity-35 border border-white/[0.08] flex items-center justify-center text-white cursor-pointer"
-                          >
-                            <Minus className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => incrementProgress(entry.mediaId, 1)}
-                            disabled={atCap}
-                            className="flex-1 h-8 px-2 rounded-xl bg-white/[0.06] hover:bg-accent disabled:opacity-40 border border-white/[0.09] hover:border-accent text-xs font-semibold text-white hover:text-accent-fg flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
-                          >
-                            <Plus className="w-3.5 h-3.5 shrink-0" />
-                            <span>+1 {unit}</span>
-                          </button>
-                          {entry.type === "MANGA" && (
-                            <button
-                              type="button"
-                              onClick={() => incrementVolumeProgress(entry.mediaId, 1)}
-                              disabled={Boolean(
-                                entry.totalVolumes &&
-                                  (entry.progressVolumes ?? 0) >= entry.totalVolumes
-                              )}
-                              title={tr("+1 tome")}
-                              className="h-8 px-2 rounded-xl bg-violet-500/16 hover:bg-violet-500/30 disabled:opacity-40 border border-violet-400/35 text-[11px] font-mono font-semibold text-violet-200 flex items-center justify-center gap-0.5 whitespace-nowrap transition-colors cursor-pointer"
-                            >
-                              {tr("+1 tome")}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => openQuickEdit(entry)}
-                            title={tr("Éditer & collections")}
-                            className="w-8 h-8 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center text-[#B2B6C6] hover:text-white cursor-pointer"
-                          >
-                            <SlidersHorizontal className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </MediaLongPressBox>
               );
             })}
           </div>
         </div>
-      ) : view === "list" ? (
-        /* LIST VIEW */
-        <div className="rounded-2xl card-surface overflow-hidden divide-y divide-white/[0.06]">
-          {visibleEntries.map((entry) => {
-            const cfg = STATUS_CONFIG[entry.status];
-            const liveAiring = computeLiveAiringMetrics(entry, airingMap.get(entry.mediaId));
-            const displayTotalUnits = liveAiring?.totalKnown ?? entry.totalUnits;
-            const unit = entry.type === "MANGA" ? t("common.chShort") : t("common.epShort");
-            const atCap = Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
 
-            return (
-              <MediaLongPressBox
-                key={entry.mediaId}
-                media={entry}
-                className={cn(
-                  "flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4 hover:bg-white/[0.03] transition-colors",
-                  isCompactDensity ? "p-2.5 sm:px-4" : "p-3.5 sm:px-5"
-                )}
+        {/* Row 2: Custom Frosted Glass LuxurySelect Dropdowns (with counts, icons & search!) */}
+        <div
+          className={cn(
+            "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3",
+            collections.length > 0 ? "xl:grid-cols-6" : "xl:grid-cols-5"
+          )}
+        >
+          <LuxurySelect
+            label={tr("Genre")}
+            value={filters.genre}
+            onChange={(val) => updateFilters({ genre: val })}
+            options={filterOptions.genreOptions}
+            icon={Tag}
+            searchPlaceholder={tr("Chercher un genre...")}
+          />
+
+          <LuxurySelect
+            label={yearCopy.sectionTitle}
+            value={filters.year}
+            onChange={(val) => updateFilters({ year: val })}
+            options={filterOptions.yearOptions}
+            icon={Calendar}
+            columns={4}
+          />
+
+          <LuxurySelect
+            label={tr("Saison")}
+            value={filters.season}
+            onChange={(val) => updateFilters({ season: val })}
+            options={librarySeasonOptions}
+            icon={Sparkles}
+          />
+
+          <LuxurySelect
+            label={tr("Studio / Auteur")}
+            value={filters.studio}
+            onChange={(val) => updateFilters({ studio: val })}
+            options={filterOptions.studioOptions}
+            icon={Building2}
+            searchPlaceholder={tr("Chercher un studio...")}
+          />
+
+          <LuxurySelect
+            label={tr("Format")}
+            value={filters.format}
+            onChange={(val) => updateFilters({ format: val })}
+            options={filterOptions.formatOptions}
+            icon={Layers}
+            align={collections.length === 0 ? "right" : "left"}
+          />
+
+          {collections.length > 0 && (
+            <LuxurySelect
+              label={tr("Collection")}
+              value={filters.collectionId}
+              onChange={(val) => updateFilters({ collectionId: val })}
+              options={filterOptions.collectionOptions}
+              icon={FolderHeart}
+              align="right"
+            />
+          )}
+        </div>
+      </motion.div>
+    )}
+  </AnimatePresence>
+
+  {/* Active Filter Chips Bar (always visible when any advanced filter is active!) */}
+  <AnimatePresence>
+    {activeAdvancedCount > 0 && (
+      <motion.div
+        initial={{ opacity: 0, y: -4 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -4 }}
+        className="flex flex-wrap items-center gap-2"
+      >
+        <span className="text-[11px] font-medium text-[#7D8296]">{tr("Filtres actifs :")}</span>
+
+        {filters.genre !== "ALL" && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/18 border border-accent/40 text-xs font-medium text-white">
+            <Tag className="w-3 h-3 text-accent-soft" />
+            <span>{tGenre(filters.genre)}</span>
+            <button
+              type="button"
+              onClick={() => updateFilters({ genre: "ALL" })}
+              aria-label={tr("Retirer")}
+              className="text-accent-soft hover:text-white cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+        )}
+
+        {filters.year !== "ALL" && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/[0.15] text-xs font-mono text-white">
+            <Calendar className="w-3 h-3 text-accent-soft" />
+            <span>{getYearFilterLabel(filters.year, contentLanguage)}</span>
+            <button
+              type="button"
+              onClick={() => updateFilters({ year: "ALL" })}
+              aria-label={tr("Retirer")}
+              className="text-[#9A9EAE] hover:text-white cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+        )}
+
+        {filters.season !== "ALL" && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/[0.15] text-xs text-white">
+            <span>{tSeason(filters.season)}</span>
+            <button
+              type="button"
+              onClick={() => updateFilters({ season: "ALL" })}
+              aria-label={tr("Retirer")}
+              className="text-[#9A9EAE] hover:text-white cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+        )}
+
+        {filters.studio !== "ALL" && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/[0.15] text-xs text-white">
+            <Building2 className="w-3 h-3 text-sky-400" />
+            <span>{filters.studio}</span>
+            <button
+              type="button"
+              onClick={() => updateFilters({ studio: "ALL" })}
+              aria-label={tr("Retirer")}
+              className="text-[#9A9EAE] hover:text-white cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+        )}
+
+        {filters.format !== "ALL" && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/[0.15] text-xs text-white">
+            <span>{tFormat(filters.format)}</span>
+            <button
+              type="button"
+              onClick={() => updateFilters({ format: "ALL" })}
+              aria-label={tr("Retirer")}
+              className="text-[#9A9EAE] hover:text-white cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+        )}
+
+        {filters.scoreFilter !== "ALL" && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F0B95B]/16 border border-[#F0B95B]/40 text-xs font-mono text-[#F0B95B]">
+            <span>
+              {scorePills.find((s) => s.id === filters.scoreFilter)?.label ??
+                filters.scoreFilter}
+            </span>
+            <button
+              type="button"
+              onClick={() => updateFilters({ scoreFilter: "ALL" })}
+              aria-label={tr("Retirer")}
+              className="hover:text-white cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+        )}
+
+        {filters.progressFilter !== "ALL" && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/16 border border-emerald-400/40 text-xs text-emerald-200">
+            <span>
+              {progressPills.find((p) => p.id === filters.progressFilter)?.label ??
+                filters.progressFilter}
+            </span>
+            <button
+              type="button"
+              onClick={() => updateFilters({ progressFilter: "ALL" })}
+              aria-label={tr("Retirer")}
+              className="hover:text-white cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+        )}
+
+        {filters.collectionId !== "ALL" && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/18 border border-violet-400/40 text-xs text-violet-100">
+            <FolderHeart className="w-3 h-3 text-violet-300" />
+            <span>
+              {collections.find((c) => c.id === filters.collectionId)?.name ?? tr("Collection")}
+            </span>
+            <button
+              type="button"
+              onClick={() => updateFilters({ collectionId: "ALL" })}
+              aria-label={tr("Retirer")}
+              className="text-violet-300 hover:text-white cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+        )}
+
+        <button
+          type="button"
+          onClick={resetAllFilters}
+          className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium text-accent-soft hover:text-white hover:bg-accent/18 transition-colors cursor-pointer"
+        >
+          <RotateCcw className="w-3 h-3" />
+          <span>{tr("Tout effacer")}</span>
+        </button>
+      </motion.div>
+    )}
+  </AnimatePresence>
+
+  {/* Quick Collection Pills Row (when collections exist) */}
+  {collections.length > 0 && !managingCollections && (
+    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <button
+        type="button"
+        onClick={() => updateFilters({ collectionId: "ALL" })}
+        className={cn(
+          "px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 cursor-pointer",
+          filters.collectionId === "ALL"
+            ? "bg-white text-[#090A0F] border-white"
+            : "bg-surface border-white/[0.08] text-[#9A9EAE] hover:text-white"
+        )}
+      >
+        {tr("Toute la bibliothèque")}
+      </button>
+      {collections.map((col) => {
+        const active = filters.collectionId === col.id;
+        return (
+          <button
+            key={col.id}
+            type="button"
+            onClick={() =>
+              updateFilters({ collectionId: active ? "ALL" : col.id })
+            }
+            className={cn(
+              "px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer transition-colors",
+              active
+                ? "bg-accent/20 border-accent/55 text-white"
+                : "bg-surface border-white/[0.08] text-[#C8CCE0] hover:text-white"
+            )}
+          >
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: col.color }}
+            />
+            <span>{col.name}</span>
+            <span className="font-mono text-[10px] opacity-75">
+              ({col.mediaIds.length})
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  )}
+
+  {/* Inline Interactive Collections Manager */}
+  {managingCollections && (
+    <CollectionsManagerPanel
+      activeCollectionId={filters.collectionId}
+      onSelectCollection={(id) => updateFilters({ collectionId: id })}
+      onClose={() => setManagingCollections(false)}
+    />
+  )}
+
+  {/* Inline Interactive Top Favorites Organizer (#1 -> last) */}
+  {organizingFavorites && (
+    <div className="rounded-3xl card-surface border border-rose-500/25 p-5 sm:p-6">
+      <FavoritesOrganizer
+        editable
+        defaultEditMode
+        title={tr("Mon Top Favoris")}
+      />
+    </div>
+  )}
+
+  {/* Empty State */}
+  {filtered.length === 0 ? (
+    <div className="rounded-2xl card-surface py-16 px-6 text-center space-y-3">
+      <Sparkles className="w-8 h-8 text-[#52576B] mx-auto" />
+      <h3 className="text-base font-semibold text-white">
+        {t("library.emptyTitle")}
+      </h3>
+      <p className="text-sm text-[#868B9F] max-w-md mx-auto">
+        {t("library.emptySub")}
+      </p>
+      <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+        {(activeAdvancedCount > 0 || filters.favoritesOnly || filters.search || filters.status !== "ALL") && (
+          <button
+            type="button"
+            onClick={resetAllFilters}
+            className="px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white cursor-pointer"
+          >
+            {t("discover.resetFilters")}
+          </button>
+        )}
+        <Link
+          href={scopedMediaType === "MANGA" ? "/discover?type=MANGA" : "/discover"}
+          className="px-5 py-2 rounded-full bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold transition-colors"
+        >
+          {t("library.exploreCatalog")}
+        </Link>
+      </div>
+    </div>
+  ) : view === "grid" ? (
+    /* GRID VIEW */
+    <div className="space-y-6">
+      <div className={cn("grid gap-4 sm:gap-5", gridColsClass)}>
+        {visibleEntries.map((entry, i) => {
+          const cfg = STATUS_CONFIG[entry.status];
+          const liveAiring = computeLiveAiringMetrics(entry, airingMap.get(entry.mediaId));
+          const displayTotalUnits = liveAiring?.totalKnown ?? entry.totalUnits;
+          const exactPct = liveAiring ? liveAiring.watchedPct : getProgressPercent(entry);
+          const barPct = exactPct ?? Math.min(85, Math.max(8, entry.progress * 3));
+          const airedBarPct = liveAiring?.airedPct ?? null;
+          const unit = entry.type === "MANGA" ? t("common.chShort") : t("common.epShort");
+          const atCap = Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
+
+          return (
+            <MediaLongPressBox key={entry.mediaId} media={entry} className="group h-full">
+              <div
+                className="shiori-card-enter h-full rounded-2xl overflow-hidden isolate card-surface group-hover:border-white/[0.18] group-hover:-translate-y-1 group-hover:shadow-[0_18px_38px_rgba(0,0,0,0.58)] transition-[transform,border-color,box-shadow] duration-200 ease-out flex flex-col"
+                style={{ "--shiori-delay": `${(i % 12) * 30}ms` } as React.CSSProperties}
               >
-                <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                  <Link href={`/media/${entry.mediaId}`} className="shrink-0">
+                <div
+                  className={cn(
+                    "relative bg-[#131621] overflow-hidden isolate",
+                    displayPrefs.posterSize === "large" ? "h-44" : isCompactDensity ? "h-28" : "h-36"
+                  )}
+                >
+                  <Link href={`/media/${entry.mediaId}`} className="block w-full h-full">
                     <img
-                      src={entry.coverImage}
+                      src={entry.bannerImage || entry.coverImage}
                       alt={entry.title}
                       loading="lazy"
-                      className="w-11 h-16 rounded-lg object-cover border border-white/10"
+                      decoding="async"
+                      className="relative z-0 w-full h-full object-cover opacity-72 group-hover:scale-[1.06] transition-transform duration-500 ease-out"
                     />
+                    <div className="absolute inset-0 z-[1] bg-gradient-to-t from-surface via-surface/45 to-black/25 pointer-events-none" />
                   </Link>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Link
-                        href={`/media/${entry.mediaId}`}
-                        className="text-sm font-semibold text-white hover:text-accent-hover transition-colors truncate"
-                      >
-                        {entry.title}
-                      </Link>
-                      <span
-                        className={cn(
-                          "px-2 py-0.5 rounded-full border text-[10px] font-semibold",
-                          cfg.bg,
-                          cfg.border,
-                          cfg.color
-                        )}
-                      >
-                        {tStatus(entry.status, entry.type)}
+
+                  <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 pointer-events-none">
+                    {sortBy === "FAVORITE_RANK" && favoriteRankMap.has(entry.mediaId) && (
+                      <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#FDE047] to-[#F0B95B] text-[#090A0F] font-mono text-[10.5px] font-extrabold shadow">
+                        #{favoriteRankMap.get(entry.mediaId)}
                       </span>
+                    )}
+                    <span
+                      className={cn(
+                        "px-2.5 py-0.5 rounded-full border bg-[#0A0C14]/90 text-[10.5px] font-semibold flex items-center gap-1.5",
+                        cfg.border,
+                        cfg.color
+                      )}
+                    >
+                      <span className={cn("w-1.5 h-1.5 rounded-full", cfg.dot)} />
+                      {tStatus(entry.status, entry.type)}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleFavorite(entry.mediaId)}
+                    aria-label={tr("Coup de cœur")}
+                    className={cn(
+                      "absolute top-3 right-3 z-10 w-8 h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer active:scale-90",
+                      entry.isFavorite
+                        ? "bg-[#2A1015]/95 border-accent/55 text-accent-soft"
+                        : "bg-[#0A0C14]/88 border-white/15 text-white/75 hover:text-white"
+                    )}
+                  >
+                    <Heart className={cn("w-3.5 h-3.5", entry.isFavorite && "fill-current")} />
+                  </button>
+
+                  <div className="absolute bottom-2.5 left-3.5 right-3.5 z-10 flex items-end justify-between pointer-events-none">
+                    <img
+                      src={entry.coverImage}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="w-12 h-16 rounded-lg object-cover border border-white/20 shadow-lg"
+                    />
+                    {entry.score !== null && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0A0C14]/92 border border-[#F0B95B]/35 font-mono text-xs font-semibold text-[#F0B95B]">
+                        <Star className="w-3 h-3 fill-current" />
+                        {entry.score.toFixed(1)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div
+                  className={cn(
+                    "flex-1 flex flex-col justify-between gap-3",
+                    isCompactDensity ? "p-3" : "p-4"
+                  )}
+                >
+                  <div>
+                    <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-[#7D8296] uppercase mb-1">
+                      {entry.type === "MANGA" ? (
+                        <BookOpen className="w-3 h-3 text-violet-400" />
+                      ) : (
+                        <Tv className="w-3 h-3 text-sky-400" />
+                      )}
+                      <span>{entry.format ? tFormat(entry.format) : entry.type}</span>
+                      {entry.seasonYear && <span>· {entry.seasonYear}</span>}
+                      {entry.notes && (
+                        <span title={entry.notes} className="ml-auto text-kinpaku">
+                          <StickyNote className="w-3 h-3" />
+                        </span>
+                      )}
+                    </div>
+                    <Link
+                      href={`/media/${entry.mediaId}`}
+                      className="text-sm font-semibold text-[#F4F3EE] hover:text-accent-hover transition-colors line-clamp-2 leading-snug"
+                    >
+                      {entry.title}
+                    </Link>
+                    {entry.notes && (
+                      <p className="text-[11px] text-[#8E93A6] line-clamp-1 mt-1 italic">
+                        « {entry.notes} »
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    {liveAiring && liveAiring.latestAiredEpisode > 0 && (
+                      liveAiring.behindCount > 0 ? (
+                        <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-gradient-to-r from-accent/15 to-[#F0B95B]/15 border border-[#F0B95B]/40 text-[10.5px] font-semibold text-[#FDE68A]">
+                          <span className="inline-flex items-center gap-1.5 truncate">
+                            <Radio className="w-3 h-3 text-[#F0B95B] shrink-0 animate-pulse" />
+                            <span className="truncate">
+                              {displayTotalUnits
+                                ? tr("Ép. {aired}/{total} sorti", {
+                                    aired: liveAiring.latestAiredEpisode,
+                                    total: displayTotalUnits,
+                                  })
+                                : tr("Ép. {aired} sorti", {
+                                    aired: liveAiring.latestAiredEpisode,
+                                  })}
+                            </span>
+                          </span>
+                          <span className="font-mono text-[#F0B95B] shrink-0">
+                            +{liveAiring.behindCount} {tr("à voir")}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-emerald-500/12 border border-emerald-400/30 text-[10.5px] font-semibold text-emerald-300">
+                          <span className="inline-flex items-center gap-1.5 truncate">
+                            <CheckCircle2 className="w-3 h-3 shrink-0" />
+                            <span className="truncate">
+                              {displayTotalUnits
+                                ? tr("À jour · Ép. {aired}/{total}", {
+                                    aired: liveAiring.latestAiredEpisode,
+                                    total: displayTotalUnits,
+                                  })
+                                : tr("À jour · Ép. {aired}", {
+                                    aired: liveAiring.latestAiredEpisode,
+                                  })}
+                            </span>
+                          </span>
+                        </div>
+                      )
+                    )}
+
+                    <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                      <span className="text-[#B6BAC9] truncate">
+                        {unit} <strong className="text-white"><ProgressPop value={entry.progress} /></strong>
+                        {liveAiring && liveAiring.latestAiredEpisode > 0 ? (
+                          <>
+                            {`/${liveAiring.latestAiredEpisode}`}
+                            {displayTotalUnits && displayTotalUnits > liveAiring.latestAiredEpisode && (
+                              <span className="ml-1 text-[10.5px] text-[#7D8296]">
+                                ({tr("fin à {n} ép.", { n: displayTotalUnits })})
+                              </span>
+                            )}
+                          </>
+                        ) : displayTotalUnits ? (
+                          `/${displayTotalUnits}`
+                        ) : (
+                          "/?"
+                        )}
+                        {entry.type === "MANGA" &&
+                          ((entry.progressVolumes ?? 0) > 0 || entry.totalVolumes) && (
+                            <span className="ml-1.5 text-violet-300">
+                              · {tr("Tome")} {entry.progressVolumes ?? 0}
+                              {entry.totalVolumes ? `/${entry.totalVolumes}` : ""}
+                            </span>
+                          )}
+                      </span>
+                      <span className="text-[11px] text-[#7D8296] shrink-0">
+                        {exactPct !== null ? `${exactPct}%` : t("home.inProgress")}
+                      </span>
+                    </div>
+
+                    <div className="relative h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                      {airedBarPct !== null && airedBarPct > barPct && (
+                        <div
+                          style={{ width: `${airedBarPct}%` }}
+                          className="absolute inset-y-0 left-0 rounded-full bg-[#F0B95B]/35 transition-all duration-300"
+                        />
+                      )}
+                      <ProgressFill pct={barPct} />
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => incrementProgress(entry.mediaId, -1)}
+                        disabled={entry.progress <= 0}
+                        aria-label="-1"
+                        className="w-8 h-8 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] disabled:opacity-35 border border-white/[0.08] flex items-center justify-center text-white cursor-pointer"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => incrementProgress(entry.mediaId, 1)}
+                        disabled={atCap}
+                        className="flex-1 h-8 px-2 rounded-xl bg-white/[0.06] hover:bg-accent disabled:opacity-40 border border-white/[0.09] hover:border-accent text-xs font-semibold text-white hover:text-accent-fg flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5 shrink-0" />
+                        <span>+1 {unit}</span>
+                      </button>
+                      {entry.type === "MANGA" && (
+                        <button
+                          type="button"
+                          onClick={() => incrementVolumeProgress(entry.mediaId, 1)}
+                          disabled={Boolean(
+                            entry.totalVolumes &&
+                              (entry.progressVolumes ?? 0) >= entry.totalVolumes
+                          )}
+                          title={tr("+1 tome")}
+                          className="h-8 px-2 rounded-xl bg-violet-500/16 hover:bg-violet-500/30 disabled:opacity-40 border border-violet-400/35 text-[11px] font-mono font-semibold text-violet-200 flex items-center justify-center gap-0.5 whitespace-nowrap transition-colors cursor-pointer"
+                        >
+                          {tr("+1 tome")}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openQuickEdit(entry)}
+                        title={tr("Éditer & collections")}
+                        className="w-8 h-8 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center text-[#B2B6C6] hover:text-white cursor-pointer"
+                      >
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </MediaLongPressBox>
+          );
+        })}
+      </div>
+    </div>
+  ) : view === "list" ? (
+    /* LIST VIEW */
+    <div className="rounded-2xl card-surface overflow-hidden divide-y divide-white/[0.06]">
+      {visibleEntries.map((entry) => {
+        const cfg = STATUS_CONFIG[entry.status];
+        const liveAiring = computeLiveAiringMetrics(entry, airingMap.get(entry.mediaId));
+        const displayTotalUnits = liveAiring?.totalKnown ?? entry.totalUnits;
+        const unit = entry.type === "MANGA" ? t("common.chShort") : t("common.epShort");
+        const atCap = Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
+
+        return (
+          <MediaLongPressBox
+            key={entry.mediaId}
+            media={entry}
+            className={cn(
+              "flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4 hover:bg-white/[0.03] transition-colors",
+              isCompactDensity ? "p-2.5 sm:px-4" : "p-3.5 sm:px-5"
+            )}
+          >
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <Link href={`/media/${entry.mediaId}`} className="shrink-0">
+                <img
+                  src={entry.coverImage}
+                  alt={entry.title}
+                  loading="lazy"
+                  className="w-11 h-16 rounded-lg object-cover border border-white/10"
+                />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Link
+                    href={`/media/${entry.mediaId}`}
+                    className="text-sm font-semibold text-white hover:text-accent-hover transition-colors truncate"
+                  >
+                    {entry.title}
+                  </Link>
+                  <span
+                    className={cn(
+                      "px-2 py-0.5 rounded-full border text-[10px] font-semibold",
+                      cfg.bg,
+                      cfg.border,
+                      cfg.color
+                    )}
+                  >
+                    {tStatus(entry.status, entry.type)}
+                  </span>
+                  {liveAiring && liveAiring.latestAiredEpisode > 0 && (
+                    liveAiring.behindCount > 0 ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F0B95B]/16 border border-[#F0B95B]/45 text-[10px] font-semibold text-[#FDE68A]">
+                        <Radio className="w-2.5 h-2.5 text-[#F0B95B]" />
+                        {displayTotalUnits
+                          ? tr("Ép. {aired}/{total} sorti · +{behind}", {
+                              aired: liveAiring.latestAiredEpisode,
+                              total: displayTotalUnits,
+                              behind: liveAiring.behindCount,
+                            })
+                          : tr("Ép. {aired} sorti · +{behind}", {
+                              aired: liveAiring.latestAiredEpisode,
+                              behind: liveAiring.behindCount,
+                            })}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/14 border border-emerald-400/35 text-[10px] font-semibold text-emerald-300">
+                        <CheckCircle2 className="w-2.5 h-2.5" />
+                        {displayTotalUnits
+                          ? tr("À jour · Ép. {aired}/{total}", {
+                              aired: liveAiring.latestAiredEpisode,
+                              total: displayTotalUnits,
+                            })
+                          : tr("À jour · Ép. {aired}", {
+                              aired: liveAiring.latestAiredEpisode,
+                            })}
+                      </span>
+                    )
+                  )}
+                </div>
+                <p className="text-xs text-[#83889C] mt-1 truncate">
+                  {entry.format ? tFormat(entry.format) : entry.type}
+                  {entry.seasonYear ? ` · ${entry.seasonYear}` : ""}
+                  {entry.studio ? ` · ${entry.studio}` : ""}
+                  {entry.notes ? ` — ${entry.notes}` : ""}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-4 shrink-0">
+              <div className="w-12 sm:w-14 text-center font-mono text-xs">
+                {entry.score !== null ? (
+                  <span className="inline-flex items-center gap-1 text-[#F0B95B] font-semibold">
+                    <Star className="w-3 h-3 fill-current" />
+                    {entry.score.toFixed(1)}
+                  </span>
+                ) : (
+                  <span className="text-[#5F6477]">—</span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1 sm:gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => incrementProgress(entry.mediaId, -1)}
+                  disabled={entry.progress <= 0}
+                  className="w-7 h-7 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] disabled:opacity-35 flex items-center justify-center text-white cursor-pointer"
+                >
+                  <Minus className="w-3 h-3" />
+                </button>
+                <span className="min-w-[88px] sm:min-w-[108px] text-center font-mono text-xs text-[#D8DBE6] whitespace-nowrap">
+                  {unit} <strong className="text-white"><ProgressPop value={entry.progress} /></strong>
+                  {liveAiring && liveAiring.latestAiredEpisode > 0 ? (
+                    <>
+                      {`/${liveAiring.latestAiredEpisode}`}
+                      {displayTotalUnits && displayTotalUnits > liveAiring.latestAiredEpisode && (
+                        <span className="ml-1 text-[10px] text-[#7D8296]">
+                          ({tr("fin à {n} ép.", { n: displayTotalUnits })})
+                        </span>
+                      )}
+                    </>
+                  ) : displayTotalUnits ? (
+                    `/${displayTotalUnits}`
+                  ) : (
+                    "/?"
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => incrementProgress(entry.mediaId, 1)}
+                  disabled={atCap}
+                  className="w-7 h-7 rounded-lg bg-accent/25 hover:bg-accent disabled:opacity-35 flex items-center justify-center text-accent-fg cursor-pointer transition-colors"
+                >
+                  <Plus className="w-3 h-3" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => toggleFavorite(entry.mediaId)}
+                  className={cn(
+                    "p-2 rounded-lg transition-colors cursor-pointer",
+                    entry.isFavorite
+                      ? "text-accent-hover"
+                      : "text-[#6D7287] hover:text-white"
+                  )}
+                >
+                  <Heart className={cn("w-4 h-4", entry.isFavorite && "fill-current")} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openQuickEdit(entry)}
+                  className="p-2 rounded-lg text-[#9A9EAE] hover:text-white hover:bg-white/[0.07] cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeEntry(entry.mediaId)}
+                  className="p-2 rounded-lg text-[#7D8296] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </MediaLongPressBox>
+        );
+      })}
+    </div>
+  ) : (
+    /* TABLE VIEW (Responsive scrollable data table) */
+    <div className="rounded-2xl card-surface border border-white/[0.08] overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse min-w-[780px]">
+          <thead>
+            <tr className="border-b border-white/[0.08] bg-obsidian/70 text-[10.5px] font-mono uppercase tracking-wider text-[#858A9E]">
+              <th className="py-3 px-4">{tr("Œuvre")}</th>
+              <th className="py-3 px-3">{tr("Format / Année")}</th>
+              <th className="py-3 px-3">{tr("Statut")}</th>
+              <th className="py-3 px-3">{tr("Progression")}</th>
+              <th className="py-3 px-3 text-center">{tr("Note")}</th>
+              <th className="py-3 px-3">Studio</th>
+              <th className="py-3 px-4 text-right">{tr("Actions")}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/[0.05] text-xs">
+            {visibleEntries.map((entry) => {
+              const cfg = STATUS_CONFIG[entry.status];
+              const liveAiring = computeLiveAiringMetrics(entry, airingMap.get(entry.mediaId));
+              const displayTotalUnits = liveAiring?.totalKnown ?? entry.totalUnits;
+              const unit = entry.type === "MANGA" ? t("common.chShort") : t("common.epShort");
+              const atCap = Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
+              return (
+                <tr
+                  key={entry.mediaId}
+                  className="hover:bg-white/[0.03] transition-colors"
+                >
+                  <td className={cn("px-4", isCompactDensity ? "py-2" : "py-3")}>
+                    <div className="flex items-center gap-3 max-w-[280px]">
+                      <Link href={`/media/${entry.mediaId}`} className="shrink-0">
+                        <img
+                          src={entry.coverImage}
+                          alt={entry.title}
+                          loading="lazy"
+                          className="w-8 h-11 rounded-md object-cover border border-white/10"
+                        />
+                      </Link>
+                      <div className="min-w-0">
+                        <Link
+                          href={`/media/${entry.mediaId}`}
+                          className="font-semibold text-white hover:text-accent-hover truncate block"
+                        >
+                          {entry.title}
+                        </Link>
+                        {entry.notes && (
+                          <p className="text-[10.5px] text-[#858A9E] truncate">
+                            {entry.notes}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-3 font-mono text-[#A6AAB8] whitespace-nowrap">
+                    {entry.format ? tFormat(entry.format) : entry.type}
+                    {entry.seasonYear ? ` · ${entry.seasonYear}` : ""}
+                  </td>
+                  <td className="px-3 whitespace-nowrap">
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 rounded-full border text-[10px] font-semibold",
+                        cfg.bg,
+                        cfg.border,
+                        cfg.color
+                      )}
+                    >
+                      {tStatus(entry.status, entry.type)}
+                    </span>
+                  </td>
+                  <td className="px-3 whitespace-nowrap">
+                    <div className="flex flex-col items-start gap-1">
+                      <div className="inline-flex items-center gap-1.5 font-mono">
+                        <button
+                          type="button"
+                          onClick={() => incrementProgress(entry.mediaId, -1)}
+                          disabled={entry.progress <= 0}
+                          className="w-6 h-6 rounded bg-white/[0.05] hover:bg-white/[0.12] disabled:opacity-35 flex items-center justify-center text-white cursor-pointer"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <span className="min-w-[76px] text-center text-[#D8DBE6] whitespace-nowrap">
+                          {unit} <strong className="text-white"><ProgressPop value={entry.progress} /></strong>
+                          {liveAiring && liveAiring.latestAiredEpisode > 0 ? (
+                            <>
+                              {`/${liveAiring.latestAiredEpisode}`}
+                              {displayTotalUnits &&
+                                displayTotalUnits > liveAiring.latestAiredEpisode && (
+                                  <span className="ml-1 text-[10px] text-[#7D8296]">
+                                    ({tr("fin à {n} ép.", { n: displayTotalUnits })})
+                                  </span>
+                                )}
+                            </>
+                          ) : displayTotalUnits ? (
+                            `/${displayTotalUnits}`
+                          ) : (
+                            "/?"
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => incrementProgress(entry.mediaId, 1)}
+                          disabled={atCap}
+                          className="w-6 h-6 rounded bg-accent/25 hover:bg-accent disabled:opacity-35 flex items-center justify-center text-accent-fg cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
                       {liveAiring && liveAiring.latestAiredEpisode > 0 && (
-                        liveAiring.behindCount > 0 ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F0B95B]/16 border border-[#F0B95B]/45 text-[10px] font-semibold text-[#FDE68A]">
-                            <Radio className="w-2.5 h-2.5 text-[#F0B95B]" />
-                            {displayTotalUnits
+                        <span
+                          className={cn(
+                            "text-[10px] font-semibold",
+                            liveAiring.behindCount > 0
+                              ? "text-[#F0B95B]"
+                              : "text-emerald-300"
+                          )}
+                        >
+                          {liveAiring.behindCount > 0
+                            ? displayTotalUnits
                               ? tr("Ép. {aired}/{total} sorti · +{behind}", {
                                   aired: liveAiring.latestAiredEpisode,
                                   total: displayTotalUnits,
@@ -1790,12 +1985,8 @@ function LibraryPageInner() {
                               : tr("Ép. {aired} sorti · +{behind}", {
                                   aired: liveAiring.latestAiredEpisode,
                                   behind: liveAiring.behindCount,
-                                })}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/14 border border-emerald-400/35 text-[10px] font-semibold text-emerald-300">
-                            <CheckCircle2 className="w-2.5 h-2.5" />
-                            {displayTotalUnits
+                                })
+                            : displayTotalUnits
                               ? tr("À jour · Ép. {aired}/{total}", {
                                   aired: liveAiring.latestAiredEpisode,
                                   total: displayTotalUnits,
@@ -1803,21 +1994,11 @@ function LibraryPageInner() {
                               : tr("À jour · Ép. {aired}", {
                                   aired: liveAiring.latestAiredEpisode,
                                 })}
-                          </span>
-                        )
+                        </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#83889C] mt-1 truncate">
-                      {entry.format ? tFormat(entry.format) : entry.type}
-                      {entry.seasonYear ? ` · ${entry.seasonYear}` : ""}
-                      {entry.studio ? ` · ${entry.studio}` : ""}
-                      {entry.notes ? ` — ${entry.notes}` : ""}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-4 shrink-0">
-                  <div className="w-12 sm:w-14 text-center font-mono text-xs">
+                  </td>
+                  <td className="px-3 text-center font-mono whitespace-nowrap">
                     {entry.score !== null ? (
                       <span className="inline-flex items-center gap-1 text-[#F0B95B] font-semibold">
                         <Star className="w-3 h-3 fill-current" />
@@ -1826,286 +2007,65 @@ function LibraryPageInner() {
                     ) : (
                       <span className="text-[#5F6477]">—</span>
                     )}
-                  </div>
-
-                  <div className="flex items-center gap-1 sm:gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => incrementProgress(entry.mediaId, -1)}
-                      disabled={entry.progress <= 0}
-                      className="w-7 h-7 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] disabled:opacity-35 flex items-center justify-center text-white cursor-pointer"
-                    >
-                      <Minus className="w-3 h-3" />
-                    </button>
-                    <span className="min-w-[88px] sm:min-w-[108px] text-center font-mono text-xs text-[#D8DBE6] whitespace-nowrap">
-                      {unit} <strong className="text-white"><ProgressPop value={entry.progress} /></strong>
-                      {liveAiring && liveAiring.latestAiredEpisode > 0 ? (
-                        <>
-                          {`/${liveAiring.latestAiredEpisode}`}
-                          {displayTotalUnits && displayTotalUnits > liveAiring.latestAiredEpisode && (
-                            <span className="ml-1 text-[10px] text-[#7D8296]">
-                              ({tr("fin à {n} ép.", { n: displayTotalUnits })})
-                            </span>
-                          )}
-                        </>
-                      ) : displayTotalUnits ? (
-                        `/${displayTotalUnits}`
-                      ) : (
-                        "/?"
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => incrementProgress(entry.mediaId, 1)}
-                      disabled={atCap}
-                      className="w-7 h-7 rounded-lg bg-accent/25 hover:bg-accent disabled:opacity-35 flex items-center justify-center text-accent-fg cursor-pointer transition-colors"
-                    >
-                      <Plus className="w-3 h-3" />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => toggleFavorite(entry.mediaId)}
-                      className={cn(
-                        "p-2 rounded-lg transition-colors cursor-pointer",
-                        entry.isFavorite
-                          ? "text-accent-hover"
-                          : "text-[#6D7287] hover:text-white"
-                      )}
-                    >
-                      <Heart className={cn("w-4 h-4", entry.isFavorite && "fill-current")} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openQuickEdit(entry)}
-                      className="p-2 rounded-lg text-[#9A9EAE] hover:text-white hover:bg-white/[0.07] cursor-pointer"
-                    >
-                      <SlidersHorizontal className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeEntry(entry.mediaId)}
-                      className="p-2 rounded-lg text-[#7D8296] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </MediaLongPressBox>
-            );
-          })}
-        </div>
-      ) : (
-        /* TABLE VIEW (Responsive scrollable data table) */
-        <div className="rounded-2xl card-surface border border-white/[0.08] overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[780px]">
-              <thead>
-                <tr className="border-b border-white/[0.08] bg-obsidian/70 text-[10.5px] font-mono uppercase tracking-wider text-[#858A9E]">
-                  <th className="py-3 px-4">{tr("Œuvre")}</th>
-                  <th className="py-3 px-3">{tr("Format / Année")}</th>
-                  <th className="py-3 px-3">{tr("Statut")}</th>
-                  <th className="py-3 px-3">{tr("Progression")}</th>
-                  <th className="py-3 px-3 text-center">{tr("Note")}</th>
-                  <th className="py-3 px-3">Studio</th>
-                  <th className="py-3 px-4 text-right">{tr("Actions")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.05] text-xs">
-                {visibleEntries.map((entry) => {
-                  const cfg = STATUS_CONFIG[entry.status];
-                  const liveAiring = computeLiveAiringMetrics(entry, airingMap.get(entry.mediaId));
-                  const displayTotalUnits = liveAiring?.totalKnown ?? entry.totalUnits;
-                  const unit = entry.type === "MANGA" ? t("common.chShort") : t("common.epShort");
-                  const atCap = Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
-                  return (
-                    <tr
-                      key={entry.mediaId}
-                      className="hover:bg-white/[0.03] transition-colors"
-                    >
-                      <td className={cn("px-4", isCompactDensity ? "py-2" : "py-3")}>
-                        <div className="flex items-center gap-3 max-w-[280px]">
-                          <Link href={`/media/${entry.mediaId}`} className="shrink-0">
-                            <img
-                              src={entry.coverImage}
-                              alt={entry.title}
-                              loading="lazy"
-                              className="w-8 h-11 rounded-md object-cover border border-white/10"
-                            />
-                          </Link>
-                          <div className="min-w-0">
-                            <Link
-                              href={`/media/${entry.mediaId}`}
-                              className="font-semibold text-white hover:text-accent-hover truncate block"
-                            >
-                              {entry.title}
-                            </Link>
-                            {entry.notes && (
-                              <p className="text-[10.5px] text-[#858A9E] truncate">
-                                {entry.notes}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-3 font-mono text-[#A6AAB8] whitespace-nowrap">
-                        {entry.format ? tFormat(entry.format) : entry.type}
-                        {entry.seasonYear ? ` · ${entry.seasonYear}` : ""}
-                      </td>
-                      <td className="px-3 whitespace-nowrap">
-                        <span
-                          className={cn(
-                            "px-2 py-0.5 rounded-full border text-[10px] font-semibold",
-                            cfg.bg,
-                            cfg.border,
-                            cfg.color
-                          )}
-                        >
-                          {tStatus(entry.status, entry.type)}
-                        </span>
-                      </td>
-                      <td className="px-3 whitespace-nowrap">
-                        <div className="flex flex-col items-start gap-1">
-                          <div className="inline-flex items-center gap-1.5 font-mono">
-                            <button
-                              type="button"
-                              onClick={() => incrementProgress(entry.mediaId, -1)}
-                              disabled={entry.progress <= 0}
-                              className="w-6 h-6 rounded bg-white/[0.05] hover:bg-white/[0.12] disabled:opacity-35 flex items-center justify-center text-white cursor-pointer"
-                            >
-                              <Minus className="w-3 h-3" />
-                            </button>
-                            <span className="min-w-[76px] text-center text-[#D8DBE6] whitespace-nowrap">
-                              {unit} <strong className="text-white"><ProgressPop value={entry.progress} /></strong>
-                              {liveAiring && liveAiring.latestAiredEpisode > 0 ? (
-                                <>
-                                  {`/${liveAiring.latestAiredEpisode}`}
-                                  {displayTotalUnits &&
-                                    displayTotalUnits > liveAiring.latestAiredEpisode && (
-                                      <span className="ml-1 text-[10px] text-[#7D8296]">
-                                        ({tr("fin à {n} ép.", { n: displayTotalUnits })})
-                                      </span>
-                                    )}
-                                </>
-                              ) : displayTotalUnits ? (
-                                `/${displayTotalUnits}`
-                              ) : (
-                                "/?"
-                              )}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => incrementProgress(entry.mediaId, 1)}
-                              disabled={atCap}
-                              className="w-6 h-6 rounded bg-accent/25 hover:bg-accent disabled:opacity-35 flex items-center justify-center text-accent-fg cursor-pointer"
-                            >
-                              <Plus className="w-3 h-3" />
-                            </button>
-                          </div>
-                          {liveAiring && liveAiring.latestAiredEpisode > 0 && (
-                            <span
-                              className={cn(
-                                "text-[10px] font-semibold",
-                                liveAiring.behindCount > 0
-                                  ? "text-[#F0B95B]"
-                                  : "text-emerald-300"
-                              )}
-                            >
-                              {liveAiring.behindCount > 0
-                                ? displayTotalUnits
-                                  ? tr("Ép. {aired}/{total} sorti · +{behind}", {
-                                      aired: liveAiring.latestAiredEpisode,
-                                      total: displayTotalUnits,
-                                      behind: liveAiring.behindCount,
-                                    })
-                                  : tr("Ép. {aired} sorti · +{behind}", {
-                                      aired: liveAiring.latestAiredEpisode,
-                                      behind: liveAiring.behindCount,
-                                    })
-                                : displayTotalUnits
-                                  ? tr("À jour · Ép. {aired}/{total}", {
-                                      aired: liveAiring.latestAiredEpisode,
-                                      total: displayTotalUnits,
-                                    })
-                                  : tr("À jour · Ép. {aired}", {
-                                      aired: liveAiring.latestAiredEpisode,
-                                    })}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-3 text-center font-mono whitespace-nowrap">
-                        {entry.score !== null ? (
-                          <span className="inline-flex items-center gap-1 text-[#F0B95B] font-semibold">
-                            <Star className="w-3 h-3 fill-current" />
-                            {entry.score.toFixed(1)}
-                          </span>
-                        ) : (
-                          <span className="text-[#5F6477]">—</span>
+                  </td>
+                  <td className="px-3 text-[#9A9EAE] max-w-[150px] truncate">
+                    {entry.studio || "—"}
+                  </td>
+                  <td className="px-4 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => toggleFavorite(entry.mediaId)}
+                        className={cn(
+                          "p-1.5 rounded-lg cursor-pointer",
+                          entry.isFavorite
+                            ? "text-accent-hover"
+                            : "text-[#6D7287] hover:text-white"
                         )}
-                      </td>
-                      <td className="px-3 text-[#9A9EAE] max-w-[150px] truncate">
-                        {entry.studio || "—"}
-                      </td>
-                      <td className="px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => toggleFavorite(entry.mediaId)}
-                            className={cn(
-                              "p-1.5 rounded-lg cursor-pointer",
-                              entry.isFavorite
-                                ? "text-accent-hover"
-                                : "text-[#6D7287] hover:text-white"
-                            )}
-                          >
-                            <Heart className={cn("w-3.5 h-3.5", entry.isFavorite && "fill-current")} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openQuickEdit(entry)}
-                            className="p-1.5 rounded-lg text-[#9A9EAE] hover:text-white hover:bg-white/[0.08] cursor-pointer"
-                          >
-                            <SlidersHorizontal className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => removeEntry(entry.mediaId)}
-                            className="p-1.5 rounded-lg text-[#7D8296] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+                      >
+                        <Heart className={cn("w-3.5 h-3.5", entry.isFavorite && "fill-current")} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openQuickEdit(entry)}
+                        className="p-1.5 rounded-lg text-[#9A9EAE] hover:text-white hover:bg-white/[0.08] cursor-pointer"
+                      >
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeEntry(entry.mediaId)}
+                        className="p-1.5 rounded-lg text-[#7D8296] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )}
 
-      {/* Pagination */}
-      {remainingCount > 0 && (
-        <div className="flex flex-col items-center gap-2 pt-2">
-          <p className="text-xs font-mono text-[#7D8296]">
-            {visibleEntries.length.toLocaleString(locale)} /{" "}
-            {filtered.length.toLocaleString(locale)} {t("common.titles")}
-          </p>
-          <button
-            type="button"
-            onClick={() => setVisibleCount((c) => c + 40)}
-            className="px-6 py-2.5 rounded-full bg-white/[0.06] hover:bg-white/[0.13] border border-white/[0.12] text-xs font-semibold text-white transition-colors cursor-pointer"
-          >
-            {tr("Afficher plus (+{n})", { n: Math.min(40, remainingCount) })}
-          </button>
-        </div>
-      )}
-        </>
-      )}
+  {/* Pagination */}
+  {remainingCount > 0 && (
+    <div className="flex flex-col items-center gap-2 pt-2">
+      <p className="text-xs font-mono text-[#7D8296]">
+        {visibleEntries.length.toLocaleString(locale)} /{" "}
+        {filtered.length.toLocaleString(locale)} {t("common.titles")}
+      </p>
+      <button
+        type="button"
+        onClick={() => setVisibleCount((c) => c + 40)}
+        className="px-6 py-2.5 rounded-full bg-white/[0.06] hover:bg-white/[0.13] border border-white/[0.12] text-xs font-semibold text-white transition-colors cursor-pointer"
+      >
+        {tr("Afficher plus (+{n})", { n: Math.min(40, remainingCount) })}
+      </button>
+    </div>
+  )}
     </div>
   );
 }

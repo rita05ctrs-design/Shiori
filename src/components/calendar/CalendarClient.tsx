@@ -16,7 +16,6 @@ import {
   Bookmark,
   BookmarkPlus,
   CalendarClock,
-  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -36,6 +35,7 @@ import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { openContextMenu } from "@/hooks/useContextMenu";
 import { useLongPress, type LongPressPoint } from "@/hooks/useLongPress";
+import { ReleasesTabs } from "@/components/calendar/ReleasesTabs";
 import { isSeasonalWatchlistEntry, isWeeklyTrackedEntry } from "@/lib/weekly-library";
 import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
 import {
@@ -1095,50 +1095,12 @@ export function CalendarClient({
   return (
     <div className="pt-[calc(4.5rem+env(safe-area-inset-top))] sm:pt-22 pb-28 md:pb-14 max-w-[1620px] mx-auto px-3 sm:px-5 lg:px-6 space-y-3.5 sm:space-y-4">
       {/* ==================================================================== */}
-      {/* TOP BAR: 2 Clean Tabs (Planning | Saisons) + Search & Quick Controls */}
+      {/* TOP BAR: Tabs (Planning | Épisodes | Saisons) + Search & Quick Controls */}
       {/* ==================================================================== */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
         {/* Left: Main Tab Switcher (Planning | Saisons) + Search */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
-          {/* Sleek Spring-Animated 2-Tab Switcher */}
-          <div
-            role="tablist"
-            aria-label={t("nav.releases")}
-            className="inline-flex items-center p-1 rounded-xl bg-surface/95 border border-white/[0.1] self-start shrink-0"
-          >
-            {(
-              [
-                { id: "planning" as const, label: tr("Planning"), icon: CalendarDays },
-                { id: "seasons" as const, label: tr("Saisons"), icon: CalendarClock },
-              ] as const
-            ).map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    "relative px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap",
-                    active ? "text-accent-fg" : "text-[#9AA0B5] hover:text-white"
-                  )}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="sorties-main-tab-pill"
-                      transition={SPRING_PILL}
-                      className="absolute inset-0 rounded-lg bg-accent shadow-accent"
-                    />
-                  )}
-                  <Icon className="w-3.5 h-3.5 relative z-10" />
-                  <span className="relative z-10">{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <ReleasesTabs active={activeTab} onSelect={setActiveTab} />
 
           {/* Search Input */}
           <div className="relative flex-1 lg:max-w-sm">

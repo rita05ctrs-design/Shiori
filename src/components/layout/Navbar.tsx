@@ -18,7 +18,6 @@ import {
   Sparkles,
   User,
   Flower2,
-  ListChecks,
   Users,
   MessageSquare,
   UserCircle2,
@@ -503,44 +502,12 @@ export function Navbar() {
                         )}
                       </Link>
                       <Link
-                        href="/community"
-                        onClick={() => setProfileMenuOpen(false)}
-                        className="md:hidden flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-[#D8DBE5] hover:bg-white/[0.07] hover:text-white transition-colors"
-                      >
-                        <Users className="w-4 h-4 text-sky-400" />
-                        <span>{t("nav.community")}</span>
-                      </Link>
-                      <Link
                         href="/stats"
                         onClick={() => setProfileMenuOpen(false)}
                         className="md:hidden flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-[#D8DBE5] hover:bg-white/[0.07] hover:text-white transition-colors"
                       >
                         <BarChart3 className="w-4 h-4 text-kinpaku" />
                         <span>{t("nav.stats")}</span>
-                      </Link>
-                      <Link
-                        href="/calendar"
-                        onClick={() => setProfileMenuOpen(false)}
-                        className="md:hidden flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-[#D8DBE5] hover:bg-white/[0.07] hover:text-white transition-colors"
-                      >
-                        <CalendarDays className="w-4 h-4 text-[#9A9EAE]" />
-                        <span>{t("footer.releasesCalendar")}</span>
-                      </Link>
-                      <Link
-                        href="/episodes"
-                        onClick={() => setProfileMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-[#D8DBE5] hover:bg-white/[0.07] hover:text-white transition-colors"
-                      >
-                        <ListChecks className="w-4 h-4 text-[#9A9EAE]" />
-                        <span>{t("episodes.title")}</span>
-                      </Link>
-                      <Link
-                        href="/assistant"
-                        onClick={() => setProfileMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-[#D8DBE5] hover:bg-white/[0.07] hover:text-white transition-colors"
-                      >
-                        <Sparkles className="w-4 h-4 text-kinpaku" />
-                        <span>{t("ai.pageTitle")}</span>
                       </Link>
                       <Link
                         href="/messages"
@@ -562,14 +529,6 @@ export function Navbar() {
                       >
                         <Settings className="w-4 h-4 text-[#9A9EAE]" />
                         <span>{t("nav.settings")}</span>
-                      </Link>
-                      <Link
-                        href="/support"
-                        onClick={() => setProfileMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-[#FDE68A] hover:bg-[#F0B95B]/12 transition-colors"
-                      >
-                        <Heart className="w-4 h-4 text-[#F0B95B]" />
-                        <span>{tr("Soutenir Shiori")}</span>
                       </Link>
 
                       {/* Inline Quick Preferences: Language (7 languages) + Ambiance */}
