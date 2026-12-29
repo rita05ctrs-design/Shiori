@@ -283,3 +283,15 @@ La suite `tests/shiori-core.test.ts` couvre 11 scénarios critiques :
 ```bash
 npm run typecheck && npm run lint && npm test
 ```
+
+---
+
+## 🤝 Contribuer
+
+Les contributions sont bienvenues : consultez le [guide de contribution](./CONTRIBUTING.md).
+
+## 📄 Licence
+
+Le code de Shiori est distribué sous [licence MIT](./LICENSE).
+
+Les éléments tiers conservent leur propre licence, notamment les skills de `.claude/skills/`. Les données et visuels d'animés et de mangas, dont ceux d'AniList, restent la propriété de leurs ayants droit et ne sont pas couverts par cette licence.

@@ -3,6 +3,7 @@ name = "shiori"
 version = "1.0.0"
 description = "Shiori, suivi d'animés et de mangas"
 edition = "2021"
+license = "MIT"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
