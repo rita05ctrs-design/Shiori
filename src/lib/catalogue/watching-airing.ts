@@ -99,7 +99,7 @@ export async function watchingAiring(request: Request) {
         variables: { ids, pastStart, now: until },
       }),
       next: { revalidate: 600 },
-    });
+    }, `watching:${ids.join(",")}`);
 
     if (!res.ok) {
       return Response.json({ items: [] }, { status: 502 });
@@ -134,7 +134,9 @@ export async function watchingAiring(request: Request) {
         : null;
 
       // Determine latest aired episode reliably
-      const latestFromNext = nextEp ? Math.max(0, nextEp.episode - 1) : 0;
+      // A kept answer can announce as next an episode that has aired since
+      const nextAired = nextEp !== null && nextEp.airingAt <= nowSec;
+      const latestFromNext = nextEp ? Math.max(0, nextEp.episode - (nextAired ? 0 : 1)) : 0;
       const latestAiredEpisode = Math.max(slot?.episode ?? 0, latestFromNext);
 
       return {
@@ -157,11 +159,11 @@ export async function watchingAiring(request: Request) {
         genres: m.genres ?? [],
         latestAiredEpisode,
         latestAiredAt:
-          slot?.airingAt ??
+          (nextAired ? nextEp.airingAt : slot?.airingAt) ??
           (nextEp && nextEp.airingAt - 7 * 86400 <= nowSec
             ? nextEp.airingAt - 7 * 86400
             : null),
-        nextAiringEpisode: nextEp,
+        nextAiringEpisode: nextAired ? null : nextEp,
       };
     });
 

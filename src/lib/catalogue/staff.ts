@@ -122,18 +122,19 @@ export async function staff(request: Request) {
         }
       `;
 
+    const wanted = JSON.stringify({
+      query,
+      variables: q ? { search: q } : {},
+    });
     const res = await anilistFetch(ANILIST_ENDPOINT, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: JSON.stringify({
-        query,
-        variables: q ? { search: q } : {},
-      }),
+      body: wanted,
       cache: "no-store",
-    });
+    }, wanted);
 
     if (!res.ok) {
       return Response.json({ items: FALLBACK_SEIYUU, degraded: true });
