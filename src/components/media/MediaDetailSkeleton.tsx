@@ -1,7 +1,13 @@
 import React from "react";
 
-/** `known`: what the site can show before AniList answers. */
-export function MediaDetailSkeleton({ known }: { known?: { title: string; cover: string } | null }) {
+/** `known`: what the site can show before AniList answers. `children`: shown in place of the last grey block. */
+export function MediaDetailSkeleton({
+  known,
+  children,
+}: {
+  known?: { title: string; cover: string } | null;
+  children?: React.ReactNode;
+}) {
   return (
     <div className={known ? "pb-16" : "pb-16 animate-pulse"}>
       {/* Banner Skeleton */}
@@ -46,7 +52,7 @@ export function MediaDetailSkeleton({ known }: { known?: { title: string; cover:
               <div className="h-3.5 w-4/5 rounded bg-white/[0.05]" />
             </div>
 
-            <div className="rounded-2xl card-surface p-5 space-y-3">
+            {children || <div className="rounded-2xl card-surface p-5 space-y-3">
               <div className="h-4 w-44 rounded bg-white/[0.07]" />
               <div className="flex gap-3 overflow-hidden">
                 {Array.from({ length: 4 }).map((_, i) => (
@@ -56,7 +62,7 @@ export function MediaDetailSkeleton({ known }: { known?: { title: string; cover:
                   />
                 ))}
               </div>
-            </div>
+            </div>}
           </div>
         </div>
       </div>

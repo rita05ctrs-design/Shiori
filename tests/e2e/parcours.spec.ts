@@ -108,6 +108,8 @@ test("une fiche connue montre son titre sans attendre AniList", async ({ page, c
   await context.route("https://graphql.anilist.co/**", () => {});
   await page.goto("/media/1535");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Death Note");
+  // Its summary is prepared: it does not wait for AniList either
+  await expect(page.getByText(/Résumé IA de/)).toBeVisible();
 });
 
 test("le planning s'ouvre directement sur la saison du lien", async ({ page, context }) => {

@@ -6,6 +6,7 @@ import { notFound, unstable_rethrow } from "next/navigation";
 import { fetchMediaDetail } from "@/lib/anilist";
 import { buildMediaSeo } from "@/lib/media-seo";
 import { knownTitle } from "@/lib/server/known-titles";
+import { preparedOpinions } from "@/lib/server/media-opinions";
 import { verifyStreamingLinksServer } from "@/lib/server/verify-streaming-links";
 import { MediaDetailClient } from "@/components/media/MediaDetailClient";
 import { MediaFromBrowser } from "@/components/media/MediaFromBrowser";
@@ -65,5 +66,18 @@ export default async function MediaDetailPage({ params }: PageProps) {
   if (media) return <MediaDetailClient media={media} />;
   const id = Number(rawId);
   const known = knownTitle(id);
-  return <MediaFromBrowser key={id} id={id} known={known && { title: known.seo.title.romaji, cover: known.cover, type: known.seo.type }} />;
+  return (
+    <MediaFromBrowser
+      key={id}
+      id={id}
+      known={
+        known && {
+          title: known.seo.title.romaji,
+          cover: known.cover,
+          type: known.seo.type,
+          opinionsReady: !!preparedOpinions(id, "fr"),
+        }
+      }
+    />
+  );
 }
