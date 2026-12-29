@@ -687,7 +687,7 @@ export function PublicProfileClient({ username }: PublicProfileClientProps) {
       </section>
 
       {/* Shared Public Custom Collections */}
-      {(sharedCollections.length > 0 || isOwnProfile) && (
+      {sharedCollections.length > 0 && (
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -709,63 +709,57 @@ export function PublicProfileClient({ username }: PublicProfileClientProps) {
             )}
           </div>
 
-          {sharedCollections.length === 0 ? (
-            <div className="rounded-2xl card-surface p-6 text-xs text-[#858A9E]">
-              {tr("Aucune collection publique pour le moment.")}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {sharedCollections.map((col) => (
-                <div
-                  key={col.id}
-                  className="rounded-2xl card-surface border border-white/[0.08] p-4 sm:p-5 space-y-3"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: col.color }}
-                        />
-                        <h3 className="text-sm font-bold text-white truncate">{col.name}</h3>
-                      </div>
-                      {col.description && (
-                        <p className="text-xs text-[#9EA3B5] mt-1 line-clamp-2">
-                          {col.description}
-                        </p>
-                      )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {sharedCollections.map((col) => (
+              <div
+                key={col.id}
+                className="rounded-2xl card-surface border border-white/[0.08] p-4 sm:p-5 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: col.color }}
+                      />
+                      <h3 className="text-sm font-bold text-white truncate">{col.name}</h3>
                     </div>
-                    <span className="text-[10.5px] font-mono text-[#8A8FA4] shrink-0">
-                      {col.items.length} {t("common.titles")}
-                    </span>
+                    {col.description && (
+                      <p className="text-xs text-[#9EA3B5] mt-1 line-clamp-2">
+                        {col.description}
+                      </p>
+                    )}
                   </div>
-
-                  {col.items.length === 0 ? (
-                    <p className="text-xs text-[#7D8296]">{tr("Collection vide")}</p>
-                  ) : (
-                    <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                      {col.items.slice(0, 6).map((item) => (
-                        <Link
-                          key={item.mediaId}
-                          href={`/media/${item.mediaId}`}
-                          title={item.title}
-                          className="group relative aspect-[2/3] rounded-lg overflow-hidden border border-white/10 hover:border-accent/60 transition-all"
-                        >
-                          <img
-                            src={item.coverImage}
-                            alt={item.title}
-                            loading="lazy"
-                            decoding="async"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        </Link>
-                      ))}
-                    </div>
-                  )}
+                  <span className="text-[10.5px] font-mono text-[#8A8FA4] shrink-0">
+                    {col.items.length} {t("common.titles")}
+                  </span>
                 </div>
-              ))}
-            </div>
-          )}
+
+                {col.items.length === 0 ? (
+                  <p className="text-xs text-[#7D8296]">{tr("Collection vide")}</p>
+                ) : (
+                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                    {col.items.slice(0, 6).map((item) => (
+                      <Link
+                        key={item.mediaId}
+                        href={`/media/${item.mediaId}`}
+                        title={item.title}
+                        className="group relative aspect-[2/3] rounded-lg overflow-hidden border border-white/10 hover:border-accent/60 transition-all"
+                      >
+                        <img
+                          src={item.coverImage}
+                          alt={item.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         </section>
       )}
 

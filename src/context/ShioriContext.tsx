@@ -84,6 +84,7 @@ import {
 } from "@/lib/i18n";
 import { translateUi } from "@/lib/ui-translations";
 import { translatePhrase } from "@/lib/ui-phrases";
+import { DEFAULT_HOME_SECTIONS, normalizeHomeSections } from "@/lib/home-sections";
 import type {
   ActivityEvent,
   AmbianceSettings,
@@ -159,48 +160,6 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPreferences = {
   libraryDensity: "comfortable",
   motion: "system",
 };
-
-export const DEFAULT_HOME_SECTIONS: HomeSectionPreference[] = [
-  { id: "hero", visible: true },
-  { id: "trending_season", visible: true },
-  { id: "weekly_episodes", visible: true },
-  { id: "recommendations", visible: true },
-  { id: "catalog_rails", visible: true },
-  { id: "favorites_shelf", visible: false },
-  { id: "stats_strip", visible: false },
-  { id: "mood_roulette", visible: false },
-  { id: "recent_activity", visible: false },
-  { id: "community_pulse", visible: false },
-];
-
-function normalizeHomeSections(raw: unknown): HomeSectionPreference[] {
-  if (!Array.isArray(raw)) return DEFAULT_HOME_SECTIONS;
-  const validIds = new Set(DEFAULT_HOME_SECTIONS.map((s) => s.id));
-  const seen = new Set<HomeSectionId>();
-  const out: HomeSectionPreference[] = [];
-  for (const item of raw) {
-    if (
-      item &&
-      typeof item === "object" &&
-      "id" in item &&
-      validIds.has((item as { id: HomeSectionId }).id)
-    ) {
-      const id = (item as { id: HomeSectionId }).id;
-      if (!seen.has(id)) {
-        seen.add(id);
-        out.push({ id, visible: Boolean((item as { visible?: boolean }).visible ?? true) });
-      }
-    }
-  }
-  // Automatically migrate legacy v1 home layouts (prior to the immersive 2:3 carousels)
-  if (!seen.has("trending_season")) {
-    return DEFAULT_HOME_SECTIONS;
-  }
-  for (const def of DEFAULT_HOME_SECTIONS) {
-    if (!seen.has(def.id)) out.push(def);
-  }
-  return out;
-}
 
 const DEFAULT_ANILIST_CONNECTION: AniListConnectionStatus = {
   configured: false,

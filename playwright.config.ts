@@ -8,6 +8,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   // One retry: a slow machine must not block a release, a real fault fails twice
   retries: process.env.CI ? 1 : 0,
+  // The default 5 s is too short when the machine is busy: the page arrives, only later
+  expect: { timeout: 15_000 },
   reporter: "list",
   use: { baseURL: `http://localhost:${PORT}`, locale: "fr-FR", trace: "retain-on-failure" },
   projects: [

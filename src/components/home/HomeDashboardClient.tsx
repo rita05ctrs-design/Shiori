@@ -8,13 +8,10 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
-  CalendarDays,
   CheckCircle2,
-  Compass,
   Eye,
   EyeOff,
   Heart,
-  Library,
   PlayCircle,
   RotateCcw,
   Search,
@@ -32,6 +29,7 @@ import { HomeWeeklyCheckStrip } from "@/components/episodes/HomeWeeklyCheckStrip
 import { PersonalizedRecommendationsSection } from "@/components/media/PersonalizedRecommendationsSection";
 import { HomeMoodAndRouletteSection } from "@/components/home/HomeMoodAndRouletteSection";
 import { HomeCommunityPulseSection } from "@/components/home/HomeCommunityPulseSection";
+import { ContinueWatchingSection } from "@/components/media/ContinueWatchingSection";
 import { MediaRail } from "@/components/media/MediaRail";
 import { RevealSection } from "@/components/motion/MotionPrimitives";
 import { computeLibraryAnalytics } from "@/lib/stats";
@@ -422,7 +420,7 @@ export function HomeDashboardClient({
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
         <StreakStrip className="mb-3 md:mb-10" />
 
-        {/* Quick access on phones only: on a computer the top bar already shows the same four links */}
+        {/* Phones only: on a computer the top bar already has the search */}
         <div className="md:hidden mb-5 sm:mb-7 flex flex-col gap-2.5">
           <button
             type="button"
@@ -432,35 +430,6 @@ export function HomeDashboardClient({
             <Search className="w-4 h-4 text-accent-soft shrink-0" />
             <span className="truncate">{tr("Rechercher un animé ou manga...")}</span>
           </button>
-
-          <div className="grid grid-cols-3 items-center gap-2 shrink-0">
-            <Link
-              href="/discover"
-              className="inline-flex items-center justify-center gap-1.5 h-11 px-3.5 rounded-2xl bg-white/[0.045] hover:bg-white/[0.09] border border-white/[0.09] text-xs font-semibold text-[#E6E7EE] hover:text-white transition-colors"
-            >
-              <Compass className="w-3.5 h-3.5 text-accent-soft shrink-0" />
-              <span className="truncate">{tr("Catalogue")}</span>
-            </Link>
-            <Link
-              href="/calendar"
-              className="inline-flex items-center justify-center gap-1.5 h-11 px-3.5 rounded-2xl bg-white/[0.045] hover:bg-white/[0.09] border border-white/[0.09] text-xs font-semibold text-[#E6E7EE] hover:text-white transition-colors"
-            >
-              <CalendarDays className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-              <span className="truncate">{tr("Planning")}</span>
-            </Link>
-            <Link
-              href="/library"
-              className="inline-flex items-center justify-center gap-1.5 h-11 px-3.5 rounded-2xl bg-white/[0.045] hover:bg-white/[0.09] border border-white/[0.09] text-xs font-semibold text-[#E6E7EE] hover:text-white transition-colors"
-            >
-              <Library className="w-3.5 h-3.5 text-[#F0B95B] shrink-0" />
-              <span className="truncate">{tr("Ma liste")}</span>
-              {library.length > 0 && (
-                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-white/[0.08] text-[#D4D7E4]">
-                  {library.length}
-                </span>
-              )}
-            </Link>
-          </div>
         </div>
 
         {/* Mobile-only compact collapsible Today & Week Episode Check-In (PC keeps unobstructed cinema flow + top navbar quick drawer) */}
@@ -469,6 +438,11 @@ export function HomeDashboardClient({
         </div>
 
         <div className="space-y-9 sm:space-y-12">
+          {/* On a phone the strip above already lists the titles in progress */}
+          <div className="hidden md:block empty:hidden">
+            <ContinueWatchingSection />
+          </div>
+
           {nonHeroSections
             .filter((s) => s.visible)
             .map((s) => renderSection(s.id))}
