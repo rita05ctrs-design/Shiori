@@ -191,23 +191,24 @@ export async function recommend(request: Request) {
       }
     `;
 
+    const wanted = JSON.stringify({
+      query,
+      variables: {
+        genres: genre ? [genre] : fallbackGenres.slice(0, 2),
+        perPage: all ? 50 : 18,
+        type: dominantType,
+        page: (seedOffset % 3) + 1,
+      },
+    });
     const res = await anilistFetch(ANILIST_ENDPOINT, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: JSON.stringify({
-        query,
-        variables: {
-          genres: genre ? [genre] : fallbackGenres.slice(0, 2),
-          perPage: all ? 50 : 18,
-          type: dominantType,
-          page: (seedOffset % 3) + 1,
-        },
-      }),
+      body: wanted,
       cache: "no-store",
-    });
+    }, wanted);
 
     // The built-in titles used further down do not say their themes
     if (theme && !res.ok) return Response.json({ error: "anilist" }, { status: 502 });

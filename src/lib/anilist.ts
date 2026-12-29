@@ -1,5 +1,5 @@
 import seedRaw from "@/data/anilist-seed.json";
-import { anilistFetch, keep, readKept } from "@/lib/anilist-fetch";
+import { anilistFetch } from "@/lib/anilist-fetch";
 import { normalizeStreamingLinks } from "@/lib/streaming";
 import { resolveSearchAlias } from "@/lib/searchAliases";
 import { buildTypoFallbackQueries, rankMediaByFuzzySearch } from "@/lib/fuzzy-search";
@@ -278,14 +278,13 @@ export function normalizeMediaDetail(raw: any): MediaDetail {
 async function queryAniList<T = any>(
   query: string,
   variables: Record<string, unknown> = {},
-  revalidate = 300
+  revalidate = 300,
+  /** Name of the browser's copy, for requests whose dates change every time */
+  keepAs = `${query}::${JSON.stringify(variables)}`
 ): Promise<T> {
   const cacheKey = `${query.slice(0, 120)}::${JSON.stringify(variables)}`;
   const fresh = getCachedQuery<T>(cacheKey);
   if (fresh) return fresh;
-  const keptId = `${query}::${JSON.stringify(variables)}`;
-  const kept = (await readKept(keptId)) as T | null;
-  if (kept) return kept;
 
   let lastError: Error | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -299,7 +298,7 @@ async function queryAniList<T = any>(
         body: JSON.stringify({ query, variables }),
         signal: AbortSignal.timeout(ANILIST_TIMEOUT_MS),
         next: { revalidate },
-      });
+      }, keepAs);
 
       if (res.status === 429 && attempt === 0) {
         const retryAfterSec = Math.min(2, Math.max(0.5, Number(res.headers.get("retry-after") ?? 1)));
@@ -316,7 +315,6 @@ async function queryAniList<T = any>(
         throw new Error(json.errors[0]?.message || "AniList GraphQL error");
       }
       setCachedQuery(cacheKey, json.data, revalidate);
-      void keep(keptId, json.data);
       return json.data as T;
     } catch (err) {
       lastError = err instanceof Error ? err : new Error("AniList request failed");
@@ -329,8 +327,6 @@ async function queryAniList<T = any>(
   // Serve stale cache cleanly during temporary upstream outages before falling back to seed
   const stale = getCachedQuery<T>(cacheKey, true);
   if (stale) return stale;
-  const old = (await readKept(keptId, true)) as T | null;
-  if (old) return old;
 
   throw lastError ?? new Error("AniList unavailable");
 }
@@ -468,7 +464,8 @@ export async function fetchHomeData(strict = false): Promise<HomeData> {
       queryAniList(
         coreQuery,
         { dayStart: now - 86400 * 3, dayEnd: now + 86400 * 4 },
-        300
+        300,
+        "home"
       ),
       queryAniList(curatedQuery, {}, 300).catch(() => ({})),
     ]);
@@ -1610,7 +1607,8 @@ export async function fetchWeeklyEpisodeTrackerSchedule(strict = false): Promise
     const data = await queryAniList(
       query,
       { pastStart, now: nowSec, futureEnd },
-      180
+      180,
+      "episodes"
     );
 
     const combined = [
