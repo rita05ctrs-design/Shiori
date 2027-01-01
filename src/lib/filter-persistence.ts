@@ -164,6 +164,7 @@ export interface PersistedLibraryState {
 
 const VALID_LIBRARY_STATUSES = new Set<string>([
   "ALL",
+  "WAITING",
   "WATCHING",
   "COMPLETED",
   "ON_HOLD",
@@ -195,7 +196,7 @@ export function sanitizeLibraryState(
   const f = raw?.filters;
   const status =
     f?.status && VALID_LIBRARY_STATUSES.has(f.status)
-      ? (f.status as "ALL" | LibraryStatus)
+      ? (f.status as LibraryFilterState["status"])
       : "ALL";
   const mediaType =
     f?.mediaType === "ANIME" || f?.mediaType === "MANGA" ? f.mediaType : "ALL";

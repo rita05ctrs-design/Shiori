@@ -5,6 +5,14 @@ import type { PhraseMap } from "./ui-phrases.ts";
  * Every entry provides complete en, es, de, it, pt, ja translations matching all {placeholders}.
  */
 export const UI_PHRASES_EXTRA_B: Record<string, PhraseMap> = {
+  "Suite à venir": {
+    en: "More to come",
+    es: "Continuará",
+    de: "Fortsetzung folgt",
+    it: "Continua",
+    pt: "Continua em breve",
+    ja: "続編待ち",
+  },
   "Mes Favoris": {
     en: "My Favorites",
     es: "Mis Favoritos",

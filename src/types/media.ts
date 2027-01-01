@@ -114,6 +114,7 @@ export interface MediaRelation {
     chapters?: number | null;
     volumes?: number | null;
     status?: string | null;
+    startDate?: { year?: number | null; month?: number | null; day?: number | null } | null;
   };
 }
 

@@ -298,6 +298,14 @@ export const STATUS_CONFIG: Record<
   },
 };
 
+/** Same look as a library status, for the anime whose next part is coming */
+export const WAITING_CONFIG = {
+  color: "text-fuchsia-300",
+  bg: "bg-fuchsia-500/12",
+  border: "border-fuchsia-500/30",
+  dot: "bg-fuchsia-400",
+};
+
 export function getStatusLabel(status: LibraryStatus, type?: MediaType): string {
   const cfg = STATUS_CONFIG[status];
   if (type === "MANGA" && status === "WATCHING") return cfg.mangaLabel;

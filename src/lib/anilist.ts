@@ -1,4 +1,5 @@
 import seedRaw from "@/data/anilist-seed.json";
+import { upcomingSequels, type ReleaseInfo } from "./waiting.ts";
 import { anilistFetch } from "@/lib/anilist-fetch";
 import { normalizeStreamingLinks } from "@/lib/streaming";
 import { resolveSearchAlias } from "@/lib/searchAliases";
@@ -223,6 +224,7 @@ export function normalizeMediaDetail(raw: any): MediaDetail {
         chapters: typeof edge.node.chapters === "number" ? edge.node.chapters : null,
         volumes: typeof edge.node.volumes === "number" ? edge.node.volumes : null,
         status: typeof edge.node.status === "string" ? edge.node.status : null,
+        startDate: edge.node.startDate ?? null,
       },
     }));
 
@@ -1411,6 +1413,44 @@ export async function fetchMediaDetail(
       ],
       streamingEpisodes: [],
     };
+  }
+}
+
+/** Breaks and announced sequels, 50 titles at a time: each answer is given as soon as it arrives. */
+export async function fetchReleaseInfo(
+  ids: number[],
+  onPart: (part: Map<number, ReleaseInfo>) => void
+): Promise<void> {
+  const query = `
+    query ($ids: [Int]) {
+      Page(perPage: 50) {
+        media(id_in: $ids, type: ANIME) {
+          id status episodes
+          nextAiringEpisode { episode airingAt }
+          relations { edges { relationType node { type status startDate { year month day } } } }
+        }
+      }
+    }
+  `;
+  for (let i = 0; i < ids.length; i += 50) {
+    const data = await queryAniList(query, { ids: ids.slice(i, i + 50) }, 3600);
+    onPart(
+      new Map(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (data?.Page?.media ?? []).map((m: any) => [
+          m.id,
+          {
+            status: m.status ?? null,
+            episodes: m.episodes ?? null,
+            nextAiringEpisode: m.nextAiringEpisode ?? null,
+            sequels: upcomingSequels(
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (m.relations?.edges ?? []).map((e: any) => ({ relationType: e.relationType, media: e.node }))
+            ),
+          },
+        ])
+      )
+    );
   }
 }
 

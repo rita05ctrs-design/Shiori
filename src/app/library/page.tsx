@@ -82,21 +82,24 @@ import {
   type PersistedLibraryState,
 } from "@/lib/filter-persistence";
 import { ProgressFill, ProgressPop } from "@/components/motion/EpisodeProgress";
-import { cn, STATUS_CONFIG } from "@/lib/utils";
+import { cn, STATUS_CONFIG, WAITING_CONFIG } from "@/lib/utils";
+import { useReleaseInfo } from "@/hooks/useReleaseInfo";
+import { entryReturnDate, formatReturnDate, type PartialDate } from "@/lib/waiting";
 import {
   getYearEraOptions,
   getYearFilterCopy,
   getYearFilterLabel,
   matchesYearFilter,
 } from "@/lib/year-eras";
-import type { LibraryStatus, MediaType } from "@/types/media";
+import type { LibraryEntry, MediaType } from "@/types/media";
 
-type FilterTab = "ALL" | LibraryStatus;
+type FilterTab = LibraryFilterState["status"];
 type ViewMode = LibraryViewMode;
 
 const TABS: { id: FilterTab }[] = [
   { id: "ALL" },
   { id: "WATCHING" },
+  { id: "WAITING" },
   { id: "COMPLETED" },
   { id: "PLAN_TO_WATCH" },
   { id: "ON_HOLD" },
@@ -189,6 +192,22 @@ function LibraryPageInner() {
     includePlanToWatch: true,
     includeOnHold: true,
   });
+  const releaseInfo = useReleaseInfo(library);
+  const waiting = useMemo(() => {
+    const now = Date.now();
+    const found = new Map<number, PartialDate>();
+    for (const entry of library) {
+      const back = entryReturnDate(entry, releaseInfo.get(entry.mediaId), now);
+      if (back) found.set(entry.mediaId, back);
+    }
+    return found;
+  }, [library, releaseInfo]);
+  const statusBadge = (entry: LibraryEntry) => {
+    const back = waiting.get(entry.mediaId);
+    if (!back) return { cfg: STATUS_CONFIG[entry.status], label: tStatus(entry.status, entry.type) };
+    const date = formatReturnDate(back, locale, Date.now());
+    return { cfg: WAITING_CONFIG, label: `${tr("Suite à venir")}${date ? ` · ${date}` : ""}` };
+  };
   const yearCopy = useMemo(() => getYearFilterCopy(contentLanguage), [contentLanguage]);
   const yearEraOptions = useMemo(() => getYearEraOptions(contentLanguage), [contentLanguage]);
 
@@ -593,16 +612,17 @@ function LibraryPageInner() {
     const res: Record<FilterTab, number> = {
       ALL: scopedLibrary.length,
       WATCHING: 0,
+      WAITING: 0,
       COMPLETED: 0,
       ON_HOLD: 0,
       DROPPED: 0,
       PLAN_TO_WATCH: 0,
     };
     for (const entry of scopedLibrary) {
-      res[entry.status] = (res[entry.status] ?? 0) + 1;
+      res[waiting.has(entry.mediaId) ? "WAITING" : entry.status] += 1;
     }
     return res;
-  }, [scopedLibrary]);
+  }, [scopedLibrary, waiting]);
 
   const effectiveFilters = useMemo<LibraryFilterState>(
     () => ({ ...filters, mediaType: scopedMediaType }),
@@ -614,8 +634,9 @@ function LibraryPageInner() {
       filterAndSortLibrary(library, effectiveFilters, sortBy, {
         favoriteRankMap,
         collections,
+        waiting,
       }),
-    [library, effectiveFilters, sortBy, favoriteRankMap, collections]
+    [library, effectiveFilters, sortBy, favoriteRankMap, collections, waiting]
   );
 
   const visibleEntries = useMemo(
@@ -840,14 +861,19 @@ function LibraryPageInner() {
       </div>
 
       {/* Reprendre la lecture — strictement filtré sur l'onglet actif (Animés OU Mangas & Manhwas) */}
-      <ContinueWatchingSection embeddedInLibrary mediaTypeFilter={scopedMediaType} />
+      <ContinueWatchingSection embeddedInLibrary mediaTypeFilter={scopedMediaType} waiting={waiting} />
 
       {/* Category Tabs */}
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-white/[0.07]">
         {TABS.map((tab) => {
           const isActive = filters.status === tab.id;
+          if (tab.id === "WAITING" && !isActive && counts.WAITING === 0) return null;
           const statusDot =
-            tab.id !== "ALL" ? STATUS_CONFIG[tab.id].dot : "bg-white/70";
+            tab.id === "ALL"
+              ? "bg-white/70"
+              : tab.id === "WAITING"
+                ? WAITING_CONFIG.dot
+                : STATUS_CONFIG[tab.id].dot;
           return (
             <button
               key={tab.id}
@@ -862,7 +888,9 @@ function LibraryPageInner() {
               <span>
                 {tab.id === "ALL"
                   ? t("common.all")
-                  : tStatus(tab.id, scopedMediaType)}
+                  : tab.id === "WAITING"
+                    ? tr("Suite à venir")
+                    : tStatus(tab.id, scopedMediaType)}
               </span>
           <span
             className={cn(
@@ -1448,7 +1476,7 @@ function LibraryPageInner() {
     <div className="space-y-6">
       <div className={cn("grid gap-4 sm:gap-5", gridColsClass)}>
         {visibleEntries.map((entry, i) => {
-          const cfg = STATUS_CONFIG[entry.status];
+          const { cfg, label: statusLabel } = statusBadge(entry);
           const liveAiring = computeLiveAiringMetrics(entry, airingMap.get(entry.mediaId));
           const displayTotalUnits = liveAiring?.totalKnown ?? entry.totalUnits;
           const exactPct = liveAiring ? liveAiring.watchedPct : getProgressPercent(entry);
@@ -1494,7 +1522,7 @@ function LibraryPageInner() {
                       )}
                     >
                       <span className={cn("w-1.5 h-1.5 rounded-full", cfg.dot)} />
-                      {tStatus(entry.status, entry.type)}
+                      {statusLabel}
                     </span>
                   </div>
 
@@ -1629,7 +1657,7 @@ function LibraryPageInner() {
                           )}
                       </span>
                       <span className="text-[11px] text-[#7D8296] shrink-0">
-                        {exactPct !== null ? `${exactPct}%` : t("home.inProgress")}
+                        {exactPct !== null ? `${exactPct}%` : waiting.has(entry.mediaId) ? "" : t("home.inProgress")}
                       </span>
                     </div>
 
@@ -1697,7 +1725,7 @@ function LibraryPageInner() {
     /* LIST VIEW */
     <div className="rounded-2xl card-surface overflow-hidden divide-y divide-white/[0.06]">
       {visibleEntries.map((entry) => {
-        const cfg = STATUS_CONFIG[entry.status];
+        const { cfg, label: statusLabel } = statusBadge(entry);
         const liveAiring = computeLiveAiringMetrics(entry, airingMap.get(entry.mediaId));
         const displayTotalUnits = liveAiring?.totalKnown ?? entry.totalUnits;
         const unit = entry.type === "MANGA" ? t("common.chShort") : t("common.epShort");
@@ -1737,7 +1765,7 @@ function LibraryPageInner() {
                       cfg.color
                     )}
                   >
-                    {tStatus(entry.status, entry.type)}
+                    {statusLabel}
                   </span>
                   {liveAiring && liveAiring.latestAiredEpisode > 0 && (
                     liveAiring.behindCount > 0 ? (
@@ -1877,7 +1905,7 @@ function LibraryPageInner() {
           </thead>
           <tbody className="divide-y divide-white/[0.05] text-xs">
             {visibleEntries.map((entry) => {
-              const cfg = STATUS_CONFIG[entry.status];
+              const { cfg, label: statusLabel } = statusBadge(entry);
               const liveAiring = computeLiveAiringMetrics(entry, airingMap.get(entry.mediaId));
               const displayTotalUnits = liveAiring?.totalKnown ?? entry.totalUnits;
               const unit = entry.type === "MANGA" ? t("common.chShort") : t("common.epShort");
@@ -1925,7 +1953,7 @@ function LibraryPageInner() {
                         cfg.color
                       )}
                     >
-                      {tStatus(entry.status, entry.type)}
+                      {statusLabel}
                     </span>
                   </td>
                   <td className="px-3 whitespace-nowrap">

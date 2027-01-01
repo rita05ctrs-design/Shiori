@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { formatReturnDate, returnDate, upcomingSequels } from "@/lib/waiting";
 import { tagName } from "@/lib/tag-names";
 import { usePosterTilt } from "@/hooks/usePosterTilt";
 import { LibraryTrackerCard } from "@/components/media/LibraryTrackerCard";
@@ -158,6 +159,13 @@ export function MediaDetailClient({ media, posterShown }: MediaDetailClientProps
       }),
     [media.type, media.episodes, media.status, media.nextAiringEpisode, liveNowMs]
   );
+
+  const back =
+    media.type === "ANIME" && liveNowMs !== undefined
+      ? returnDate({ ...media, sequels: upcomingSequels(media.relations) }, liveNowMs)
+      : null;
+  const backDate = back && liveNowMs !== undefined ? formatReturnDate(back, locale, liveNowMs) : "";
+  const backLabel = `${tr("Suite à venir")}${backDate ? ` · ${backDate}` : ""}`;
 
   const contentWarning = useMemo(() => resolveContentWarning(media), [media]);
   const warningTone = contentWarning
@@ -414,8 +422,8 @@ export function MediaDetailClient({ media, posterShown }: MediaDetailClientProps
                 )}
                 <div className="flex justify-between gap-2">
                   <dt className="text-[#7E8397]">{tr("Statut")}</dt>
-                  <dd className="text-[#ECEBE6] font-medium">
-                    {tMediaStatus(media.status)}
+                  <dd className="text-[#ECEBE6] font-medium text-right">
+                    {back ? backLabel : tMediaStatus(media.status)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
@@ -577,7 +585,9 @@ export function MediaDetailClient({ media, posterShown }: MediaDetailClientProps
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-xs font-mono font-semibold text-[#FDE68A]"
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-[#F0B95B] animate-pulse shrink-0" />
-                      {epStatus.totalEpisodes
+                      {back
+                        ? backLabel
+                        : epStatus.totalEpisodes
                         ? tr("Ép. {aired}/{total} en cours", {
                             aired: epStatus.currentAiredEpisode,
                             total: epStatus.totalEpisodes,

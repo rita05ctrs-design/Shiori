@@ -33,7 +33,23 @@ const title = (id: number, name: string) => ({
 
 /** Titles that the built-in backup list does not have: seeing them proves the search really ran. */
 export const WANTED = "Le Phare des Tests";
-const TITLES = [title(990001, WANTED), title(990002, "Une Autre Histoire")];
+export const TO_BE_CONTINUED = "La Suite Plus Tard";
+const TITLES = [
+  title(990001, WANTED),
+  title(990002, "Une Autre Histoire"),
+  {
+    ...title(990003, TO_BE_CONTINUED),
+    genres: ["Sports"],
+    relations: {
+      edges: [
+        {
+          relationType: "SEQUEL",
+          node: { ...title(990004, "La Suite"), status: "NOT_YET_RELEASED", startDate: { year: 2099, month: 4, day: null } },
+        },
+      ],
+    },
+  },
+];
 
 const cors = {
   "access-control-allow-origin": "*",
@@ -48,8 +64,9 @@ const answer = (route: Route, json: unknown, status = 200) =>
 function anilist(body: { query: string; variables?: Record<string, unknown> }) {
   const { query, variables = {} } = body;
   if (/\bMedia\(/.test(query)) return { Media: TITLES.find((t) => t.id === variables.id) ?? null };
+  const ids = variables.ids as number[] | undefined;
   const wanted = String(variables.search ?? "").toLowerCase();
-  const media = TITLES.filter((t) => t.title.romaji.toLowerCase().includes(wanted));
+  const media = TITLES.filter((t) => (ids ? ids.includes(t.id) : t.title.romaji.toLowerCase().includes(wanted)));
   const page = {
     pageInfo: { total: media.length, currentPage: 1, lastPage: 1, hasNextPage: false },
     media,

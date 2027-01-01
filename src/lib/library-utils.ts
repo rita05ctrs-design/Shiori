@@ -6,6 +6,9 @@ import type {
 } from "@/types/media";
 import { matchesYearFilter } from "./year-eras.ts";
 
+/** "WAITING": everything released is watched, more is coming (see waiting.ts) */
+export type LibraryTab = "ALL" | "WAITING" | LibraryStatus;
+
 export type ProgressFilter =
   | "ALL"
   | "STARTED"
@@ -24,7 +27,7 @@ export type LibrarySortKey =
   | "YEAR";
 
 export interface LibraryFilterState {
-  status: "ALL" | LibraryStatus;
+  status: LibraryTab;
   mediaType: "ALL" | MediaType;
   genre: string; // "ALL" or genre name
   year: string; // "ALL" or YYYY
@@ -145,6 +148,7 @@ export function filterAndSortLibrary(
   options?: {
     favoriteRankMap?: Map<number, number>;
     collections?: CustomCollection[];
+    waiting?: Map<number, unknown>;
   }
 ): LibraryEntry[] {
   const q = filters.search.trim().toLowerCase();
@@ -156,7 +160,10 @@ export function filterAndSortLibrary(
   const favMap = options?.favoriteRankMap ?? new Map<number, number>();
 
   return library
-    .filter((e) => (filters.status === "ALL" ? true : e.status === filters.status))
+    .filter((e) => {
+      if (filters.status === "ALL") return true;
+      return (options?.waiting?.has(e.mediaId) ? "WAITING" : e.status) === filters.status;
+    })
     .filter((e) => (filters.mediaType === "ALL" ? true : e.type === filters.mediaType))
     .filter((e) => (filters.favoritesOnly ? e.isFavorite : true))
     .filter((e) => (collectionSet ? collectionSet.has(e.mediaId) : true))

@@ -22,7 +22,8 @@ import {
 import { useShiori } from "@/context/ShioriContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { CINEMA_EASE } from "@/components/motion/MotionPrimitives";
-import { cn, STATUS_CONFIG } from "@/lib/utils";
+import { cn, STATUS_CONFIG, WAITING_CONFIG } from "@/lib/utils";
+import { entryReturnDate, formatReturnDate, upcomingSequels } from "@/lib/waiting";
 import { resolveRealtimeEpisodeStatus } from "@/lib/library-utils";
 import type { LibraryStatus, MediaDetail } from "@/types/media";
 
@@ -98,7 +99,7 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
     openQuickEdit,
     openTrailer,
   } = useShiori();
-  const { t, tr, tStatus } = useTranslation();
+  const { t, tr, tStatus, locale } = useTranslation();
 
   const entry = getEntry(media.id);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -125,6 +126,13 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
       }),
     [media.type, media.episodes, media.status, media.nextAiringEpisode, liveNowMs]
   );
+
+  const back =
+    entry && liveNowMs !== undefined
+      ? entryReturnDate(entry, { ...media, sequels: upcomingSequels(media.relations) }, liveNowMs)
+      : null;
+  const backDate = back && liveNowMs !== undefined ? formatReturnDate(back, locale, liveNowMs) : "";
+  const shownStatus = entry && (back ? WAITING_CONFIG : STATUS_CONFIG[entry.status]);
 
   const isLiveAiringAnime =
     media.type === "ANIME" &&
@@ -282,9 +290,9 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
             }}
             className={cn(
               "w-full h-11 px-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer",
-              STATUS_CONFIG[entry.status].bg,
-              STATUS_CONFIG[entry.status].border,
-              STATUS_CONFIG[entry.status].color
+              shownStatus?.bg,
+              shownStatus?.border,
+              shownStatus?.color
             )}
           >
             <span className="flex items-center gap-2.5 min-w-0">
@@ -292,19 +300,21 @@ export function LibraryTrackerCard({ media, title }: LibraryTrackerCardProps) {
                 <span
                   className={cn(
                     "animate-ping absolute inline-flex h-full w-full rounded-full opacity-55",
-                    STATUS_CONFIG[entry.status].dot
+                    shownStatus?.dot
                   )}
                 />
                 <span
                   className={cn(
                     "relative inline-flex rounded-full h-2.5 w-2.5",
-                    STATUS_CONFIG[entry.status].dot
+                    shownStatus?.dot
                   )}
                 />
               </span>
               <ActiveIcon className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate text-[13px]">
-                {tStatus(entry.status, media.type)}
+                {back
+                  ? `${tr("Suite à venir")}${backDate ? ` · ${backDate}` : ""}`
+                  : tStatus(entry.status, media.type)}
               </span>
             </span>
             <ChevronDown

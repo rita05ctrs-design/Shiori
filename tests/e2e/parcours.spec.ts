@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { LOGIN, WANTED, pretendServices } from "./pretend";
+import { LOGIN, TO_BE_CONTINUED, WANTED, pretendServices } from "./pretend";
 
 test("se connecter, chercher, ouvrir une fiche, cocher un épisode, revenir", async ({ page, context }) => {
   const crashes: string[] = [];
@@ -129,4 +129,18 @@ test("un titre sans recommandation en propose du même genre", async ({ page, co
   const similar = page.locator("section, div", { has: heading }).last();
   await expect(similar.getByRole("link", { name: "Une Autre Histoire" }).first()).toBeVisible();
   await expect(similar.getByRole("link", { name: WANTED })).toHaveCount(0);
+});
+
+test("un animé terminé dont la suite est annoncée passe tout seul dans « Suite à venir »", async ({ page, context }) => {
+  await pretendServices(context);
+  await page.goto("/media/990003");
+  await page.getByRole("button", { name: "Terminé", exact: true }).first().click();
+  await expect(page.getByRole("button", { name: "Suite à venir · avril 2099" })).toBeVisible();
+
+  await page.goto("/library");
+  const card = page.locator("main").getByRole("link", { name: TO_BE_CONTINUED }).first();
+  await page.getByRole("button", { name: /^Suite à venir\s*1$/ }).click();
+  await expect(card).toBeVisible();
+  await page.getByRole("button", { name: /^Terminé\s*\d+$/ }).click();
+  await expect(card).toHaveCount(0);
 });

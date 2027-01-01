@@ -33,11 +33,14 @@ interface ContinueWatchingSectionProps {
   embeddedInLibrary?: boolean;
   /** Restrict cards strictly to ANIME or MANGA when rendered inside a dedicated Library space tab */
   mediaTypeFilter?: "ALL" | "ANIME" | "MANGA";
+  /** Nothing to resume yet: everything released is watched */
+  waiting?: Map<number, unknown>;
 }
 
 export function ContinueWatchingSection({
   embeddedInLibrary = false,
   mediaTypeFilter = "ALL",
+  waiting,
 }: ContinueWatchingSectionProps) {
   const { library, hydrated, incrementProgress, openQuickEdit } = useShiori();
   const { t, tr, tFormat } = useTranslation();
@@ -50,6 +53,7 @@ export function ContinueWatchingSection({
     const active = library.filter((e) => {
       if (e.status !== "WATCHING") return false;
       if (mediaTypeFilter !== "ALL" && e.type !== mediaTypeFilter) return false;
+      if (waiting?.has(e.mediaId)) return false;
       return true;
     });
     return [...active].sort((a, b) => {
@@ -62,7 +66,7 @@ export function ContinueWatchingSection({
       if (behindB > 0 && behindA === 0) return 1;
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
-  }, [library, airingMap, mediaTypeFilter]);
+  }, [library, airingMap, mediaTypeFilter, waiting]);
 
   const animeCount = useMemo(
     () => allWatching.filter((e) => e.type === "ANIME").length,
