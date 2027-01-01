@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { LOGIN, TO_BE_CONTINUED, WANTED, pretendServices } from "./pretend";
+import { LOGIN, ON_BREAK, TO_BE_CONTINUED, WANTED, pretendServices } from "./pretend";
 
 test("se connecter, chercher, ouvrir une fiche, cocher un épisode, revenir", async ({ page, context }) => {
   const crashes: string[] = [];
@@ -143,4 +143,33 @@ test("un animé terminé dont la suite est annoncée passe tout seul dans « Sui
   await expect(card).toBeVisible();
   await page.getByRole("button", { name: /^Terminé\s*\d+$/ }).click();
   await expect(card).toHaveCount(0);
+});
+
+test("un animé en pause quitte les listes à cocher une fois tout vu", async ({ page, context }, info) => {
+  await pretendServices(context);
+  const main = page.locator("main");
+  const setEpisode = async (n: string) => {
+    await page.goto("/media/990005");
+    const episode = page.locator("section", { hasText: "Où tu en es" }).getByRole("textbox");
+    await episode.fill(n);
+    await episode.press("Enter");
+    await expect(episode).toHaveValue(n);
+  };
+  const listed = async (count: number) => {
+    await page.goto("/episodes", { waitUntil: "networkidle" });
+    if (info.project.name === "pc") {
+      await page.locator("header").getByRole("button", { name: "Épisodes", exact: false }).first().click();
+      await expect(page.locator("header").getByRole("link", { name: ON_BREAK }).last()).toHaveCount(count);
+      if (count === 0) await expect(page.locator("header").getByText("Tout est à jour", { exact: true })).toBeVisible();
+    }
+    await expect(main.getByText(ON_BREAK).first()).toHaveCount(count);
+  };
+
+  await setEpisode("11");
+  await listed(1);
+  await setEpisode("12");
+  await listed(0);
+  await page.goto("/library");
+  await expect(main.getByText(ON_BREAK).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^\+1 ép/ })).toBeDisabled();
 });

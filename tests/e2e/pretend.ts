@@ -33,10 +33,18 @@ const title = (id: number, name: string) => ({
 
 /** Titles that the built-in backup list does not have: seeing them proves the search really ran. */
 export const WANTED = "Le Phare des Tests";
+export const ON_BREAK = "La Pause des Fêtes";
 export const TO_BE_CONTINUED = "La Suite Plus Tard";
 const TITLES = [
   title(990001, WANTED),
   title(990002, "Une Autre Histoire"),
+  {
+    ...title(990005, ON_BREAK),
+    genres: ["Sports"],
+    status: "RELEASING",
+    episodes: 24,
+    nextAiringEpisode: { episode: 13, airingAt: Math.floor(Date.now() / 1000) + 10 * 86_400, timeUntilAiring: 10 * 86_400 },
+  },
   {
     ...title(990003, TO_BE_CONTINUED),
     genres: ["Sports"],

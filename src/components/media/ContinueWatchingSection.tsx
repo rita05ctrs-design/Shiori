@@ -54,7 +54,8 @@ export function ContinueWatchingSection({
       if (e.status !== "WATCHING") return false;
       if (mediaTypeFilter !== "ALL" && e.type !== mediaTypeFilter) return false;
       if (waiting?.has(e.mediaId)) return false;
-      return true;
+      const live = computeLiveAiringMetrics(e, airingMap.get(e.mediaId));
+      return !(live?.isCaughtUp && live.nextEpisode !== null);
     });
     return [...active].sort((a, b) => {
       const airA = computeLiveAiringMetrics(a, airingMap.get(a.mediaId));

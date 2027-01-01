@@ -28,6 +28,7 @@ import { ProgressFill, ProgressPop } from "@/components/motion/EpisodeProgress";
 import { cn, formatCountdown, getDisplayTitle, smallImage } from "@/lib/utils";
 import { isWeeklyTrackedEntry } from "@/lib/weekly-library";
 import type { AiringScheduleItem, LibraryEntry, MediaItem } from "@/types/media";
+import { isOnBreak } from "@/lib/waiting";
 import type { WatchingAiringItem } from "@/app/api/anilist/watching-airing/route";
 
 interface HomeWeeklyCheckStripProps {
@@ -152,27 +153,36 @@ export function HomeWeeklyCheckStrip({ airingSlots }: HomeWeeklyCheckStripProps)
     );
   }, [hydrated, initialTrackedIds, library]);
 
+  const onBreakIds = useMemo(() => {
+    const byId = new Map(library.map((e) => [e.mediaId, e]));
+    return new Set(
+      liveUserAiring
+        .filter((live) => nowMs !== null && isOnBreak(byId.get(live.mediaId), live.nextAiringEpisode, nowMs))
+        .map((live) => live.mediaId)
+    );
+  }, [library, liveUserAiring, nowMs]);
+
   // Strictly active WATCHING anime in the user's library (for "Ma Liste" — never DROPPED, PLAN_TO_WATCH, or ON_HOLD)
   const trackedLibraryIds = useMemo(
     () =>
       new Set(
         library
-          .filter((e) => isWeeklyTrackedEntry(e))
+          .filter((e) => isWeeklyTrackedEntry(e) && !onBreakIds.has(e.mediaId))
           .map((e) => e.mediaId)
       ),
-    [library]
+    [library, onBreakIds]
   );
 
   // Active WATCHING anime in the user's library (fallback in "Ma Liste" when none are seasonal simulcasts)
   const watchingAnimeEntries = useMemo<LibraryEntry[]>(
     () =>
       library
-        .filter((e) => isWeeklyTrackedEntry(e))
+        .filter((e) => isWeeklyTrackedEntry(e) && !onBreakIds.has(e.mediaId))
         .sort(
           (a, b) =>
             new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
         ),
-    [library]
+    [library, onBreakIds]
   );
 
   // Active WATCHING anime IDs to query live AniList airing info so "Ma Liste" never misses a user's simulcast

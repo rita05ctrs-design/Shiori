@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { catalogueFetch } from "@/lib/catalogue/fetch";
 import type { WatchingAiringItem } from "@/app/api/anilist/watching-airing/route";
 import type { LibraryEntry } from "@/types/media";
 
@@ -28,7 +29,7 @@ async function fetchWatchingAiringMap(
 
   const promise = (async () => {
     try {
-      const res = await fetch("/api/anilist/watching-airing", {
+      const res = await catalogueFetch("/api/anilist/watching-airing", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids }),

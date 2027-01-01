@@ -54,6 +54,16 @@ export function entryReturnDate(
   return caughtUp ? returnDate(info, nowMs) : null;
 }
 
+/** Everything released is watched and the anime is on a break: nothing to tick for now. */
+export function isOnBreak(
+  entry: Pick<LibraryEntry, "type" | "status" | "progress"> | undefined,
+  nextAiringEpisode: ReleaseInfo["nextAiringEpisode"] | undefined,
+  nowMs: number
+): boolean {
+  if (!entry || !nextAiringEpisode) return false;
+  return entryReturnDate(entry, { status: "RELEASING", episodes: null, nextAiringEpisode, sequels: [] }, nowMs) !== null;
+}
+
 export function formatReturnDate({ year, month, day }: PartialDate, locale: string, nowMs: number): string {
   if (!year) return "";
   if (!month) return String(year);

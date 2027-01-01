@@ -1483,7 +1483,10 @@ function LibraryPageInner() {
           const barPct = exactPct ?? Math.min(85, Math.max(8, entry.progress * 3));
           const airedBarPct = liveAiring?.airedPct ?? null;
           const unit = entry.type === "MANGA" ? t("common.chShort") : t("common.epShort");
-          const atCap = Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
+          const atCap =
+            waiting.has(entry.mediaId) ||
+            Boolean(liveAiring?.isCaughtUp && liveAiring.nextEpisode !== null) ||
+            Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
 
           return (
             <MediaLongPressBox key={entry.mediaId} media={entry} className="group h-full">
@@ -1729,7 +1732,10 @@ function LibraryPageInner() {
         const liveAiring = computeLiveAiringMetrics(entry, airingMap.get(entry.mediaId));
         const displayTotalUnits = liveAiring?.totalKnown ?? entry.totalUnits;
         const unit = entry.type === "MANGA" ? t("common.chShort") : t("common.epShort");
-        const atCap = Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
+        const atCap =
+            waiting.has(entry.mediaId) ||
+            Boolean(liveAiring?.isCaughtUp && liveAiring.nextEpisode !== null) ||
+            Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
 
         return (
           <MediaLongPressBox
@@ -1909,7 +1915,10 @@ function LibraryPageInner() {
               const liveAiring = computeLiveAiringMetrics(entry, airingMap.get(entry.mediaId));
               const displayTotalUnits = liveAiring?.totalKnown ?? entry.totalUnits;
               const unit = entry.type === "MANGA" ? t("common.chShort") : t("common.epShort");
-              const atCap = Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
+              const atCap =
+            waiting.has(entry.mediaId) ||
+            Boolean(liveAiring?.isCaughtUp && liveAiring.nextEpisode !== null) ||
+            Boolean(displayTotalUnits && entry.progress >= displayTotalUnits);
               return (
                 <tr
                   key={entry.mediaId}

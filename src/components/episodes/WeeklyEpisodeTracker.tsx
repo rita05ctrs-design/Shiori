@@ -36,6 +36,7 @@ import { formatStreamingDisplayName } from "@/lib/streaming";
 import { ReleasesTabs } from "@/components/calendar/ReleasesTabs";
 import { isWeeklyTrackedEntry } from "@/lib/weekly-library";
 import type { AiringScheduleItem, MediaItem } from "@/types/media";
+import { isOnBreak } from "@/lib/waiting";
 import type { WatchingAiringItem } from "@/app/api/anilist/watching-airing/route";
 
 type ScopeMode = "mylist" | "all";
@@ -372,6 +373,7 @@ export function WeeklyEpisodeTracker({
     const rows: WeeklyEpisodeRow[] = [];
     for (const [mediaId, info] of map.entries()) {
       const entry = getEntry(mediaId);
+      if (isOnBreak(entry, info.nextEpisode, nowMs)) continue;
       const isWatching = isWeeklyTrackedEntry(entry);
       const inUserList = isWatching;
       const userProgress = entry?.progress ?? 0;

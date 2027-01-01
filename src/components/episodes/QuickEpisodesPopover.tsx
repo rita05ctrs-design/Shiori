@@ -159,6 +159,7 @@ export function QuickEpisodesPopover() {
 
   const quickRows = useMemo(() => {
     return watchingAnime
+      .filter((entry) => !loading || airingById.has(entry.mediaId))
       .map((entry) => {
         const live = airingById.get(entry.mediaId);
         const latestAiredEpisode = live?.latestAiredEpisode ?? 0;
@@ -188,6 +189,8 @@ export function QuickEpisodesPopover() {
           isToday,
         };
       })
+      // "To watch" only: nothing to tick once every released episode is watched
+      .filter((r) => !r.isUpToDate)
       .sort((a, b) => {
         if (a.hasNewAired !== b.hasNewAired) return a.hasNewAired ? -1 : 1;
         const aBehind = a.remainingToCatchUp > 0;
@@ -201,7 +204,7 @@ export function QuickEpisodesPopover() {
           new Date(b.entry.updatedAt).getTime() - new Date(a.entry.updatedAt).getTime()
         );
       });
-  }, [watchingAnime, airingById]);
+  }, [watchingAnime, airingById, loading]);
 
   const todayRows = useMemo(() => quickRows.filter((r) => r.isToday), [quickRows]);
   const visibleRows = tab === "today" ? todayRows : quickRows;
@@ -241,7 +244,7 @@ export function QuickEpisodesPopover() {
       >
         <ListChecks className="w-3.5 h-3.5 text-accent-soft shrink-0" />
         <span className="hidden 2xl:inline whitespace-nowrap">{t("nav.toWatch")}</span>
-        {(unwatchedAiredCount > 0 || watchingAnime.length > 0) && (
+        {quickRows.length > 0 && (
           <span
             className={cn(
               "min-w-[17px] h-[17px] px-1 rounded-full font-mono text-[10px] font-bold flex items-center justify-center",
@@ -250,7 +253,7 @@ export function QuickEpisodesPopover() {
                 : "bg-white/[0.11] text-[#D8DBE8]"
             )}
           >
-            {unwatchedAiredCount > 0 ? unwatchedAiredCount : watchingAnime.length}
+            {unwatchedAiredCount > 0 ? unwatchedAiredCount : quickRows.length}
           </span>
         )}
       </motion.button>
@@ -326,7 +329,13 @@ export function QuickEpisodesPopover() {
                 <div className="py-8 px-4 text-center space-y-2">
                   <Tv className="w-7 h-7 text-[#6E7387] mx-auto" />
                   <p className="text-xs font-medium text-[#CFD3E2]">
-                    {tab === "today" ? copy.noTodayPopover : copy.noWatchingPopover}
+                    {loading
+                      ? null
+                      : quickRows.length === 0 && watchingAnime.length > 0
+                        ? tr("Tout est à jour")
+                        : tab === "today"
+                          ? copy.noTodayPopover
+                          : copy.noWatchingPopover}
                   </p>
                   <Link
                     href="/episodes"
